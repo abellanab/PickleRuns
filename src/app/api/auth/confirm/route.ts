@@ -3,6 +3,7 @@ import { welcomeUserOnce } from "@/services/email.service";
 import { ensureHostRequest } from "@/services/host-request.service";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
+import { rateLimit } from "@/lib/rate-limit";
 
 // Token-hash verification endpoint for emailed auth links (signup confirmation,
 // recovery, magic link). Supabase's default email template hits its own
@@ -10,6 +11,8 @@ import { NextResponse } from "next/server";
 // "Confirm signup" template must point at for the welcome email to fire.
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
+  const limited = await rateLimit(request, "token");
+  if (limited) return NextResponse.redirect(`${origin}/login?error=confirm_error`);
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;
   const next = searchParams.get("next") ?? "/dashboard";

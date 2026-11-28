@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { getValidInvite } from "@/services/invite.service";
 import { inviteTokenSchema } from "@/validators";
 import { apiSuccess, apiError, handleApiError } from "@/lib/api/response";
+import { rateLimit } from "@/lib/rate-limit";
 
 // GET /api/invites/[token] — validate an invite token and return its bound email
 // for signup prefill. No auth: this runs before an account exists.
@@ -9,8 +10,9 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ token: string }> },
 ) {
-  void req;
   const { token } = await params;
+  const limited = await rateLimit(req, "token");
+  if (limited) return limited;
 
   const result = inviteTokenSchema.safeParse(token);
   if (!result.success) {

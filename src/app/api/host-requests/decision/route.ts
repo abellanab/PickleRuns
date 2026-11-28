@@ -2,10 +2,14 @@ import { decisionTokenQuerySchema, decideHostRequestSchema } from "@/validators"
 import { verifyDecisionToken } from "@/lib/host-request-token";
 import { getDecisionPreview, decideHostRequest } from "@/services/host-request.service";
 import { apiSuccess, apiError, handleApiError } from "@/lib/api/response";
+import { rateLimit } from "@/lib/rate-limit";
 
 const invalidToken = () => apiError("INVALID_TOKEN", "This link is invalid or has expired", 401);
 
 export async function GET(req: Request) {
+  const limited = await rateLimit(req, "token");
+  if (limited) return limited;
+
   const parsed = decisionTokenQuerySchema.safeParse({
     token: new URL(req.url).searchParams.get("token"),
   });
@@ -23,6 +27,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const limited = await rateLimit(req, "token");
+  if (limited) return limited;
+
   let body: unknown;
   try {
     body = await req.json();
