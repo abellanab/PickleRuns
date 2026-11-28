@@ -3,11 +3,38 @@ import { queueEntries, games, gamePlayers, courts, users, runs } from "@/db/sche
 import { eq, and, ne, sql, inArray, asc } from "drizzle-orm";
 import type { QueueEntry } from "@/types/db";
 
+// Bound queue_entries growth per run: active limits flooding, total limits join/remove churn.
+export const MAX_ACTIVE_QUEUE_ENTRIES = 64;
+export const MAX_TOTAL_QUEUE_ENTRIES = 300;
+
+export class QueueFullError extends Error {
+  constructor(reason: "active" | "total") {
+    super(
+      reason === "active"
+        ? "This run is full. Ask the host to make room."
+        : "This run has reached its player limit.",
+    );
+    this.name = "QueueFullError";
+  }
+}
+
 export class AlreadyInQueueError extends Error {
   constructor() {
     super("You are already in this run");
     this.name = "AlreadyInQueueError";
   }
+}
+
+async function assertQueueHasRoom(tx: Pick<typeof db, "select">, runId: string) {
+  const [counts] = await tx
+    .select({
+      active: sql<number>`count(*) FILTER (WHERE ${queueEntries.status} <> 'removed')`.mapWith(Number),
+      total: sql<number>`count(*)`.mapWith(Number),
+    })
+    .from(queueEntries)
+    .where(eq(queueEntries.runId, runId));
+  if (counts.total >= MAX_TOTAL_QUEUE_ENTRIES) throw new QueueFullError("total");
+  if (counts.active >= MAX_ACTIVE_QUEUE_ENTRIES) throw new QueueFullError("active");
 }
 
 // Requires `runs` to be joined on queue_entries.run_id.
@@ -23,6 +50,8 @@ export async function joinQueue(
     // Serializes concurrent joins so two callers can't both read the same max position
     // and produce a duplicate.
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${runId}), 2)`);
+
+    await assertQueueHasRoom(tx, runId);
 
     const [{ maxPos }] = await tx
       .select({ maxPos: sql<number>`COALESCE(MAX(${queueEntries.position}), 0)` })
@@ -56,6 +85,8 @@ export async function joinQueueAsHost(runId: string, hostId: string, displayName
       )
       .limit(1);
     if (existing) throw new AlreadyInQueueError();
+
+    await assertQueueHasRoom(tx, runId);
 
     const [{ maxPos }] = await tx
       .select({ maxPos: sql<number>`COALESCE(MAX(${queueEntries.position}), 0)` })
