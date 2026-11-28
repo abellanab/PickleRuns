@@ -4,6 +4,7 @@ import { getRunByCode, assertRunModeAllows } from "@/services/run.service";
 import { joinQueue, joinQueueAsHost, getQueueForRun } from "@/services/queue.service";
 import { createClient } from "@/lib/supabase/server";
 import { apiSuccess, apiError, handleApiError } from "@/lib/api/response";
+import { rateLimit } from "@/lib/rate-limit";
 
 // GET  /api/runs/[code]/queue — fetch all queue entries
 // POST /api/runs/[code]/queue — join queue (guest or authenticated)
@@ -27,6 +28,8 @@ export async function POST(
   { params }: { params: Promise<{ code: string }> },
 ) {
   const { code } = await params;
+  const limited = await rateLimit(req, "guestJoin", { scope: code });
+  if (limited) return limited;
 
   const result = joinRunSchema.safeParse(await req.json());
   if (!result.success) {

@@ -3,6 +3,7 @@ import { uploadPaymentQr, removeUserPaymentQrs } from "@/lib/supabase/payment-qr
 import { getHostStatus, HostNotApprovedError } from "@/services/host-request.service";
 import { setPaymentQrUrl } from "@/services/profile.service";
 import { apiSuccess, apiError, handleApiError } from "@/lib/api/response";
+import { rateLimit } from "@/lib/rate-limit";
 
 // POST   /api/users/me/payment-qr — upload the host's payment QR (multipart, field "file")
 // DELETE /api/users/me/payment-qr — remove the host's payment QR
@@ -14,6 +15,9 @@ export async function POST(req: Request): Promise<Response> {
     } = await supabase.auth.getUser();
     if (!user) return apiError("UNAUTHORIZED", "Not signed in", 401);
     if ((await getHostStatus(user.id)) !== "approved") throw new HostNotApprovedError();
+
+    const limited = await rateLimit(req, "upload", { userId: user.id });
+    if (limited) return limited;
 
     const form = await req.formData().catch(() => null);
     const file = form?.get("file");

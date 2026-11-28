@@ -38,6 +38,7 @@ let cachedServer: ServerEnv | undefined;
 let cachedMail: MailEnv | undefined;
 let cachedHostRequest: HostRequestEnv | undefined;
 let cachedClient: ClientEnv | undefined;
+let cachedRateLimit: RateLimitEnv | undefined;
 
 function readServer(): ServerEnv {
   if (cachedServer) return cachedServer;
@@ -97,6 +98,22 @@ function readHostRequest(): HostRequestEnv {
   return cachedHostRequest;
 }
 
+interface RateLimitEnv {
+  url: string | undefined;
+  token: string | undefined;
+}
+
+// Optional and never throws: rate limiting fails open when Upstash is not configured.
+// Vercel's Upstash integration injects the KV_REST_API_* names.
+function readRateLimit(): RateLimitEnv {
+  if (cachedRateLimit) return cachedRateLimit;
+  cachedRateLimit = {
+    url: clean(process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL) || undefined,
+    token: clean(process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN) || undefined,
+  };
+  return cachedRateLimit;
+}
+
 function readClient(): ClientEnv {
   if (cachedClient) return cachedClient;
   const parsed = clientSchema.safeParse({
@@ -140,5 +157,11 @@ export const env = {
   },
   get APP_URL(): string {
     return readHostRequest().APP_URL;
+  },
+  get UPSTASH_REDIS_REST_URL(): string | undefined {
+    return readRateLimit().url;
+  },
+  get UPSTASH_REDIS_REST_TOKEN(): string | undefined {
+    return readRateLimit().token;
   },
 };

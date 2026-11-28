@@ -3,6 +3,7 @@ import { getHostStatus } from "@/services/host-request.service";
 import { getProfile, updateDisplayName, ProfileNotFoundError } from "@/services/profile.service";
 import { updateProfileSchema } from "@/validators";
 import { apiSuccess, apiError, handleApiError } from "@/lib/api/response";
+import { rateLimit } from "@/lib/rate-limit";
 
 // GET   /api/users/me — fetch authenticated user profile
 // PATCH /api/users/me — update display name
@@ -46,6 +47,9 @@ export async function PATCH(req: Request): Promise<Response> {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) return apiError("UNAUTHORIZED", "Not signed in", 401);
+
+    const limited = await rateLimit(req, "profileWrite", { userId: user.id });
+    if (limited) return limited;
 
     const body: unknown = await req.json().catch(() => null);
     const result = updateProfileSchema.safeParse(body);

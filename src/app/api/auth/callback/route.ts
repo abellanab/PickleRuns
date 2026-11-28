@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { welcomeUserOnce } from "@/services/email.service";
 import { ensureHostRequest } from "@/services/host-request.service";
 import { NextResponse } from "next/server";
+import { rateLimit } from "@/lib/rate-limit";
 
 function resolveDisplayName(
   metadata: Record<string, unknown> | undefined,
@@ -16,6 +17,8 @@ function resolveDisplayName(
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
+  const limited = await rateLimit(request, "token");
+  if (limited) return NextResponse.redirect(`${origin}/login?error=callback_error`);
   const code = searchParams.get("code");
   const next = searchParams.get("next") ?? "/dashboard";
 

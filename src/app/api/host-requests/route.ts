@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createHostRequest } from "@/services/host-request.service";
 import { createHostRequestSchema } from "@/validators";
 import { apiSuccess, apiError, handleApiError } from "@/lib/api/response";
+import { rateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: Request) {
   const supabase = await createClient();
@@ -11,6 +12,8 @@ export async function POST(req: Request) {
   if (!user) {
     return apiError("UNAUTHORIZED", "Unauthorized", 401);
   }
+  const limited = await rateLimit(req, "hostRequest", { userId: user.id });
+  if (limited) return limited;
 
   let body: unknown;
   try {

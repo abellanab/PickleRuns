@@ -3,6 +3,7 @@ import { getRunByCode, assertRunModeAllows } from "@/services/run.service";
 import { recordScore, undoLastScore } from "@/services/game.service";
 import { scorePointSchema } from "@/validators";
 import { createClient } from "@/lib/supabase/server";
+import { rateLimit } from "@/lib/rate-limit";
 import { apiSuccess, apiError, handleApiError } from "@/lib/api/response";
 
 export async function POST(
@@ -17,6 +18,8 @@ export async function POST(
   } = await supabase.auth.getUser();
   const userId = user?.id ?? null;
   if (!userId) return apiError("UNAUTHORIZED", "Unauthorized", 401);
+  const limited = await rateLimit(req, "score", { userId });
+  if (limited) return limited;
 
   const run = await getRunByCode(code);
   if (!run) return apiError("NOT_FOUND", "Run not found", 404);
@@ -35,7 +38,7 @@ export async function POST(
 }
 
 export async function PATCH(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ code: string; gameId: string }> },
 ): Promise<Response> {
   const { code, gameId } = await params;
@@ -46,6 +49,8 @@ export async function PATCH(
   } = await supabase.auth.getUser();
   const userId = user?.id ?? null;
   if (!userId) return apiError("UNAUTHORIZED", "Unauthorized", 401);
+  const limited = await rateLimit(req, "score", { userId });
+  if (limited) return limited;
 
   const run = await getRunByCode(code);
   if (!run) return apiError("NOT_FOUND", "Run not found", 404);

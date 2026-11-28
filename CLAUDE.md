@@ -193,6 +193,12 @@ db (src/db, Drizzle) / Supabase
 - **UI-only state ONLY.** Never mirror API data into a store. The state may cross component trees, but it must not come from a route handler.
 - Draft / ephemeral state (court-assignment draft, undo toasts, drag previews) belongs here.
 
+### Rate limiting
+- Policies live in `src/lib/rate-limit.ts` (`RATE_LIMITS`, Upstash sliding window). Routes call `rateLimit(req, "<policy>", { userId?, scope? })` first and return its 429 when non-null.
+- It fails open: missing Upstash env vars or Redis errors/timeouts allow the request.
+- Only abusable writes and public token endpoints are limited; hot reads and polls are not.
+- A new abusable endpoint must add a policy there.
+
 ### Server state vs client state
 - API data → TanStack Query (`src/hooks`). Invalidate on Realtime events; never set `useState` to hold a server payload.
 - UI-only state → Zustand (`src/stores`).
