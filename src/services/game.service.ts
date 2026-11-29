@@ -106,9 +106,9 @@ export class DuplicateScoreError extends Error {
   }
 }
 
-// Window for treating an identical score event as an accidental duplicate. Short
-// enough that intentional consecutive rally taps on the same player still count.
-const SCORE_DEDUP_MS = 300;
+// Window for treating an identical score event as an accidental double-fire.
+// Kept tiny so rapid intentional taps on the same player still count.
+const SCORE_DEDUP_MS = 100;
 
 export async function getGamesByRunId(runId: string): Promise<Game[]> {
   return db

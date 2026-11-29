@@ -56,6 +56,10 @@ export function useGameDetails(code: string, gameId: string | null) {
 
 type ScoreResult = { event: EventData; game: GameData };
 
+function isLastScoreInFlight(queryClient: QueryClient, code: string, gameId: string) {
+  return queryClient.isMutating({ mutationKey: ["game-score", code, gameId] }) <= 1;
+}
+
 function applyServerGame(
   queryClient: QueryClient,
   code: string,
@@ -76,6 +80,7 @@ function applyServerGame(
 export function useScoreMutation(code: string, gameId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: ["game-score", code, gameId],
     mutationFn: (input: { queueEntryId: string }) =>
       apiPost<ScoreResult>(`/api/runs/${code}/games/${gameId}/score`, input),
     // Cancel any in-flight game refetch so its stale response can't land after
@@ -110,10 +115,14 @@ export function useScoreMutation(code: string, gameId: string) {
       });
     },
     onSuccess: ({ game }) => {
-      applyServerGame(queryClient, code, gameId, game);
+      if (game.status === "completed" || isLastScoreInFlight(queryClient, code, gameId)) {
+        applyServerGame(queryClient, code, gameId, game);
+      }
     },
     onError: () => {
-      queryClient.invalidateQueries({ queryKey: ["game", code, gameId] });
+      if (isLastScoreInFlight(queryClient, code, gameId)) {
+        queryClient.invalidateQueries({ queryKey: ["game", code, gameId] });
+      }
     },
   });
 }
@@ -121,6 +130,7 @@ export function useScoreMutation(code: string, gameId: string) {
 export function useUndoScoreMutation(code: string, gameId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: ["game-score", code, gameId],
     mutationFn: () => apiPatch<ScoreResult>(`/api/runs/${code}/games/${gameId}/score`),
     onMutate: async () => {
       await queryClient.cancelQueries({ queryKey: ["game", code, gameId] });
@@ -144,11 +154,15 @@ export function useUndoScoreMutation(code: string, gameId: string) {
       });
     },
     onSuccess: ({ game }) => {
-      applyServerGame(queryClient, code, gameId, game);
-      queryClient.invalidateQueries({ queryKey: ["game", code, gameId] });
+      if (game.status === "completed" || isLastScoreInFlight(queryClient, code, gameId)) {
+        applyServerGame(queryClient, code, gameId, game);
+        queryClient.invalidateQueries({ queryKey: ["game", code, gameId] });
+      }
     },
     onError: () => {
-      queryClient.invalidateQueries({ queryKey: ["game", code, gameId] });
+      if (isLastScoreInFlight(queryClient, code, gameId)) {
+        queryClient.invalidateQueries({ queryKey: ["game", code, gameId] });
+      }
     },
   });
 }
