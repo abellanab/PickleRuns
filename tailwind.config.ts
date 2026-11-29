@@ -9,21 +9,21 @@ export default {
     extend: {
       colors: {
         // BallRuns Design Tokens
-        bg: "#0e0f0c",
-        "bg-raised": "#161710",
-        "bg-surface": "#1e2019",
-        "bg-hover": "#252720",
+        bg: "#16181a",
+        "bg-raised": "#1c1f22",
+        "bg-surface": "#23272a",
+        "bg-hover": "#2b3034",
 
-        accent: "#c8f135",
-        "accent-dim": "#a0c228",
-        "accent-glow": "rgba(200, 241, 53, 0.15)",
+        accent: "rgb(var(--accent-rgb) / <alpha-value>)",
+        "accent-dim": "var(--accent-dim)",
+        "accent-glow": "var(--accent-glow)",
 
-        "text-primary": "#f0f0e8",
-        "text-secondary": "#8a8c7a",
-        "text-muted": "#4a4c3e",
+        "text-primary": "#d4d8db",
+        "text-secondary": "#9ba1a6",
+        "text-muted": "#666c71",
 
-        border: "#2a2c22",
-        "border-accent": "rgba(200, 241, 53, 0.3)",
+        border: "#33383c",
+        "border-accent": "var(--border-accent)",
 
         // Team colors
         "team-a": "#ffffff",
@@ -81,12 +81,12 @@ export default {
           "50%": { opacity: "0.5" },
         },
         "join-flash": {
-          "0%": { borderColor: "#c8f135", background: "rgba(200, 241, 53, 0.1)" },
-          "100%": { borderColor: "#2a2c22", background: "#1e2019" },
+          "0%": { borderColor: "#c6ff1a", background: "rgba(198, 255, 26, 0.1)" },
+          "100%": { borderColor: "#33383c", background: "#23272a" },
         },
         "score-flash": {
-          "0%": { background: "rgba(200, 241, 53, 0.25)" },
-          "100%": { background: "#1e2019" },
+          "0%": { background: "rgba(198, 255, 26, 0.25)" },
+          "100%": { background: "#23272a" },
         },
         "slide-in": {
           from: { opacity: "0", transform: "translateY(-6px)" },
@@ -100,17 +100,17 @@ export default {
           "80%": { transform: "translateX(4px)" },
         },
         "move-flash": {
-          "0%": { background: "rgba(200, 241, 53, 0.2)", borderColor: "#c8f135" },
-          "100%": { background: "#1e2019", borderColor: "#2a2c22" },
+          "0%": { background: "rgba(198, 255, 26, 0.2)", borderColor: "#c6ff1a" },
+          "100%": { background: "#23272a", borderColor: "#33383c" },
         },
         "slide-up": {
           from: { opacity: "0", transform: "translateY(24px)" },
           to:   { opacity: "1", transform: "translateY(0)" },
         },
         "arrival-glow": {
-          "0%":   { background: "rgba(200, 241, 53, 0.30)", borderColor: "#c8f135", transform: "scale(1.03)" },
-          "45%":  { background: "rgba(200, 241, 53, 0.10)", borderColor: "rgba(200, 241, 53, 0.65)", transform: "scale(1.0)" },
-          "100%": { background: "#1e2019", borderColor: "#2a2c22", transform: "scale(1.0)" },
+          "0%":   { background: "rgba(198, 255, 26, 0.30)", borderColor: "#c6ff1a", transform: "scale(1.03)" },
+          "45%":  { background: "rgba(198, 255, 26, 0.10)", borderColor: "rgba(198, 255, 26, 0.65)", transform: "scale(1.0)" },
+          "100%": { background: "#23272a", borderColor: "#33383c", transform: "scale(1.0)" },
         },
         "remove-flash": {
           "0%":   { background: "rgba(255, 64, 64, 0.18)", borderColor: "rgba(255, 64, 64, 0.75)", opacity: "1" },
