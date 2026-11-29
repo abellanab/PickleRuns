@@ -110,6 +110,10 @@ export async function joinQueueAsHost(runId: string, hostId: string, displayName
 export type QueueEntryWithGames = QueueEntry & {
   gamesPlayed: number;
   courtNumber: number | null;
+  courtColor: string | null;
+  wins: number;
+  losses: number;
+  lastResult: "win" | "loss" | null;
   avatarUrl: string | null;
   isHost: boolean;
 };
@@ -129,6 +133,7 @@ export async function getQueueForRun(
       .select({
         queueEntryId: gamePlayers.queueEntryId,
         courtNumber: courts.number,
+        courtColor: courts.color,
       })
       .from(gamePlayers)
       .innerJoin(games, eq(games.id, gamePlayers.gameId))
@@ -136,22 +141,30 @@ export async function getQueueForRun(
       .where(and(eq(games.runId, runId), inArray(games.status, ["pending", "active"]))),
   ]);
 
-  const courtByEntryId = new Map<string, number | null>();
+  const courtByEntryId = new Map<string, { number: number | null; color: string | null }>();
   for (const row of rostered) {
     if (!courtByEntryId.has(row.queueEntryId)) {
-      courtByEntryId.set(row.queueEntryId, row.courtNumber ?? null);
+      courtByEntryId.set(row.queueEntryId, {
+        number: row.courtNumber ?? null,
+        color: row.courtColor ?? null,
+      });
     }
   }
 
   // Compute games played from completed games — the single source of truth for
   // this number (there is no stored counter).
   const entryIds = allEntries.map((e) => e.entry.id);
-  const gamesPlayedMap = new Map<string, number>();
+  const resultsMap = new Map<
+    string,
+    { played: number; wins: number; losses: number; lastResult: "win" | "loss" | null }
+  >();
   if (entryIds.length > 0) {
-    const counts = await db
+    const completed = await db
       .select({
         queueEntryId: gamePlayers.queueEntryId,
-        count: sql<number>`COUNT(*)`,
+        gameId: games.id,
+        team: gamePlayers.team,
+        winner: games.winner,
       })
       .from(gamePlayers)
       .innerJoin(games, eq(games.id, gamePlayers.gameId))
@@ -161,17 +174,34 @@ export async function getQueueForRun(
           eq(games.status, "completed"),
         ),
       )
-      .groupBy(gamePlayers.queueEntryId);
+      .orderBy(sql`COALESCE(${games.endedAt}, ${games.createdAt})`, asc(games.gameNumber));
 
-    for (const row of counts) {
-      gamesPlayedMap.set(row.queueEntryId, Number(row.count));
+    for (const row of completed) {
+      const stats = resultsMap.get(row.queueEntryId) ?? { played: 0, wins: 0, losses: 0, lastResult: null };
+      stats.played += 1;
+      if (row.winner !== null) {
+        if (row.winner === row.team) stats.wins += 1;
+        else stats.losses += 1;
+      }
+      resultsMap.set(row.queueEntryId, stats);
+    }
+
+    const latestGameId = completed.at(-1)?.gameId;
+    for (const row of completed) {
+      if (row.gameId !== latestGameId || row.winner === null) continue;
+      const stats = resultsMap.get(row.queueEntryId);
+      if (stats) stats.lastResult = row.winner === row.team ? "win" : "loss";
     }
   }
 
   const entries: QueueEntryWithGames[] = allEntries.map(({ entry, avatarUrl, isHost }) => ({
     ...entry,
-    gamesPlayed: gamesPlayedMap.get(entry.id) ?? 0,
-    courtNumber: courtByEntryId.get(entry.id) ?? null,
+    gamesPlayed: resultsMap.get(entry.id)?.played ?? 0,
+    wins: resultsMap.get(entry.id)?.wins ?? 0,
+    losses: resultsMap.get(entry.id)?.losses ?? 0,
+    lastResult: resultsMap.get(entry.id)?.lastResult ?? null,
+    courtNumber: courtByEntryId.get(entry.id)?.number ?? null,
+    courtColor: courtByEntryId.get(entry.id)?.color ?? null,
     avatarUrl,
     isHost,
   }));

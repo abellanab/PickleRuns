@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/client";
 import type { GameData } from "@/hooks/use-game";
+import type { CourtColor } from "@/lib/court-colors";
 
 export type CourtPlayer = {
   entryId: string;
@@ -36,6 +37,7 @@ export type CourtState = {
   id: string;
   number: number;
   name: string | null;
+  color: string | null;
   game: CourtGame | null;
   lastGame: CourtLastGame | null;
   fillProposal: FillProposal | null;
@@ -70,7 +72,8 @@ export function useFillProposal(code: string, courtId: string, enabled: boolean)
 export function useAddCourtMutation(code: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => apiPost<CourtState>(`/api/runs/${code}/courts`),
+    mutationFn: (color: CourtColor | null) =>
+      apiPost<CourtState>(`/api/runs/${code}/courts`, { color }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["courts", code] });
     },

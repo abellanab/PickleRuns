@@ -7,6 +7,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { HostTag } from "@/components/ui/host-tag";
 import { Button } from "@/components/ui/button";
 import type { CourtLastGame, CourtPlayer, CourtState, FillProposal } from "@/hooks/use-courts";
+import { courtColorStyle } from "@/lib/court-colors";
 import type { RunWire } from "@/types/api";
 
 type Winner = "team_a" | "team_b";
@@ -81,6 +82,7 @@ export function CourtCard({
   return (
     <div
       className={`bg-bg-surface rounded-lg overflow-hidden border ${game ? "border-border-accent" : "border-border"}`}
+      style={court.color ? courtColorStyle(court.color) : undefined}
     >
       {game && <div className="h-[3px] bg-accent w-full" />}
       <div className="px-4 pt-3.5 pb-4 flex flex-col gap-3">
@@ -94,22 +96,34 @@ export function CourtCard({
                   Live
                 </span>
               </div>
-              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-                <SideBlock label="Side A" players={game.sideA} />
+              {showScore ? (
                 <div className="flex flex-col items-center gap-1">
-                  {showScore ? (
-                    <>
-                      <span className="font-display text-[30px] font-black tabular-nums text-text-primary leading-none whitespace-nowrap">
-                        {game.scoreA} – {game.scoreB}
+                  <div className="grid w-full grid-cols-[1fr_auto_1fr] items-end gap-2">
+                    <div className="flex min-w-0 flex-col items-center gap-1">
+                      <span className={labelClass}>Side A</span>
+                      <span className="font-display text-[96px] font-black tabular-nums text-text-primary leading-none whitespace-nowrap">
+                        {game.scoreA}
                       </span>
-                      <span className={labelClass}>to {game.scoreGoal}</span>
-                    </>
-                  ) : (
-                    <span className={labelClass}>In play</span>
-                  )}
+                      {!isHost && <SideBlock players={game.sideA} align="center" />}
+                    </div>
+                    <span className="font-display text-[56px] font-black leading-none text-text-muted pb-1">–</span>
+                    <div className="flex min-w-0 flex-col items-center gap-1">
+                      <span className={labelClass}>Side B</span>
+                      <span className="font-display text-[96px] font-black tabular-nums text-text-primary leading-none whitespace-nowrap">
+                        {game.scoreB}
+                      </span>
+                      {!isHost && <SideBlock players={game.sideB} align="center" />}
+                    </div>
+                  </div>
+                  <span className={labelClass}>First to {game.scoreGoal}</span>
                 </div>
-                <SideBlock label="Side B" players={game.sideB} align="right" />
-              </div>
+              ) : (
+                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                  <SideBlock players={game.sideA} />
+                  <span className={labelClass}>In play</span>
+                  <SideBlock players={game.sideB} align="right" />
+                </div>
+              )}
               {showScore && (
                 <span className="flex items-center justify-center gap-0.5 font-display text-[12px] font-extrabold tracking-[0.12em] uppercase text-accent">
                   Watch live
@@ -410,23 +424,18 @@ function ScoreColumn({
 }
 
 function SideBlock({
-  label,
   players,
   align = "left",
 }: {
-  label: string;
   players: CourtPlayer[];
-  align?: "left" | "right";
+  align?: "left" | "right" | "center";
 }) {
   return (
-    <div className={`flex flex-col gap-0.5 min-w-0 ${align === "right" ? "items-end text-right" : ""}`}>
-      <span className="font-display text-[10px] font-bold tracking-[0.14em] uppercase text-text-muted">
-        {label}
-      </span>
+    <div className={`flex flex-col gap-0.5 min-w-0 ${align === "right" ? "items-end text-right" : align === "center" ? "items-center text-center w-full" : ""}`}>
       {players.map((p) => (
         <span
           key={p.entryId}
-          className={`flex items-center gap-1.5 min-w-0 max-w-full ${align === "right" ? "justify-end" : ""}`}
+          className={`flex items-center gap-1.5 min-w-0 max-w-full ${align === "right" ? "justify-end" : align === "center" ? "justify-center" : ""}`}
         >
           <Avatar name={p.displayName} src={p.avatarUrl} size="sm" host={p.isHost} />
           <span className="font-display text-[13px] font-extrabold uppercase tracking-[0.03em] text-text-primary truncate">

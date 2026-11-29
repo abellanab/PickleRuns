@@ -36,6 +36,11 @@ export {
 } from "./profile.validator";
 
 export {
+  createCourtSchema,
+  type CreateCourtInput,
+} from "./court.validator";
+
+export {
   inviteTokenSchema,
   type InviteTokenInput,
 } from "./invite.validator";

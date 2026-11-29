@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, type CSSProperties } from "react";
 import { useParams } from "next/navigation";
 import { Ban, MoreVertical, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -8,6 +8,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { HostTag } from "@/components/ui/host-tag";
 import { SessionTopbar } from "@/components/ui/session-topbar";
+import { courtColorStyle } from "@/lib/court-colors";
 import { useQueueRealtime } from "@/hooks/use-queue-realtime";
 import {
   useAddQueueEntryMutation,
@@ -28,6 +29,28 @@ type CtxMenu = {
 };
 
 const EMPTY_QUEUE: QueueData = { onCourt: [], waiting: [] };
+
+function resultHighlightStyle(result: "win" | "loss" | null): CSSProperties | undefined {
+  if (result === "win") return { borderColor: "#c6ff1a", backgroundColor: "rgba(198, 255, 26, 0.06)" };
+  if (result === "loss") return { borderColor: "#f15735", backgroundColor: "rgba(241, 87, 53, 0.06)" };
+  return undefined;
+}
+
+function ResultStats({ wins, losses }: { wins: number; losses: number }) {
+  if (wins === 0 && losses === 0) return null;
+  return (
+    <span className="font-display text-[12px] font-bold whitespace-nowrap flex items-center gap-2">
+      <span className="text-[#c6ff1a] flex items-center gap-1">
+        {wins}
+        <span>W</span>
+      </span>
+      <span className="text-[#f15735] flex items-center gap-1">
+        {losses}
+        <span>L</span>
+      </span>
+    </span>
+  );
+}
 
 export default function QueuePage() {
   const { code } = useParams<{ code: string }>();
@@ -207,7 +230,8 @@ export default function QueuePage() {
               {queue.onCourt.map((entry, i) => (
                 <div
                   key={entry.id}
-                  className="bg-bg-surface border border-border-accent bg-[rgba(200,241,53,0.04)] rounded-md px-3 py-2.5 flex items-center gap-2.5"
+                  className="bg-bg-surface border border-border-accent bg-[rgba(198, 255, 26,0.04)] rounded-md px-3 py-2.5 flex items-center gap-2.5"
+                  style={entry.courtColor ? courtColorStyle(entry.courtColor) : undefined}
                 >
                   <span className="font-display text-[13px] font-extrabold text-accent-dim w-5 text-center flex-shrink-0">
                     {i + 1}
@@ -222,6 +246,7 @@ export default function QueuePage() {
                       Court {entry.courtNumber}
                     </span>
                   )}
+                  <ResultStats wins={entry.wins} losses={entry.losses} />
                   <span className="font-display text-[12px] font-semibold text-text-muted whitespace-nowrap">
                     {entry.gamesPlayed} {entry.gamesPlayed === 1 ? "game" : "games"}
                   </span>
@@ -249,6 +274,7 @@ export default function QueuePage() {
                   <div
                     key={entry.id}
                     className={`bg-bg-surface border border-border rounded-md px-3 py-2.5 flex items-center gap-2.5 transition-opacity ${entry.status === "marked_out" ? "opacity-45" : ""}`}
+                    style={resultHighlightStyle(entry.lastResult)}
                   >
                     <span
                       className={`font-display text-[13px] font-extrabold w-5 text-center flex-shrink-0 ${entry.status === "marked_out" ? "text-text-muted" : "text-accent-dim"}`}
@@ -262,6 +288,7 @@ export default function QueuePage() {
                       {entry.displayName}
                     </span>
                     {entry.isHost && <HostTag />}
+                    <ResultStats wins={entry.wins} losses={entry.losses} />
                     <span className="font-display text-[12px] font-semibold text-text-muted whitespace-nowrap">
                       {entry.gamesPlayed} {entry.gamesPlayed === 1 ? "game" : "games"}
                     </span>
@@ -308,7 +335,7 @@ export default function QueuePage() {
         <button
           type="button"
           onClick={() => setShowAddForm(true)}
-          className="fixed bottom-[74px] right-[max(16px,calc(50vw-224px))] z-[90] w-14 h-14 rounded-full bg-accent text-bg flex items-center justify-center shadow-[0_4px_24px_rgba(200,241,53,0.35)] transition-transform hover:scale-105 active:scale-95"
+          className="fixed bottom-[74px] right-[max(16px,calc(50vw-224px))] z-[90] w-14 h-14 rounded-full bg-accent text-bg flex items-center justify-center shadow-[0_4px_24px_rgba(198, 255, 26,0.35)] transition-transform hover:scale-105 active:scale-95"
         >
           <Plus className="w-6 h-6" strokeWidth={2.5} />
         </button>
@@ -369,7 +396,7 @@ export default function QueuePage() {
                 type="button"
                 onClick={handleAddPlayer}
                 disabled={adding || !addName.trim()}
-                className="w-full h-12 rounded-md bg-accent text-bg font-display text-[15px] font-extrabold tracking-[0.1em] uppercase flex items-center justify-center gap-2 transition-colors hover:bg-[#d4f545] active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
+                className="w-full h-12 rounded-md bg-accent text-bg font-display text-[15px] font-extrabold tracking-[0.1em] uppercase flex items-center justify-center gap-2 transition-colors hover:bg-[#d4ff40] active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
               >
                 <Plus className="w-4 h-4" strokeWidth={2.5} />
                 Add to Queue
