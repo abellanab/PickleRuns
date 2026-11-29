@@ -20,7 +20,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           "disabled:cursor-not-allowed disabled:transform-none",
           {
             // Primary - accent background (forward action)
-            "bg-accent text-bg font-extrabold tracking-[0.1em] hover:bg-[#d4f545] hover:-translate-y-px active:scale-98 disabled:bg-bg-hover disabled:text-text-muted disabled:border disabled:border-border":
+            "bg-accent text-bg font-extrabold tracking-[0.1em] hover:bg-[#d4ff40] hover:-translate-y-px active:scale-98 disabled:bg-bg-hover disabled:text-text-muted disabled:border disabled:border-border":
               variant === "primary",
             // Secondary - surface background (reversible/supporting)
             "bg-bg-surface border border-border text-text-secondary font-bold tracking-[0.08em] hover:border-text-muted hover:text-text-primary":

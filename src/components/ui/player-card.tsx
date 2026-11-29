@@ -44,7 +44,7 @@ export function PlayerCard({
       "p-3 cursor-pointer": variant === "game",
       "p-2": variant === "result",
       "opacity-45": markedOut,
-      "border-accent bg-[rgba(200,241,53,0.25)]": justScored,
+      "border-accent bg-[rgba(198, 255, 26,0.25)]": justScored,
     },
     className
   );

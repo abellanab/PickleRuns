@@ -38,7 +38,7 @@ function InlineStatus({ status }: { status: RunSummary["status"] }) {
   return null;
 }
 
-const CREATED_COLOR = "#d4f545";
+const CREATED_COLOR = "#d4ff40";
 const JOINED_COLOR = "#f5a842";
 
 export default function HistoryPage() {

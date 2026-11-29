@@ -190,8 +190,8 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
                 <QRCodeSVG
                   value={joinUrl}
                   size={180}
-                  bgColor="#1e2019"
-                  fgColor="#f0f0e8"
+                  bgColor="#23272a"
+                  fgColor="#d4d8db"
                 />
               </div>
 

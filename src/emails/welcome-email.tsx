@@ -49,7 +49,7 @@ export function WelcomeEmail({ displayName }: WelcomeEmailProps) {
 export default WelcomeEmail;
 
 const body = {
-  backgroundColor: "#0e0f0c",
+  backgroundColor: "#16181a",
   margin: "0",
   padding: "24px 0",
   fontFamily: "Barlow, Arial, Helvetica, sans-serif",
@@ -59,8 +59,8 @@ const container = {
   margin: "0 auto",
   padding: "32px",
   maxWidth: "480px",
-  backgroundColor: "#161710",
-  border: "1px solid #2a2c22",
+  backgroundColor: "#1c1f22",
+  border: "1px solid #33383c",
   borderRadius: "16px",
 };
 
@@ -74,7 +74,7 @@ const wordmark = {
   fontWeight: 800,
   letterSpacing: "0.5px",
   textTransform: "uppercase" as const,
-  color: "#f0f0e8",
+  color: "#d4d8db",
   margin: "0",
   lineHeight: "1",
 };
@@ -82,7 +82,7 @@ const wordmark = {
 const accentBar = {
   width: "48px",
   height: "3px",
-  backgroundColor: "#c8f135",
+  backgroundColor: "#c6ff1a",
   borderRadius: "2px",
   marginTop: "10px",
 };
@@ -93,23 +93,23 @@ const heading = {
   fontWeight: 800,
   textTransform: "uppercase" as const,
   letterSpacing: "0.3px",
-  color: "#f0f0e8",
+  color: "#d4d8db",
   margin: "0 0 16px",
 };
 
 const accentText = {
-  color: "#c8f135",
+  color: "#c6ff1a",
 };
 
 const text = {
   fontSize: "15px",
   lineHeight: "24px",
-  color: "#8a8c7a",
+  color: "#9ba1a6",
   margin: "0 0 14px",
 };
 
 const divider = {
-  borderTop: "1px solid #2a2c22",
+  borderTop: "1px solid #33383c",
   margin: "24px 0",
 };
 
@@ -119,6 +119,6 @@ const signoff = {
   fontWeight: 700,
   textTransform: "uppercase" as const,
   letterSpacing: "1.5px",
-  color: "#4a4c3e",
+  color: "#666c71",
   margin: "0",
 };

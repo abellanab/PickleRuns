@@ -238,7 +238,7 @@ export default function HomeClient({ initialUser }: HomeClientProps) {
             ) : (
               <Link
                 href="/signup"
-                className="rounded-md bg-accent px-5 py-2.5 font-display text-[13px] font-extrabold uppercase tracking-[0.08em] text-bg transition-all hover:-translate-y-px hover:shadow-[0_0_24px_-6px_rgba(200,241,53,0.5)]"
+                className="rounded-md bg-accent px-5 py-2.5 font-display text-[13px] font-extrabold uppercase tracking-[0.08em] text-bg transition-all hover:-translate-y-px hover:shadow-[0_0_24px_-6px_rgba(198, 255, 26,0.5)]"
               >
                 Get started
               </Link>

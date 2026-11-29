@@ -5,24 +5,25 @@
 @layer base {
   :root {
     /* Backgrounds */
-    --bg:          #0e0f0c;
-    --bg-raised:   #161710;
-    --bg-surface:  #1e2019;
-    --bg-hover:    #252720;
+    --bg:          #16181a;
+    --bg-raised:   #1c1f22;
+    --bg-surface:  #23272a;
+    --bg-hover:    #2b3034;
 
     /* Accent */
-    --accent:      #c8f135;
-    --accent-dim:  #a0c228;
-    --accent-glow: rgba(200, 241, 53, 0.15);
+    --accent:      #c6ff1a;
+    --accent-rgb:  198 255 26;
+    --accent-dim:  #a3d10e;
+    --accent-glow: rgba(198, 255, 26, 0.15);
 
     /* Text */
-    --text-primary:   #f0f0e8;
-    --text-secondary: #8a8c7a;
-    --text-muted:     #4a4c3e;
+    --text-primary:   #d4d8db;
+    --text-secondary: #9ba1a6;
+    --text-muted:     #666c71;
 
     /* Borders */
-    --border:        #2a2c22;
-    --border-accent: rgba(200, 241, 53, 0.3);
+    --border:        #33383c;
+    --border-accent: rgba(198, 255, 26, 0.3);
 
     /* Radius */
     --radius-sm: 6px;
@@ -50,9 +51,9 @@
   input:-webkit-autofill,
   input:-webkit-autofill:hover,
   input:-webkit-autofill:focus {
-    -webkit-box-shadow: 0 0 0 1000px #1e2019 inset;
-    -webkit-text-fill-color: #f0f0e8;
-    caret-color: #f0f0e8;
+    -webkit-box-shadow: 0 0 0 1000px #23272a inset;
+    -webkit-text-fill-color: #d4d8db;
+    caret-color: #d4d8db;
     transition: background-color 5000s ease-in-out 0s;
   }
 

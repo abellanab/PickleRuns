@@ -218,7 +218,7 @@ export default function AccountClient({ initialUser }: AccountClientProps) {
                 <button
                   type="button"
                   onClick={() => router.push("/create-run")}
-                  className="w-full h-12 flex items-center justify-center rounded-md bg-accent text-bg font-display text-[15px] font-extrabold tracking-[0.1em] uppercase transition-all duration-150 hover:-translate-y-px hover:bg-[#d4f545] active:scale-[0.98]"
+                  className="w-full h-12 flex items-center justify-center rounded-md bg-accent text-bg font-display text-[15px] font-extrabold tracking-[0.1em] uppercase transition-all duration-150 hover:-translate-y-px hover:bg-[#d4ff40] active:scale-[0.98]"
                 >
                   Start a run
                 </button>
@@ -249,7 +249,7 @@ export default function AccountClient({ initialUser }: AccountClientProps) {
                 <button
                   type="button"
                   onClick={() => setShowSheet(true)}
-                  className="w-full h-12 flex items-center justify-center rounded-md bg-accent text-bg font-display text-[15px] font-extrabold tracking-[0.1em] uppercase transition-all duration-150 hover:-translate-y-px hover:bg-[#d4f545] active:scale-[0.98]"
+                  className="w-full h-12 flex items-center justify-center rounded-md bg-accent text-bg font-display text-[15px] font-extrabold tracking-[0.1em] uppercase transition-all duration-150 hover:-translate-y-px hover:bg-[#d4ff40] active:scale-[0.98]"
                 >
                   {hostStatus === "denied" ? "Request again" : "Request to host"}
                 </button>

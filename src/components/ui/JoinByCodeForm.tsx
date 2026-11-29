@@ -68,7 +68,7 @@ export default function JoinByCodeForm() {
           "font-display text-[15px] font-extrabold uppercase tracking-[0.1em]",
           "flex items-center transition-all duration-150",
           codeReady
-            ? "border-accent bg-accent text-bg hover:-translate-y-px shadow-[0_0_24px_-6px_rgba(200,241,53,0.5)]"
+            ? "border-accent bg-accent text-bg hover:-translate-y-px shadow-[0_0_24px_-6px_rgba(198, 255, 26,0.5)]"
             : "border-border bg-bg-surface text-text-secondary hover:border-text-muted hover:text-text-primary",
         )}
       >

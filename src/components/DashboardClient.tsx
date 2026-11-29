@@ -297,7 +297,7 @@ export default function DashboardClient({ initialUser }: DashboardClientProps) {
                   "bg-accent text-bg",
                   "font-display text-[17px] font-extrabold tracking-[0.1em] uppercase",
                   "flex items-center justify-center gap-2",
-                  "transition-all duration-150 hover:-translate-y-px hover:bg-[#d4f545] active:scale-[0.98]"
+                  "transition-all duration-150 hover:-translate-y-px hover:bg-[#d4ff40] active:scale-[0.98]"
                 )}
                 style={{ animationDelay: "0.22s" }}
               >
@@ -373,7 +373,7 @@ export default function DashboardClient({ initialUser }: DashboardClientProps) {
               <div className="flex flex-col gap-2.5">
                 <button
                   onClick={openHostModal}
-                  className="w-full h-12 flex items-center justify-center rounded-md bg-accent text-bg font-display text-[15px] font-extrabold tracking-[0.1em] uppercase transition-all duration-150 hover:-translate-y-px hover:bg-[#d4f545] active:scale-[0.98]"
+                  className="w-full h-12 flex items-center justify-center rounded-md bg-accent text-bg font-display text-[15px] font-extrabold tracking-[0.1em] uppercase transition-all duration-150 hover:-translate-y-px hover:bg-[#d4ff40] active:scale-[0.98]"
                 >
                   {isDenied ? "Request Again" : "Request to Host"}
                 </button>
