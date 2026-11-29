@@ -3,6 +3,7 @@
 import { useParams } from "next/navigation";
 import { SessionTopbar } from "@/components/ui/session-topbar";
 import { GameBreakdown, winnerText } from "@/components/ui/game-breakdown";
+import { TeamMatchup } from "@/components/ui/team-panel";
 import { useGameDetails } from "@/hooks/use-game";
 import { useRun } from "@/hooks/use-run";
 
@@ -24,6 +25,16 @@ export default function PastGamePage() {
   const winnerTextClass = winner !== null ? "text-accent" : "text-text-muted";
   const totalPoints = game ? game.scoreA + game.scoreB : 0;
   const topScorer = players[0] ?? null;
+  const isQueueOnly = run?.runMode === "queue_only";
+  const sideOf = (team: "team_a" | "team_b") =>
+    players
+      .filter((p) => p.team === team)
+      .map((p) => ({
+        entryId: p.queueEntryId,
+        displayName: p.displayName,
+        avatarUrl: p.avatarUrl,
+        isHost: p.isHost,
+      }));
 
   return (
     <>
@@ -34,7 +45,7 @@ export default function PastGamePage() {
       />
 
       <div className="flex-1 overflow-y-auto custom-scrollbar pb-8">
-        {!details ? (
+        {!details || runQuery.isPending ? (
           <div className="px-5 pt-6 font-display text-[12px] text-text-muted md:px-6 lg:px-8 xl:px-10">
             {detailsQuery.isError ? "Couldn't load game." : "Loading…"}
           </div>
@@ -56,6 +67,19 @@ export default function PastGamePage() {
               </span>
             </div>
 
+            {isQueueOnly ? (
+              <div
+                className="mx-5 mt-4 animate-fade-up md:mx-0"
+                style={{ animationDelay: "0.08s" }}
+              >
+                <TeamMatchup
+                  sideA={sideOf("team_a")}
+                  sideB={sideOf("team_b")}
+                  winner={winner}
+                />
+              </div>
+            ) : (
+            <>
             {/* SCORE BLOCK — mirrors the live game's score layout */}
             <div
               className="mx-5 mt-4 bg-bg-surface border border-border rounded-lg overflow-hidden animate-fade-up md:mx-0"
@@ -115,17 +139,21 @@ export default function PastGamePage() {
                 </span>
               </div>
             </div>
+            </>
+            )}
 
             </div>
 
-            <div className="animate-fade-up lg:min-w-0" style={{ animationDelay: "0.16s" }}>
-              <GameBreakdown
-                players={players}
-                scoreA={game!.scoreA}
-                scoreB={game!.scoreB}
-                winner={winner}
-              />
-            </div>
+            {!isQueueOnly && (
+              <div className="animate-fade-up lg:min-w-0" style={{ animationDelay: "0.16s" }}>
+                <GameBreakdown
+                  players={players}
+                  scoreA={game!.scoreA}
+                  scoreB={game!.scoreB}
+                  winner={winner}
+                />
+              </div>
+            )}
           </div>
         )}
       </div>

@@ -444,6 +444,7 @@ export async function endGame(
 
     let winner: "team_a" | "team_b" | null = null;
     if (explicitWinner) winner = explicitWinner;
+    else if (run.runMode === "queue_only") throw new WinnerRequiredError();
     else if (game.scoreA > game.scoreB) winner = "team_a";
     else if (game.scoreB > game.scoreA) winner = "team_b";
     else if (run.rotationStyle === "winner_stays") throw new WinnerRequiredError();
