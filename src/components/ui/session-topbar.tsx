@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Share2, X, Check, Copy, MoreVertical, Flag, ChevronLeft } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import { cn } from "@/lib/utils";
 import { useCloseRunMutation } from "@/hooks/use-run";
 
 interface SessionTopbarProps {
@@ -16,9 +17,10 @@ interface SessionTopbarProps {
   menuAction?: { label: string; onSelect: () => void };
   showEndRun?: boolean;
   liveGameWarning?: boolean;
+  keepBackAtMd?: boolean;
 }
 
-export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAction, showEndRun, liveGameWarning }: SessionTopbarProps) {
+export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAction, showEndRun, liveGameWarning, keepBackAtMd }: SessionTopbarProps) {
   const router = useRouter();
   const [showShare, setShowShare] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
@@ -73,11 +75,26 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
               <span className="font-display text-[20px] font-black tracking-[0.02em] uppercase text-text-primary leading-none truncate">
                 {run?.name ?? "—"}
               </span>
+              {run && (
+                <span className="hidden md:inline-flex xl:hidden w-fit mt-1 font-display text-[11px] font-bold tracking-[0.14em] text-text-secondary border border-border rounded-sm px-2 py-0.5">
+                  {run.sessionCode}
+                </span>
+              )}
             </>
           )}
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
           {badge}
+          {(menuAction || showEndRun) && !isCompleted && (
+            <button
+              type="button"
+              onClick={() => setShowShare(true)}
+              className="hidden md:flex h-9 items-center justify-center gap-2 px-3 rounded-sm border border-border bg-bg-surface text-text-secondary transition-colors hover:border-text-muted hover:text-text-primary"
+            >
+              <Share2 className="w-4 h-4" />
+              <span className="font-display text-[12px] font-bold tracking-[0.08em] uppercase">Share</span>
+            </button>
+          )}
           {menuAction || showEndRun ? (
             <div className="relative">
               <button
@@ -98,7 +115,7 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
                       <button
                         type="button"
                         onClick={() => { setShowMenu(false); setShowShare(true); }}
-                        className="w-full flex items-center gap-2.5 px-4 py-3 text-left text-text-secondary hover:bg-bg-hover hover:text-text-primary transition-colors"
+                        className="md:hidden w-full flex items-center gap-2.5 px-4 py-3 text-left text-text-secondary hover:bg-bg-hover hover:text-text-primary transition-colors"
                       >
                         <Share2 className="w-4 h-4 flex-shrink-0" />
                         <span className="font-display text-[13px] font-bold tracking-[0.06em] uppercase">Share</span>
@@ -106,7 +123,7 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
                     )}
                     {menuAction && (
                       <>
-                        <div className="h-px bg-border mx-3" />
+                        <div className={cn("h-px bg-border mx-3", !isCompleted && "md:hidden")} />
                         <button
                           type="button"
                           onClick={() => { setShowMenu(false); menuAction.onSelect(); }}
@@ -119,7 +136,7 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
                     )}
                     {showEndRun && (
                       <>
-                        <div className="h-px bg-border mx-3" />
+                        <div className={cn("h-px bg-border mx-3", !isCompleted && !menuAction && "md:hidden")} />
                         <button
                           type="button"
                           onClick={() => { setShowMenu(false); setShowEndRunConfirm(true); }}
@@ -139,16 +156,17 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
               <button
                 type="button"
                 onClick={() => setShowShare(true)}
-                className="w-9 h-9 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-colors hover:border-text-muted hover:text-text-primary"
+                className="w-9 h-9 md:w-auto md:px-3 md:gap-2 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-colors hover:border-text-muted hover:text-text-primary"
               >
                 <Share2 className="w-4 h-4" />
+                <span className="hidden md:inline font-display text-[12px] font-bold tracking-[0.08em] uppercase">Share</span>
               </button>
             )
           )}
           {exitHref && (
             <Link
               href={exitHref}
-              className="w-9 h-9 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-colors hover:border-text-muted hover:text-text-primary"
+              className="md:hidden w-9 h-9 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-colors hover:border-text-muted hover:text-text-primary"
             >
               <X className="w-4 h-4" />
             </Link>
@@ -156,7 +174,10 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
           {backHref && (
             <Link
               href={backHref}
-              className="w-9 h-9 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-colors hover:border-text-muted hover:text-text-primary"
+              className={cn(
+                "w-9 h-9 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-colors hover:border-text-muted hover:text-text-primary",
+                !keepBackAtMd && "md:hidden"
+              )}
             >
               <ChevronLeft className="w-4 h-4" />
             </Link>

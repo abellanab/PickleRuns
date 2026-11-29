@@ -14,7 +14,7 @@ export default function ResultsPage() {
   return (
     <Suspense
       fallback={
-        <div className="app-shell h-dvh overflow-hidden">
+        <div className="app-shell app-shell--fluid h-dvh overflow-hidden 3xl:max-w-[1760px] 3xl:mx-auto">
           <SessionTopbar run={null} loading={true} />
         </div>
       }
@@ -136,7 +136,7 @@ function ResultsContent() {
 
   if (loading || redirecting) {
     return (
-      <div className="app-shell h-dvh overflow-hidden">
+      <div className="app-shell app-shell--fluid h-dvh overflow-hidden 3xl:max-w-[1760px] 3xl:mx-auto">
         <SessionTopbar run={null} loading={true} />
         <div className="flex-1 flex items-center justify-center">
           <div className="font-display text-[13px] font-bold tracking-[0.1em] uppercase text-text-muted animate-pulse">
@@ -148,7 +148,7 @@ function ResultsContent() {
   }
 
   return (
-    <div className="app-shell h-dvh overflow-hidden">
+    <div className="app-shell app-shell--fluid h-dvh overflow-hidden 3xl:max-w-[1760px] 3xl:mx-auto">
       <SessionTopbar
         run={run}
         loading={false}
@@ -161,18 +161,19 @@ function ResultsContent() {
       />
 
       <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pb-4 [scrollbar-gutter:stable]">
-
-        <div className="relative flex flex-col items-center gap-1 pt-6 pb-5 flex-shrink-0">
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[260px] h-[140px] bg-accent-glow rounded-full blur-[48px] pointer-events-none" />
+        <div className="contents md:block md:w-full md:max-w-[720px] md:mx-auto md:px-6 lg:max-w-[1100px] lg:grid lg:grid-cols-2 lg:gap-x-8 lg:content-start lg:items-start lg:px-8 xl:max-w-[1200px] xl:px-10 3xl:max-w-[1400px]">
+        <div className="contents lg:flex lg:flex-col lg:min-w-0">
+        <div className="relative flex flex-col items-center gap-1 pt-6 pb-5 flex-shrink-0 md:pt-8 md:pb-6">
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[260px] h-[140px] bg-accent-glow rounded-full blur-[48px] pointer-events-none lg:w-[420px] lg:h-[220px]" />
           <span className="relative font-display text-[11px] font-bold tracking-[0.16em] uppercase text-accent-dim">
             Winner
           </span>
-          <span className="relative font-display text-[38px] font-black tracking-[0.02em] uppercase text-text-primary leading-none">
+          <span className="relative font-display text-[38px] font-black tracking-[0.02em] uppercase text-text-primary leading-none md:text-[44px] lg:text-[52px]">
             {winnerText(game?.winner ?? null)}
           </span>
         </div>
 
-        <div className="mx-5 bg-bg-surface border border-border rounded-lg px-5 py-4 relative overflow-hidden">
+        <div className="mx-5 bg-bg-surface border border-border rounded-lg px-5 py-4 relative overflow-hidden md:mx-0 md:py-6">
           <div className={`absolute top-0 bottom-0 w-[3px] bg-accent ${isTeamBWinner ? "right-0 rounded-r-sm" : "left-0 rounded-l-sm"}`} />
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
             <div className="flex flex-col items-center gap-0.5">
@@ -180,19 +181,19 @@ function ResultsContent() {
                 Side A
               </span>
               <span
-                className={`font-display font-black leading-[0.9] tracking-[-0.02em] ${isTeamAWinner ? "text-text-primary" : "text-text-secondary"}`}
+                className={`font-display font-black leading-[0.9] tracking-[-0.02em] md:!text-[length:112px] 2xl:!text-[length:128px] ${isTeamAWinner ? "text-text-primary" : "text-text-secondary"}`}
                 style={{ fontSize: "clamp(56px, 14vw, 80px)" }}
               >
                 {game?.scoreA ?? 0}
               </span>
             </div>
-            <span className="font-display text-[24px] font-black text-text-muted tracking-[-0.04em] pb-2">—</span>
+            <span className="font-display text-[24px] font-black text-text-muted tracking-[-0.04em] pb-2 md:text-[40px]">—</span>
             <div className="flex flex-col items-center gap-0.5">
               <span className={`font-display text-[11px] font-bold tracking-[0.14em] uppercase ${isTeamBWinner ? "text-accent-dim" : "text-text-muted"}`}>
                 Side B
               </span>
               <span
-                className={`font-display font-black leading-[0.9] tracking-[-0.02em] ${isTeamBWinner ? "text-text-primary" : "text-text-secondary"}`}
+                className={`font-display font-black leading-[0.9] tracking-[-0.02em] md:!text-[length:112px] 2xl:!text-[length:128px] ${isTeamBWinner ? "text-text-primary" : "text-text-secondary"}`}
                 style={{ fontSize: "clamp(56px, 14vw, 80px)" }}
               >
                 {game?.scoreB ?? 0}
@@ -201,7 +202,7 @@ function ResultsContent() {
           </div>
         </div>
 
-        <div className="flex items-center justify-center gap-4 mt-2.5 mx-5">
+        <div className="flex items-center justify-center gap-4 mt-2.5 mx-5 md:mx-0 md:mt-4">
           <div className="flex flex-col items-center gap-px">
             <span className="font-display text-[10px] font-bold tracking-[0.14em] uppercase text-text-muted">Total Pts</span>
             <span className="font-display text-[18px] font-black tracking-[0.02em] text-text-secondary leading-none">{totalPoints}</span>
@@ -209,12 +210,14 @@ function ResultsContent() {
           <div className="w-px h-6 bg-border flex-shrink-0" />
           <div className="flex flex-col items-center gap-px">
             <span className="font-display text-[10px] font-bold tracking-[0.14em] uppercase text-text-muted">Top Scorer</span>
-            <span className="font-display text-[18px] font-black tracking-[0.02em] uppercase text-text-secondary leading-none truncate max-w-[90px]">
+            <span className="font-display text-[18px] font-black tracking-[0.02em] uppercase text-text-secondary leading-none truncate max-w-[90px] md:max-w-[220px]">
               {topScorer?.displayName ?? "—"}
             </span>
           </div>
         </div>
+        </div>
 
+        <div className="contents lg:flex lg:flex-col lg:min-w-0">
         <GameBreakdown
           players={details?.players ?? []}
           scoreA={game?.scoreA ?? 0}
@@ -223,11 +226,11 @@ function ResultsContent() {
         />
 
         {upNext.length > 0 && (
-          <div className="px-5 mt-4">
+          <div className="px-5 mt-4 md:px-0">
             <button
               type="button"
               onClick={() => setUpNextExpanded((v) => !v)}
-              className="w-full bg-bg-surface border border-border rounded-md px-3.5 py-2.5 min-h-[44px] text-left transition-colors active:bg-bg-hover"
+              className="w-full bg-bg-surface border border-border rounded-md px-3.5 py-2.5 min-h-[44px] text-left transition-colors active:bg-bg-hover lg:hidden"
             >
               {upNextExpanded ? (
                 <div className="flex flex-col gap-1">
@@ -237,22 +240,7 @@ function ResultsContent() {
                     </span>
                     <ChevronUp className="w-3.5 h-3.5 text-text-muted flex-shrink-0" />
                   </div>
-                  <div className="flex gap-3 pt-1">
-                    {upNextColumns.map((column, ci) => (
-                      <div key={ci} className="flex-1 min-w-0 flex flex-col">
-                        {column.map((entry, i) => (
-                          <div key={entry.id} className="flex items-center gap-2 py-1.5 min-w-0">
-                            <span className="font-display text-[11px] font-black text-text-muted w-4 text-right flex-shrink-0">
-                              {ci * upNextMid + i + 1}
-                            </span>
-                            <span className="font-display text-[13px] font-bold tracking-[0.04em] uppercase text-text-secondary truncate">
-                              {entry.displayName}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    ))}
-                  </div>
+                  <UpNextColumns columns={upNextColumns} mid={upNextMid} />
                 </div>
               ) : (
                 <div className="flex items-center gap-2.5">
@@ -280,14 +268,22 @@ function ResultsContent() {
                 </div>
               )}
             </button>
+            <div className="hidden lg:flex lg:flex-col gap-1 bg-bg-surface border border-border rounded-md px-4 py-3">
+              <span className="font-display text-[10px] font-bold tracking-[0.14em] uppercase text-text-muted">
+                Up next
+              </span>
+              <UpNextColumns columns={upNextColumns} mid={upNextMid} />
+            </div>
           </div>
         )}
+        </div>
+        </div>
 
         <div className="h-6" />
       </div>
 
       {isHost && (
-        <div className="bottom-bar">
+        <div className="bottom-bar md:px-[max(1.5rem,calc((100%-720px)/2+1.5rem))] lg:px-[max(2rem,calc((100%-1100px)/2+2rem))] xl:px-[max(2.5rem,calc((100%-1200px)/2+2.5rem))] 3xl:px-[max(2.5rem,calc((100%-1400px)/2+2.5rem))]">
           <button
             type="button"
             onClick={() => router.push(`/runs/${code}/lobby`)}
@@ -299,12 +295,39 @@ function ResultsContent() {
           <button
             type="button"
             onClick={handleNextGame}
-            className="flex-1 h-[52px] rounded-md bg-accent text-bg font-display text-[16px] font-extrabold tracking-[0.1em] uppercase flex items-center justify-center transition-opacity hover:opacity-90 active:scale-[0.98]"
+            className="flex-1 h-[52px] md:flex-none md:w-[320px] md:ml-auto rounded-md bg-accent text-bg font-display text-[16px] font-extrabold tracking-[0.1em] uppercase flex items-center justify-center transition-opacity hover:opacity-90 active:scale-[0.98]"
           >
             Next Game
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+function UpNextColumns({
+  columns,
+  mid,
+}: {
+  columns: { id: string; displayName: string }[][];
+  mid: number;
+}) {
+  return (
+    <div className="flex gap-3 pt-1">
+      {columns.map((column, ci) => (
+        <div key={ci} className="flex-1 min-w-0 flex flex-col">
+          {column.map((entry, i) => (
+            <div key={entry.id} className="flex items-center gap-2 py-1.5 min-w-0">
+              <span className="font-display text-[11px] font-black text-text-muted w-4 text-right flex-shrink-0">
+                {ci * mid + i + 1}
+              </span>
+              <span className="font-display text-[13px] font-bold tracking-[0.04em] uppercase text-text-secondary truncate">
+                {entry.displayName}
+              </span>
+            </div>
+          ))}
+        </div>
+      ))}
     </div>
   );
 }

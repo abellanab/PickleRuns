@@ -31,7 +31,7 @@ export function NextUpStrip({ nextUp, waitingCount }: NextUpStripProps) {
   const more = Math.max(0, waitingCount - nextUp.length);
 
   return (
-    <div className="rounded-md border border-border bg-bg-surface px-3.5 py-3 flex flex-col gap-1.5">
+    <div className="rounded-md border border-border bg-bg-surface px-3.5 py-3 flex flex-col gap-1.5 md:min-w-0">
       <span className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted">
         Next up
       </span>

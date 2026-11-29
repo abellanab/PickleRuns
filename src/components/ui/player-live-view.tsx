@@ -73,8 +73,8 @@ export function PlayerLiveView({
 
   if (!run || !queue || !courts || entryGone) {
     return (
-      <div className="app-shell px-5">
-        <div className="pt-10 flex flex-col items-center gap-4">
+      <div className="app-shell px-5 md:w-full md:max-w-[1200px] md:px-6 lg:px-8 xl:px-10 2xl:max-w-[1360px] 3xl:max-w-[1560px]">
+        <div className="pt-10 flex flex-col items-center gap-4 md:pt-[4.5rem] md:w-[320px] lg:w-[360px] xl:w-[400px]">
           <div className="h-4 w-32 bg-bg-surface rounded-md animate-pulse" />
           <div className="h-24 w-40 bg-bg-surface rounded-md animate-pulse" />
           <div className="h-4 w-28 bg-bg-surface rounded-md animate-pulse" />
@@ -91,18 +91,25 @@ export function PlayerLiveView({
   const myEntry = myCourtEntry ?? myWaiting;
   const name = displayName ?? myCourtEntry?.displayName ?? myWaiting?.displayName ?? null;
 
+  const hasRightPane = liveGames.length > 0 || showQueue;
+
   let waitingNumber = 0;
 
   return (
     <div
-      className="app-shell px-5 pb-10"
+      className={cn(
+        "app-shell px-5 pb-10 md:grid md:w-full md:max-w-[1200px] md:grid-rows-[auto_repeat(4,auto)_1fr] md:px-6 md:pb-12 lg:px-8 xl:px-10 2xl:max-w-[1360px] 3xl:max-w-[1560px]",
+        hasRightPane
+          ? "md:grid-cols-[320px_minmax(0,1fr)] md:gap-x-4 lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-x-6 xl:grid-cols-[400px_minmax(0,1fr)] xl:gap-x-8"
+          : "md:grid-cols-[minmax(0,440px)] md:justify-center"
+      )}
       style={myCourtEntry?.courtColor ? courtColorStyle(myCourtEntry.courtColor) : undefined}
     >
-      <div className="pt-10 flex items-center justify-between animate-fade-up">
-        <span className="font-display text-[11px] font-bold tracking-[0.16em] uppercase text-text-muted">
+      <div className="pt-10 flex items-center justify-between animate-fade-up md:col-span-full md:row-start-1 md:gap-4 md:border-b md:border-border md:pb-4 md:pt-8">
+        <span className="font-display text-[11px] font-bold tracking-[0.16em] uppercase text-text-muted md:min-w-0 md:truncate md:text-[12px]">
           {runName}
         </span>
-        <span className="font-display text-[11px] font-bold tracking-[0.16em] uppercase text-accent">
+        <span className="font-display text-[11px] font-bold tracking-[0.16em] uppercase text-accent md:flex-shrink-0 md:text-[12px]">
           You&apos;re in
         </span>
       </div>
@@ -121,78 +128,93 @@ export function PlayerLiveView({
       )}
 
       {name && (
-        <div className="w-full border-t border-border pt-4 flex items-center justify-center gap-2">
+        <div className="w-full border-t border-border pt-4 flex items-center justify-center gap-2 md:col-start-1 md:min-w-0">
           <span className={labelClass}>Playing as</span>
-          <span className="font-display text-[13px] font-black tracking-[0.08em] uppercase text-text-primary">
+          <span className="font-display text-[13px] font-black tracking-[0.08em] uppercase text-text-primary md:min-w-0 md:truncate">
             {name}
           </span>
           {myEntry?.isHost && <HostTag />}
         </div>
       )}
 
-      {liveGames.length > 0 && (
-        <section className="mt-8 flex flex-col gap-2">
-          <h2 className={labelClass}>Live games</h2>
-          {liveGames.map(({ number, game }) => (
-            <LiveScoreRow
-              key={game.id}
-              courtNumber={number}
-              game={game}
-              showScores={showScores}
-              href={`/runs/${runCode}/game?gameId=${game.id}`}
-            />
-          ))}
-        </section>
-      )}
-
-      {showQueue && (
-        <section className="mt-8 flex flex-col gap-2">
-          <h2 className={labelClass}>Queue</h2>
-          {waitingEntries.length === 0 ? (
-            <p className="font-body text-[13px] text-text-muted">Nobody is waiting.</p>
-          ) : (
-            waitingEntries.map((e) => {
-              const isMarkedOut = e.status === "marked_out";
-              if (!isMarkedOut) waitingNumber += 1;
-              const mine = e.id === entryId;
-              return (
+      {hasRightPane && (
+        <div className="contents md:col-start-2 md:row-span-5 md:row-start-2 md:flex md:min-w-0 md:flex-col md:pt-10 md:[&>section:first-child]:mt-0">
+          {liveGames.length > 0 && (
+            <section className="mt-8 flex flex-col gap-2 md:grid md:grid-cols-[repeat(auto-fill,minmax(300px,1fr))] md:gap-3 md:[--accent-dim:#a3d10e] md:[--accent-glow:rgba(198,255,26,0.15)] md:[--accent-rgb:198_255_26] md:[--accent:#c6ff1a] md:[--border-accent:rgba(198,255,26,0.3)]">
+              <h2 className={cn(labelClass, "md:col-span-full")}>Live games</h2>
+              {liveGames.map(({ number, game }) => (
                 <div
-                  key={e.id}
-                  className={cn(
-                    "min-h-[44px] rounded-md border px-3.5 flex items-center gap-3",
-                    mine ? "border-border-accent bg-accent-glow" : "border-border bg-bg-surface",
-                    isMarkedOut && "opacity-60"
-                  )}
+                  key={game.id}
+                  className="contents"
+                  style={
+                    myCourtEntry?.courtColor && myCourtEntry.courtNumber === number
+                      ? courtColorStyle(myCourtEntry.courtColor)
+                      : undefined
+                  }
                 >
-                  {!isMarkedOut && (
-                    <span
+                  <LiveScoreRow
+                    courtNumber={number}
+                    game={game}
+                    showScores={showScores}
+                    href={`/runs/${runCode}/game?gameId=${game.id}`}
+                  />
+                </div>
+              ))}
+            </section>
+          )}
+
+          {showQueue && (
+            <section className="mt-8 flex flex-col gap-2 md:grid md:grid-cols-[repeat(auto-fill,minmax(280px,1fr))] md:gap-x-3">
+              <h2 className={cn(labelClass, "md:col-span-full")}>Queue</h2>
+              {waitingEntries.length === 0 ? (
+                <p className="font-body text-[13px] text-text-muted md:col-span-full">
+                  Nobody is waiting.
+                </p>
+              ) : (
+                waitingEntries.map((e) => {
+                  const isMarkedOut = e.status === "marked_out";
+                  if (!isMarkedOut) waitingNumber += 1;
+                  const mine = e.id === entryId;
+                  return (
+                    <div
+                      key={e.id}
                       className={cn(
-                        "w-9 flex-shrink-0 font-display text-[16px] font-black tabular-nums",
-                        mine ? "text-accent" : "text-text-secondary"
+                        "min-h-[44px] rounded-md border px-3.5 flex items-center gap-3 md:min-w-0",
+                        mine ? "border-border-accent bg-accent-glow" : "border-border bg-bg-surface",
+                        isMarkedOut && "opacity-60"
                       )}
                     >
-                      #{waitingNumber}
-                    </span>
-                  )}
-                  <Avatar name={e.displayName} src={e.avatarUrl} size="sm" host={e.isHost} />
-                  <span className="min-w-0 flex-1 font-display text-[14px] font-black tracking-[0.03em] uppercase text-text-primary truncate">
-                    {e.displayName}
-                  </span>
-                  {e.isHost && <HostTag />}
-                  {isMarkedOut && (
-                    <span className="font-display text-[10px] font-bold tracking-[0.12em] uppercase text-text-muted">
-                      Marked out
-                    </span>
-                  )}
-                </div>
-              );
-            })
+                      {!isMarkedOut && (
+                        <span
+                          className={cn(
+                            "w-9 flex-shrink-0 font-display text-[16px] font-black tabular-nums",
+                            mine ? "text-accent" : "text-text-secondary"
+                          )}
+                        >
+                          #{waitingNumber}
+                        </span>
+                      )}
+                      <Avatar name={e.displayName} src={e.avatarUrl} size="sm" host={e.isHost} />
+                      <span className="min-w-0 flex-1 font-display text-[14px] font-black tracking-[0.03em] uppercase text-text-primary truncate 2xl:text-[15px]">
+                        {e.displayName}
+                      </span>
+                      {e.isHost && <HostTag />}
+                      {isMarkedOut && (
+                        <span className="font-display text-[10px] font-bold tracking-[0.12em] uppercase text-text-muted">
+                          Marked out
+                        </span>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </section>
           )}
-        </section>
+        </div>
       )}
 
       {paymentQrUrl && !isHost && (
-        <section className="mt-8 rounded-md border border-border bg-bg-surface p-3 flex items-center gap-3">
+        <section className="mt-8 rounded-md border border-border bg-bg-surface p-3 flex items-center gap-3 md:col-start-1 md:min-w-0">
           <PaymentQrCard url={paymentQrUrl} compact />
           <div className="min-w-0 flex-1 flex flex-col gap-1.5">
             <div className="flex flex-col">
@@ -211,7 +233,7 @@ export function PlayerLiveView({
         </section>
       )}
 
-      <div className="mt-8 flex gap-2.5">
+      <div className="mt-8 flex gap-2.5 md:col-start-1 md:flex-col md:min-w-0">
         <FooterLink href={`/runs/${runCode}/lobby`}>
           <span className="truncate">All courts</span>
         </FooterLink>
@@ -245,7 +267,7 @@ function namesOf(
 function Hero({ number, markedOut }: { number: number | null; markedOut: boolean }) {
   if (markedOut || number === null) {
     return (
-      <div className="py-10 flex flex-col items-center justify-center">
+      <div className="py-10 flex flex-col items-center justify-center md:col-start-1 md:min-w-0">
         <span className="font-display text-[32px] font-black tracking-[0.04em] uppercase text-text-secondary leading-none">
           Marked out
         </span>
@@ -257,7 +279,7 @@ function Hero({ number, markedOut }: { number: number | null; markedOut: boolean
   const ahead = number - 1;
 
   return (
-    <div className="py-10 flex flex-col items-center justify-center">
+    <div className="py-10 flex flex-col items-center justify-center md:col-start-1 md:min-w-0">
       <span className={cn(labelClass, "tracking-[0.2em] mb-3 animate-fade-up")}>
         Your number
       </span>
@@ -294,8 +316,8 @@ function OnCourtPanel({
   opponents: string[];
 }) {
   return (
-    <div className="my-10 rounded-md border border-border-accent bg-accent-glow px-4 py-6 flex flex-col items-center gap-3 text-center">
-      <span className="font-display text-[28px] font-black tracking-[0.04em] uppercase text-accent leading-tight">
+    <div className="my-10 rounded-md border border-border-accent bg-accent-glow px-4 py-6 flex flex-col items-center gap-3 text-center md:col-start-1 md:min-w-0">
+      <span className="font-display text-[28px] font-black tracking-[0.04em] uppercase text-accent leading-tight md:max-w-full md:break-words">
         {`You're on Court ${courtNumber ?? ""}`.trim()}
       </span>
       {partners.length > 0 && <Detail label="With" value={partners.join(" + ")} />}
@@ -306,7 +328,7 @@ function OnCourtPanel({
 
 function Detail({ label, value }: { label: string; value: string }) {
   return (
-    <span className="font-body text-[14px] text-text-secondary">
+    <span className="font-body text-[14px] text-text-secondary md:max-w-full md:break-words">
       <span className={labelClass}>{label}</span> {value}
     </span>
   );

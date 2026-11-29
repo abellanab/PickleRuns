@@ -1,7 +1,9 @@
+import { RunShell } from "@/components/ui/run-shell";
+
 export default function RunLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <>{children}</>;
+  return <RunShell>{children}</RunShell>;
 }

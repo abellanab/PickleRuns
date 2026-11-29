@@ -7,12 +7,14 @@ import { Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { GoogleSignInButton } from "@/components/ui/GoogleSignInButton";
+import { AuthBrandPanel } from "@/components/ui/auth-brand-panel";
 import { signUp } from "@/app/(auth)/actions";
 
 function SignupChrome({ children }: { children: React.ReactNode }) {
   return (
-    <div className="app-shell px-5 overflow-y-auto">
-      <div className="pt-4 flex items-center">
+    <div className="app-shell app-shell--fluid px-5 overflow-y-auto md:overflow-visible md:px-0 md:grid md:grid-cols-[minmax(0,42fr)_minmax(0,58fr)] md:grid-rows-[auto_1fr] xl:grid-cols-2">
+      <AuthBrandPanel />
+      <div className="pt-4 flex items-center md:col-start-2 md:row-start-1 md:px-10 md:pt-8 xl:px-16">
         <Link
           href="/login"
           className="w-9 h-9 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-all hover:border-accent-dim hover:text-accent hover:bg-accent-glow"
@@ -22,7 +24,7 @@ function SignupChrome({ children }: { children: React.ReactNode }) {
           </svg>
         </Link>
       </div>
-      <div className="pt-6 flex flex-col items-center gap-[2px] animate-fade-up">
+      <div className="pt-6 flex flex-col items-center gap-[2px] animate-fade-up md:hidden">
         <Link
           href="/"
           className="font-display text-[28px] font-black tracking-[-0.01em] uppercase text-text-primary leading-none transition-opacity hover:opacity-70"
@@ -54,7 +56,7 @@ function SignupForm() {
 
   return (
     <SignupChrome>
-      <div className="flex-1 flex flex-col justify-end pb-12">
+      <div className="flex-1 flex flex-col justify-end pb-12 md:col-start-2 md:row-start-2 md:mx-auto md:w-full md:max-w-[500px] md:justify-center md:px-10 md:py-10 xl:max-w-[516px]">
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-1 animate-fade-up">
             <h2 className="font-display text-[20px] font-black tracking-[-0.01em] uppercase text-text-primary leading-none">

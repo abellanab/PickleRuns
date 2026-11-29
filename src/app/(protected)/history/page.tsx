@@ -78,12 +78,13 @@ export default function HistoryPage() {
   ];
 
   return (
-    <div className="app-shell">
-      <div className="topbar">
+    <div className="app-shell app-shell--fluid">
+      <div className="contents md:flex md:flex-1 md:flex-col page-body md:max-w-[1280px] 3xl:max-w-[1600px]">
+      <div className="topbar md:px-0">
         <div className="flex items-center gap-3">
           <Link
             href="/dashboard"
-            className="w-11 h-11 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-all hover:border-accent-dim hover:text-accent hover:bg-accent-glow"
+            className="w-11 h-11 flex md:hidden items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-all hover:border-accent-dim hover:text-accent hover:bg-accent-glow"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
               <polyline points="15 18 9 12 15 6" />
@@ -99,8 +100,8 @@ export default function HistoryPage() {
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        <div className="px-5 pt-4 pb-1">
-          <div className="flex bg-bg-surface border border-border rounded-md p-[3px]">
+        <div className="px-5 pt-4 pb-1 md:px-0">
+          <div className="flex bg-bg-surface border border-border rounded-md p-[3px] md:max-w-[420px]">
             {filters.map(({ key, label }) => {
               const count = counts[key];
               const isActive = filter === key;
@@ -133,13 +134,13 @@ export default function HistoryPage() {
           </div>
         </div>
 
-        <div className="px-5 pt-3 pb-10">
+        <div className="px-5 pt-3 pb-10 md:px-0 md:pt-4">
           {pageState === "pending" && (
-            <div className="flex flex-col gap-2">
-              {[0, 1, 2].map((i) => (
+            <div className="flex flex-col gap-2 md:grid md:grid-cols-2 md:gap-3 xl:grid-cols-2 xl:gap-4 2xl:grid-cols-3 3xl:grid-cols-4">
+              {[0, 1, 2, 3, 4, 5].map((i) => (
                 <div
                   key={i}
-                  className="h-[80px] rounded-md border border-border bg-bg-surface animate-pulse"
+                  className={`h-[80px] rounded-md border border-border bg-bg-surface animate-pulse${i > 2 ? " hidden md:block" : ""}`}
                   style={{ animationDelay: `${i * 0.08}s` }}
                 />
               ))}
@@ -147,7 +148,7 @@ export default function HistoryPage() {
           )}
 
           {pageState === "ready" && filtered.length === 0 && (
-            <div className="flex flex-col items-center justify-center py-16 gap-5">
+            <div className="flex flex-col items-center justify-center py-16 gap-5 md:py-24">
               <div className="w-14 h-14 flex items-center justify-center rounded-full border border-border bg-bg-surface">
                 <svg viewBox="0 0 32 32" fill="none" className="w-7 h-7 text-text-muted/50" stroke="currentColor" strokeLinecap="round">
                   <circle cx="16" cy="16" r="12" strokeWidth="1.5" />
@@ -170,7 +171,7 @@ export default function HistoryPage() {
           )}
 
           {pageState === "ready" && filtered.length > 0 && (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 md:grid md:grid-cols-2 md:gap-3 xl:grid-cols-2 xl:gap-4 2xl:grid-cols-3 3xl:grid-cols-4">
               {filtered.map((run, i) => {
                 const prevRun = filtered[i - 1];
                 const isActiveRun = run.status === "active" || run.status === "lobby";
@@ -181,7 +182,7 @@ export default function HistoryPage() {
                 return (
                   <Fragment key={run.id}>
                     {isFirstActive && (
-                      <div className="flex items-center gap-2 pb-1">
+                      <div className="flex items-center gap-2 pb-1 md:col-span-full">
                         <span className="w-[5px] h-[5px] rounded-full bg-[#3ddc84] flex-shrink-0 animate-pulse" />
                         <span className="font-display text-[10px] font-bold tracking-[0.18em] uppercase text-[#3ddc84]/80">
                           On The Court
@@ -189,7 +190,7 @@ export default function HistoryPage() {
                       </div>
                     )}
                     {isFirstCompleted && (
-                      <div className="flex items-center gap-3 pt-3 pb-1">
+                      <div className="flex items-center gap-3 pt-3 pb-1 md:col-span-full">
                         <div className="flex-1 h-px bg-border" />
                         <span className="font-display text-[10px] font-bold tracking-[0.18em] uppercase text-text-muted">
                           Completed
@@ -199,7 +200,7 @@ export default function HistoryPage() {
                     )}
                     <button
                       onClick={() => router.push(`/runs/${run.sessionCode}/lobby`)}
-                      className="w-full flex gap-0 rounded-md border border-border bg-bg-surface hover:bg-bg-hover text-left transition-colors overflow-hidden animate-fade-up"
+                      className="w-full md:min-w-0 flex gap-0 rounded-md border border-border bg-bg-surface hover:bg-bg-hover text-left transition-colors overflow-hidden animate-fade-up"
                       style={{ animationDelay: `${i * 0.04}s` }}
                     >
                       {/* Role accent bar */}
@@ -243,7 +244,7 @@ export default function HistoryPage() {
                           {run.location && (
                             <>
                               <span className="text-border/60 select-none text-[10px]">·</span>
-                              <span className="font-display text-[11px] font-bold tracking-[0.1em] uppercase text-text-muted">{run.location}</span>
+                              <span className="font-display text-[11px] font-bold tracking-[0.1em] uppercase text-text-muted md:min-w-0 md:[overflow-wrap:anywhere]">{run.location}</span>
                             </>
                           )}
                           <span className="text-border/60 select-none text-[10px]">·</span>
@@ -265,6 +266,7 @@ export default function HistoryPage() {
             </div>
           )}
         </div>
+      </div>
       </div>
     </div>
   );

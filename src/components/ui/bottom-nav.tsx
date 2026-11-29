@@ -40,7 +40,7 @@ export function BottomNav() {
 
   return (
     <nav
-      className="flex-shrink-0 flex items-center border-t border-border bg-bg-raised px-2 h-[58px]"
+      className="md:hidden flex-shrink-0 flex items-center border-t border-border bg-bg-raised px-2 h-[58px]"
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
     >
       {tabs.map((tab) => (

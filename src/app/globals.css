@@ -40,6 +40,23 @@
     --success:        #4ade80;
     --success-glow:   rgba(74, 222, 128, 0.10);
     --success-border: rgba(74, 222, 128, 0.35);
+
+    /* Side-rail layout tokens (consumed only by md+ rules) */
+    --rail-w: 0px;
+    --topbar-h: 65px;
+  }
+
+  @media (min-width: 768px) {
+    :root {
+      --rail-w: 72px;
+      --topbar-h: 72px;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    :root {
+      --rail-w: 208px;
+    }
   }
 
   * {
@@ -102,6 +119,68 @@
     position: relative;
     z-index: 50;
     animation: fade-up 0.3s 0.00s ease-out both;
+  }
+
+  @media (min-width: 768px) {
+    .topbar {
+      position: sticky;
+      top: 0;
+      min-height: var(--topbar-h);
+      padding: 20px 24px 16px;
+      background: var(--bg);
+    }
+
+    /* Lets fixed modals and menus inside the shell stack above the side rail. */
+    .app-shell {
+      z-index: auto;
+    }
+
+    .app-shell--fluid {
+      max-width: none;
+      margin: 0;
+    }
+
+    .page-body {
+      width: 100%;
+      margin-inline: auto;
+      padding-inline: 24px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .topbar {
+      padding-inline: 32px;
+    }
+
+    .page-body {
+      padding-inline: 32px;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .topbar {
+      padding-inline: 40px;
+    }
+
+    .page-body {
+      padding-inline: 40px;
+    }
+  }
+
+  @media (min-width: 1536px) {
+    .topbar {
+      padding-inline: 48px;
+    }
+
+    .page-body {
+      padding-inline: 48px;
+    }
+  }
+
+  @media (min-width: 1920px) {
+    .topbar {
+      padding-inline: max(48px, calc((100% - 1760px) / 2 + 48px));
+    }
   }
 
   /* Bottom bar */

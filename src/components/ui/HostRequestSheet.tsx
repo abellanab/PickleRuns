@@ -26,7 +26,7 @@ function HostRequestForm({ onClose, defaultName }: Omit<HostRequestSheetProps, "
       <div className="fixed inset-0 z-[111] flex items-center justify-center px-5">
         <form
           onSubmit={handleSubmit}
-          className="w-full max-w-[320px] bg-bg-raised border border-border rounded-xl p-6 flex flex-col gap-5 animate-slide-up"
+          className="w-full max-w-[320px] md:max-w-[400px] bg-bg-raised border border-border rounded-xl p-6 flex flex-col gap-5 animate-slide-up"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="flex flex-col gap-1.5">

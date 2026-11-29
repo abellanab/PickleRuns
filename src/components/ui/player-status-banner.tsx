@@ -73,7 +73,7 @@ function Banner({
 }) {
   return (
     <div
-      className={`rounded-md border px-3.5 py-3 flex flex-col gap-1 ${
+      className={`rounded-md border px-3.5 py-3 flex flex-col gap-1 md:min-w-0 ${
         accent ? "border-border-accent bg-accent-glow" : "border-border bg-bg-surface"
       }`}
     >
@@ -91,7 +91,7 @@ function Banner({
 
 function Detail({ label, value }: { label: string; value: string }) {
   return (
-    <span className="font-body text-[12px] text-text-secondary">
+    <span className="font-body text-[12px] text-text-secondary md:break-words">
       <span className={labelClass}>{label}</span> {value}
     </span>
   );

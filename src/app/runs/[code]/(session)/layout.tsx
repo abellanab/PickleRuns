@@ -2,6 +2,10 @@
 
 import { usePathname } from "next/navigation";
 import { BottomNav } from "@/components/ui/bottom-nav";
+import { cn } from "@/lib/utils";
+
+const FLUID_PATH_SUFFIXES = ["/lobby", "/queue", "/payment", "/game"];
+const GAME_DETAIL_PATH = /\/lobby\/[^/]+$/;
 
 export default function SessionLayout({
   children,
@@ -10,9 +14,12 @@ export default function SessionLayout({
 }) {
   const pathname = usePathname();
   const showNav = !pathname.endsWith("/game");
+  const fluid =
+    FLUID_PATH_SUFFIXES.some((suffix) => pathname.endsWith(suffix)) ||
+    GAME_DETAIL_PATH.test(pathname);
 
   return (
-    <div className="app-shell h-dvh overflow-hidden">
+    <div className={cn("app-shell h-dvh overflow-hidden", fluid && "app-shell--fluid")}>
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         {children}
       </div>

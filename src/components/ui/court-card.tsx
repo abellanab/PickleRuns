@@ -101,15 +101,15 @@ export function CourtCard({
                   <div className="grid w-full grid-cols-[1fr_auto_1fr] items-end gap-2">
                     <div className="flex min-w-0 flex-col items-center gap-1">
                       <span className={labelClass}>Side A</span>
-                      <span className="font-display text-[96px] font-black tabular-nums text-text-primary leading-none whitespace-nowrap">
+                      <span className="font-display text-[96px] font-black tabular-nums text-text-primary leading-none whitespace-nowrap 3xl:text-[128px]">
                         {game.scoreA}
                       </span>
                       {!isHost && <SideBlock players={game.sideA} align="center" />}
                     </div>
-                    <span className="font-display text-[56px] font-black leading-none text-text-muted pb-1">–</span>
+                    <span className="font-display text-[56px] font-black leading-none text-text-muted pb-1 3xl:text-[64px]">–</span>
                     <div className="flex min-w-0 flex-col items-center gap-1">
                       <span className={labelClass}>Side B</span>
-                      <span className="font-display text-[96px] font-black tabular-nums text-text-primary leading-none whitespace-nowrap">
+                      <span className="font-display text-[96px] font-black tabular-nums text-text-primary leading-none whitespace-nowrap 3xl:text-[128px]">
                         {game.scoreB}
                       </span>
                       {!isHost && <SideBlock players={game.sideB} align="center" />}
@@ -292,7 +292,7 @@ function RosterRow({ label, players }: { label: string; players: CourtPlayer[] }
     <div className="flex items-baseline gap-2 min-w-0">
       <span className={`${labelClass} min-w-[52px] flex-shrink-0`}>{label}</span>
       {players.length > 0 ? (
-        <div className="flex items-center gap-x-2 min-w-0">
+        <div className="flex items-center gap-x-2 min-w-0 md:flex-wrap md:gap-y-1">
           {players.map((p, i) => (
             <span key={p.entryId} className="flex items-center gap-1.5 min-w-0">
               {i > 0 && <span className="font-display text-[13px] text-text-muted">+</span>}
@@ -384,7 +384,7 @@ function LastMatch({ last, showScore }: { last: CourtLastGame; showScore: boolea
         Last match: {winnerLabel}
         {showScore ? ` ${last.scoreA}–${last.scoreB}` : ""}
       </span>
-      <span className="font-body text-[12px] text-text-muted">
+      <span className="font-body text-[12px] text-text-muted md:break-words">
         {names(last.sideA)} vs {names(last.sideB)}
       </span>
     </div>
@@ -412,7 +412,13 @@ function ScoreColumn({
           className="min-h-[48px] w-full rounded-md border border-border bg-bg-hover px-3 flex items-center justify-between gap-2 font-display text-[13px] font-extrabold uppercase tracking-[0.03em] text-text-primary select-none touch-manipulation motion-safe:transition motion-safe:duration-150 active:scale-[0.97] active:brightness-125 active:ring-2 active:ring-accent"
         >
           <span className="flex items-center gap-2 min-w-0">
-            <Avatar name={p.displayName} src={p.avatarUrl} size="sm" host={p.isHost} />
+            <Avatar
+              name={p.displayName}
+              src={p.avatarUrl}
+              size="sm"
+              host={p.isHost}
+              className="md:hidden lg:inline-flex xl:hidden 3xl:inline-flex"
+            />
             <span className="truncate">{p.displayName}</span>
             {p.isHost && <HostTag />}
           </span>

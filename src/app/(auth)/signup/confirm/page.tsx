@@ -11,7 +11,7 @@ export default async function ConfirmEmailPage({
   const { email } = await searchParams;
 
   return (
-    <div className="app-shell px-5 overflow-y-auto">
+    <div className="app-shell px-5 overflow-y-auto md:justify-center md:max-w-[560px]">
       <div className="pt-4 flex items-center">
         <Link
           href="/login"
@@ -33,8 +33,8 @@ export default async function ConfirmEmailPage({
         <div className="w-12 h-0.5 bg-accent rounded-sm mt-2" />
       </div>
 
-      <div className="flex-1 flex flex-col justify-center pb-12">
-        <div className="flex flex-col items-center gap-6 text-center">
+      <div className="flex-1 flex flex-col justify-center pb-12 md:flex-none md:py-8">
+        <div className="flex flex-col items-center gap-6 text-center md:rounded-2xl md:border md:border-border md:bg-bg-raised md:p-10">
           <div
             className="w-16 h-16 flex items-center justify-center rounded-lg border border-border-accent bg-accent-glow animate-fade-up"
           >
@@ -69,7 +69,7 @@ export default async function ConfirmEmailPage({
       </div>
 
       <div
-        className="pb-12 flex items-center justify-center gap-1.5 animate-fade-up"
+        className="pb-12 flex items-center justify-center gap-1.5 animate-fade-up md:pb-0"
         style={{ animationDelay: "0.14s" }}
       >
         <span className="font-body text-[13px] text-text-muted">

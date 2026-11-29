@@ -36,7 +36,7 @@ const toggleClass = (selected: boolean) =>
     "flex items-center justify-center gap-1.5 active:scale-[0.98]",
     selected
       ? "border-border-accent bg-accent-glow text-accent"
-      : "border-border bg-bg-surface text-text-secondary active:border-text-muted active:text-text-primary"
+      : "border-border bg-bg-surface text-text-secondary active:border-text-muted active:text-text-primary md:hover:border-text-muted md:hover:text-text-primary"
   );
 
 const stepperButtonClass = cn(
@@ -96,7 +96,7 @@ export default function CreateRunPage() {
   const CloseButton = (
     <button
       onClick={() => router.back()}
-      className="w-11 h-11 rounded-sm border border-border bg-bg-surface text-text-secondary flex items-center justify-center cursor-pointer transition-all duration-150 active:border-accent-dim active:text-accent active:bg-accent-glow"
+      className="w-11 h-11 rounded-sm border border-border bg-bg-surface text-text-secondary flex items-center justify-center cursor-pointer transition-all duration-150 active:border-accent-dim active:text-accent active:bg-accent-glow md:hover:border-accent-dim md:hover:text-accent md:hover:bg-accent-glow"
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
         <line x1="18" y1="6" x2="6" y2="18" />
@@ -106,21 +106,23 @@ export default function CreateRunPage() {
   );
 
   if (hostStatusLoading || hostStatus !== "approved") {
-    return <div className="app-shell h-[100dvh] flex items-center justify-center" />;
+    return <div className="app-shell app-shell--fluid h-[100dvh] flex items-center justify-center" />;
   }
 
   return (
-    <div className="app-shell h-[100dvh] overflow-hidden flex flex-col">
+    <div className="app-shell app-shell--fluid h-[100dvh] overflow-hidden flex flex-col">
       <Topbar
         label="PickleRuns"
         title="New Run"
         rightAction={CloseButton}
+        className="md:min-h-[var(--topbar-h)] md:px-[max(24px,calc((100%_-_640px)/2))] lg:px-[max(32px,calc((100%_-_1040px)/2))] xl:px-[max(40px,calc((100%_-_1040px)/2))] 2xl:px-[max(48px,calc((100%_-_1040px)/2))]"
       />
 
-      <div className="flex-1 overflow-y-auto custom-scrollbar px-4 sm:px-5 py-6 flex flex-col gap-6 [animation:fade-up_0.3s_0.06s_ease-out_both]">
+      <div className="flex-1 overflow-y-auto custom-scrollbar px-4 sm:px-5 md:px-6 lg:px-8 xl:px-10 2xl:px-12 py-6 flex flex-col gap-6 [animation:fade-up_0.3s_0.06s_ease-out_both]">
+      <div className="contents md:flex md:flex-col md:gap-6 md:w-full md:max-w-[640px] md:mx-auto lg:grid lg:max-w-[1040px] lg:grid-cols-2 lg:gap-x-10 lg:items-start">
 
         {/* Run name + location — side-by-side on sm+ */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4 sm:gap-5 lg:col-start-1 lg:row-start-1">
           <div className="flex flex-col gap-1.5">
             <label className={LABEL_CLASS}>Run Name</label>
             <input
@@ -157,9 +159,9 @@ export default function CreateRunPage() {
         </div>
 
         {/* Run mode */}
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1.5 lg:col-start-2 lg:row-start-1 lg:row-span-2">
           <label className={LABEL_CLASS}>Run Mode</label>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 md:grid md:grid-cols-3 lg:grid-cols-1">
             {RUN_MODES.map((opt) => {
               const selected = runMode === opt.value;
               return (
@@ -173,7 +175,7 @@ export default function CreateRunPage() {
                     "transition-all duration-150 active:scale-[0.99]",
                     selected
                       ? "border-border-accent bg-accent-glow"
-                      : "border-border bg-bg-surface active:border-text-muted"
+                      : "border-border bg-bg-surface active:border-text-muted md:hover:border-text-muted"
                   )}
                 >
                   <span
@@ -192,9 +194,9 @@ export default function CreateRunPage() {
         </div>
 
         {/* Courts */}
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1.5 lg:col-start-1 lg:row-start-2">
           <label className={LABEL_CLASS}>Courts</label>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 md:max-w-[420px]">
             <button
               type="button"
               aria-label="Fewer courts"
@@ -226,9 +228,9 @@ export default function CreateRunPage() {
 
         {/* Rotation */}
         {runMode !== "score_only" && (
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1.5 lg:col-start-2 lg:row-start-3">
             <label className={LABEL_CLASS}>Rotation</label>
-            <div className="flex gap-2">
+            <div className="flex gap-2 md:max-w-[420px]">
               {ROTATION_OPTIONS.map((opt) => (
                 <button
                   key={opt.value}
@@ -251,9 +253,9 @@ export default function CreateRunPage() {
         )}
 
         {/* Play to */}
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1.5 lg:col-start-1 lg:row-start-3">
           <label className={LABEL_CLASS}>Play to</label>
-          <div className="flex gap-2">
+          <div className="flex gap-2 md:max-w-[420px]">
             {SCORE_GOALS.map((goal) => (
               <button
                 key={goal}
@@ -270,7 +272,12 @@ export default function CreateRunPage() {
         </div>
 
         {/* Win by 2 */}
-        <div className="flex flex-col gap-2">
+        <div
+          className={cn(
+            "flex flex-col gap-2 lg:col-start-2",
+            runMode === "score_only" ? "lg:row-start-3" : "lg:row-start-4"
+          )}
+        >
           <div
             role="button"
             tabIndex={0}
@@ -279,7 +286,7 @@ export default function CreateRunPage() {
             onKeyDown={(e) => e.key === "Enter" && setWinByTwo((v) => !v)}
             className={cn(
               "flex items-center justify-between rounded-md border bg-bg-surface px-3.5 py-3 min-h-[56px] cursor-pointer transition-all duration-150 select-none",
-              winByTwo ? "border-border-accent" : "border-border active:border-text-muted"
+              winByTwo ? "border-border-accent" : "border-border active:border-text-muted md:hover:border-text-muted"
             )}
           >
             <div className="flex flex-col gap-0.5">
@@ -307,21 +314,22 @@ export default function CreateRunPage() {
           </div>
         </div>
 
-        <div className="h-2 flex-shrink-0" />
+        <div className="h-2 flex-shrink-0 lg:hidden" />
+      </div>
       </div>
 
-      <div className="px-4 sm:px-5 py-4 border-t border-border flex-shrink-0 flex flex-col gap-2 [animation:fade-up_0.3s_0.10s_ease-out_both]">
+      <div className="px-4 sm:px-5 md:px-6 lg:px-8 xl:px-10 2xl:px-12 py-4 border-t border-border flex-shrink-0 flex flex-col gap-2 [animation:fade-up_0.3s_0.10s_ease-out_both]">
         <Button
           variant="primary"
           size="lg"
-          className="w-full"
+          className="w-full md:max-w-[640px] lg:max-w-[1040px] md:mx-auto"
           disabled={!canSubmit || createRun.isPending}
           onClick={handleSubmit}
         >
           {createRun.isPending ? "Creating..." : "Create Run"}
         </Button>
         {createRun.error && (
-          <p role="alert" className="font-body text-[13px] text-danger text-center">
+          <p role="alert" className="font-body text-[13px] text-danger text-center md:w-full md:max-w-[640px] lg:max-w-[1040px] md:mx-auto">
             {createRun.error.message}
           </p>
         )}
