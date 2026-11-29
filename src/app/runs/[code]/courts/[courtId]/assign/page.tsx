@@ -27,6 +27,9 @@ const POOL_KEY = "pool";
 const FLASH_MS = 450;
 const CLICK_GUARD_MS = 250;
 
+const TOPBAR_MD =
+  "md:sticky md:top-0 md:z-50 md:bg-bg md:min-h-[var(--topbar-h)] md:px-6 md:pt-5 md:pb-4 lg:col-span-2 lg:px-8 xl:px-10";
+
 const LABEL = "font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted";
 
 const ERROR_BY_CODE: Record<string, string> = {
@@ -229,8 +232,8 @@ export default function CourtAssignPage() {
 
   if (loading) {
     return (
-      <div className="app-shell">
-        <Topbar label="Court" title="…" onBack={() => router.back()} />
+      <div className="app-shell app-shell--fluid">
+        <Topbar label="Court" title="…" onBack={() => router.back()} className={TOPBAR_MD} />
       </div>
     );
   }
@@ -240,9 +243,9 @@ export default function CourtAssignPage() {
   if (!isHost) {
     const nextUp = courtsQuery.data?.nextUp ?? [];
     return (
-      <div className="app-shell">
-        <Topbar label={run?.name ?? "Run"} title={title} onBack={() => router.back()} />
-        <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-2">
+      <div className="app-shell app-shell--fluid">
+        <Topbar label={run?.name ?? "Run"} title={title} onBack={() => router.back()} className={TOPBAR_MD} />
+        <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-2 md:w-full md:max-w-[560px] md:mx-auto md:px-6 md:py-6">
           <span className={LABEL}>Next up</span>
           {nextUp.length === 0 ? (
             <div className="rounded-md border border-dashed border-border px-4 py-5 text-center font-body text-[13px] text-text-muted">
@@ -271,11 +274,15 @@ export default function CourtAssignPage() {
   const selectedName = selected ? names.get(selected.entryId) ?? null : null;
 
   return (
-    <div className="app-shell" style={court?.color ? courtColorStyle(court.color) : undefined}>
+    <div
+      className="app-shell app-shell--fluid lg:h-dvh lg:overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_minmax(0,1fr)_auto] 3xl:max-w-[1760px] 3xl:mx-auto"
+      style={court?.color ? courtColorStyle(court.color) : undefined}
+    >
       <Topbar
         label={run?.name ?? "Run"}
         title={title}
         onBack={() => router.back()}
+        className={TOPBAR_MD}
         badge={
           isQueueMode && run ? (
             <span className="font-display text-[11px] font-bold tracking-[0.1em] uppercase text-accent bg-accent-glow border border-border-accent px-2.5 py-1 rounded-[4px]">
@@ -285,8 +292,9 @@ export default function CourtAssignPage() {
         }
       />
 
-      <div className="flex-1 overflow-y-auto custom-scrollbar px-4 py-4 flex flex-col gap-4">
-        <div className="grid grid-cols-2 gap-3">
+      <div className="flex-1 overflow-y-auto custom-scrollbar px-4 py-4 flex flex-col gap-4 md:px-6 lg:contents">
+        <div className="contents lg:flex lg:flex-col lg:gap-4 lg:col-start-1 lg:row-start-2 lg:min-h-0 lg:overflow-y-auto lg:px-8 lg:py-6 xl:px-10 custom-scrollbar">
+        <div className="grid grid-cols-2 gap-3 md:gap-4 lg:w-full lg:max-w-[860px] lg:mx-auto">
           <SideCard
             label="Side A"
             side="A"
@@ -323,25 +331,25 @@ export default function CourtAssignPage() {
           />
         </div>
 
-        <div className="flex flex-col gap-2 -mt-1">
+        <div className="flex flex-col gap-2 -mt-1 md:flex-row md:items-center md:gap-4 lg:w-full lg:max-w-[860px] lg:mx-auto">
           <Button
             type="button"
             variant="secondary"
             onClick={handleScramble}
             disabled={count < 2}
             aria-label="Scramble players"
-            className="w-full min-h-[44px] gap-2"
+            className="w-full min-h-[44px] gap-2 md:w-auto md:px-6"
           >
             <Shuffle className="h-4 w-4" aria-hidden="true" />
             Scramble
           </Button>
-          <p className="font-body text-[12px] text-text-muted text-center">
+          <p className="font-body text-[12px] text-text-muted text-center md:text-left md:text-[13px]">
             Tap players, or drag by the ⋮⋮ handle
           </p>
         </div>
 
         {selected && (
-          <div className="rounded-md border border-border-accent bg-accent-glow px-3 py-2 flex items-center gap-2">
+          <div className="rounded-md border border-border-accent bg-accent-glow px-3 py-2 flex items-center gap-2 lg:w-full lg:max-w-[860px] lg:mx-auto">
             <span className="font-display text-[12px] font-bold uppercase tracking-[0.06em] text-accent flex-1 truncate">
               {selectedName ?? "Player"} selected. Tap a slot or player.
             </span>
@@ -363,22 +371,24 @@ export default function CourtAssignPage() {
             </button>
           </div>
         )}
+        </div>
 
+        <div className="contents lg:flex lg:flex-col lg:col-start-2 lg:row-start-2 lg:row-span-2 lg:min-h-0 lg:border-l lg:border-border lg:p-5 xl:p-6">
         <div
           onDragOver={(e) => handleDragOver(e, POOL_KEY)}
           onDragLeave={(e) => handleDragLeave(e, POOL_KEY)}
           onDrop={(e) => handleDrop(e, { side: "pool", entryId: null })}
           className={cn(
-            "flex flex-col gap-2 rounded-md border border-transparent transition-colors",
+            "flex flex-col gap-2 rounded-md border border-transparent transition-colors md:grid md:grid-cols-2 md:content-start lg:grid-cols-1 lg:flex-1 lg:min-h-0 lg:overflow-y-auto custom-scrollbar",
             overKey === POOL_KEY && draggingId && "border-border-accent bg-accent-glow",
           )}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between md:col-span-2 lg:col-span-1 lg:sticky lg:top-0 lg:z-10 lg:bg-bg lg:pb-1">
             <span className={LABEL}>Waiting</span>
             <span className={LABEL}>{pool.length}</span>
           </div>
           {pool.length === 0 ? (
-            <div className="rounded-md border border-dashed border-border px-4 py-4 text-center font-body text-[13px] text-text-muted">
+            <div className="rounded-md border border-dashed border-border px-4 py-4 text-center font-body text-[13px] text-text-muted md:col-span-2 lg:col-span-1">
               No one else is waiting
             </div>
           ) : (
@@ -396,13 +406,13 @@ export default function CourtAssignPage() {
                     type="button"
                     onClick={() => onTapPool(e.id)}
                     className={cn(
-                      "min-h-[48px] min-w-0 flex-1 rounded-md border px-3 flex items-center gap-3 text-left transition-colors active:scale-[0.99]",
+                      "min-h-[48px] min-w-0 flex-1 rounded-md border px-3 flex items-center gap-3 text-left transition-colors active:scale-[0.99] 2xl:min-h-[52px]",
                       isSelected
                         ? "border-border-accent bg-accent-glow text-accent"
                         : "border-border bg-bg-surface text-text-primary",
                     )}
                   >
-                    <span className="font-display text-[14px] font-extrabold uppercase tracking-[0.03em] flex-1 truncate">
+                    <span className="font-display text-[14px] font-extrabold uppercase tracking-[0.03em] flex-1 truncate md:text-[15px] 2xl:text-[16px]">
                       {e.displayName}
                     </span>
                     <span className="font-display text-[11px] font-semibold tracking-[0.06em] text-text-muted flex-shrink-0">
@@ -431,7 +441,7 @@ export default function CourtAssignPage() {
           )}
         </div>
 
-        <form onSubmit={handleAdd} className="flex flex-col gap-2">
+        <form onSubmit={handleAdd} className="flex flex-col gap-2 md:max-w-[560px] lg:max-w-none lg:flex-shrink-0 lg:pt-4 lg:mt-4 lg:border-t lg:border-border">
           <span className={LABEL}>Add player</span>
           <div className="flex gap-2">
             <input
@@ -457,11 +467,12 @@ export default function CourtAssignPage() {
             </p>
           )}
         </form>
+        </div>
       </div>
 
-      <div className="px-4 py-4 border-t border-border flex flex-col gap-2">
+      <div className="px-4 py-4 border-t border-border flex flex-col gap-2 md:sticky md:bottom-0 md:z-10 md:bg-bg md:px-6 lg:col-start-1 lg:row-start-3 lg:px-8 xl:px-10">
         {formError && (
-          <p className="font-display text-[12px] font-bold tracking-[0.04em] text-warning text-center">
+          <p className="font-display text-[12px] font-bold tracking-[0.04em] text-warning text-center lg:w-full lg:max-w-[860px] lg:self-center">
             {formError}
           </p>
         )}
@@ -470,7 +481,7 @@ export default function CourtAssignPage() {
           size="lg"
           onClick={handleStart}
           disabled={!canStart || startMutation.isPending}
-          className="w-full min-h-[52px]"
+          className="w-full min-h-[52px] lg:max-w-[860px] lg:self-center"
         >
           {startLabel}
         </Button>
@@ -545,7 +556,7 @@ function SideCard({
               disabled={entryId === null && !armed}
               aria-label={`Side ${side} slot ${i + 1}: ${slotName}`}
               className={cn(
-                "min-h-[56px] w-full rounded-md border px-3 flex items-center text-left transition-colors active:scale-[0.98] disabled:pointer-events-none",
+                "min-h-[56px] w-full rounded-md border px-3 flex items-center text-left transition-colors active:scale-[0.98] disabled:pointer-events-none md:min-h-[64px]",
                 isOver
                   ? "border-border-accent bg-accent-glow"
                   : isSelected
@@ -562,8 +573,8 @@ function SideCard({
                 className={cn(
                   "truncate",
                   entryId
-                    ? "font-display text-[14px] font-extrabold uppercase tracking-[0.03em]"
-                    : "font-body text-[13px]",
+                    ? "font-display text-[14px] font-extrabold uppercase tracking-[0.03em] md:text-[16px]"
+                    : "font-body text-[13px] md:text-[14px]",
                 )}
               >
                 {entryId ? names.get(entryId) ?? "Player" : "Empty"}

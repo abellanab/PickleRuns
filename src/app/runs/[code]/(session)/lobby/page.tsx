@@ -2,17 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import Link from "next/link";
-import { ChevronRight, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CourtCard } from "@/components/ui/court-card";
 import { NextUpStrip } from "@/components/ui/next-up-strip";
+import { PastGamesList } from "@/components/ui/past-games-list";
 import { PlayerStatusBanner } from "@/components/ui/player-status-banner";
+import { QueuePanel } from "@/components/ui/queue-panel";
 import { SessionTopbar } from "@/components/ui/session-topbar";
 import { ApiError } from "@/lib/api/client";
 import { COURT_COLORS, type CourtColor } from "@/lib/court-colors";
 import { useRunRealtime } from "@/hooks/use-run-realtime";
-import { winnerText } from "@/components/ui/game-breakdown";
 import {
   useAddCourtMutation,
   isDuplicateScoreError,
@@ -58,7 +58,7 @@ function AddCourtPicker({
   ];
 
   return (
-    <div className="rounded-lg border border-border bg-bg-surface p-3 flex flex-col gap-3">
+    <div className="rounded-lg border border-border bg-bg-surface p-3 flex flex-col gap-3 md:col-span-full md:max-w-[420px]">
       <p className="font-display text-[12px] font-bold uppercase tracking-[0.08em] text-text-muted">
         Court outline color
       </p>
@@ -138,6 +138,13 @@ export default function LobbyPage() {
   const isQueueMode = !!run && run.runMode !== "score_only";
   const hasLiveGame = courts.some((c) => c.game !== null);
   const waitingCount = queueQuery.data?.waiting.filter((e) => e.status === "waiting").length ?? 0;
+  const showNextUp =
+    !loading &&
+    !!run &&
+    run.status !== "completed" &&
+    isQueueMode &&
+    !courtsLoading &&
+    !courtsQuery.isError;
 
   const hostJoin = useHostJoinAsPlayer(code, canManageRun);
 
@@ -159,11 +166,13 @@ export default function LobbyPage() {
         ) : undefined}
       />
 
-      <div className="flex-1 overflow-y-auto custom-scrollbar pb-8">
+      <div className="contents md:flex md:min-h-0 md:flex-1">
+      <div className="flex-1 overflow-y-auto custom-scrollbar pb-8 md:min-w-0">
+        <div className="contents md:block page-body 3xl:max-w-[1760px]">
 
         {!loading && run && (
-          <div className="px-5 mt-4 flex items-center justify-between gap-3">
-            <span className="font-display text-[14px] font-extrabold uppercase tracking-[0.04em] text-text-primary truncate">
+          <div className="px-5 mt-4 flex items-center justify-between gap-3 md:px-0 md:justify-start">
+            <span className="font-display text-[14px] font-extrabold uppercase tracking-[0.04em] text-text-primary truncate md:hidden">
               {run.name}
             </span>
             <span className="flex-shrink-0 font-display text-[10px] font-bold tracking-[0.12em] uppercase text-text-secondary border border-border rounded-full px-2.5 py-1">
@@ -173,13 +182,13 @@ export default function LobbyPage() {
         )}
 
         {!loading && run && run.status !== "completed" && isQueueMode && (
-          <div className="px-5 mt-3">
+          <div className="px-5 mt-3 md:hidden">
             <PlayerStatusBanner entryId={entryId} queue={queueQuery.data} courts={courts} />
           </div>
         )}
 
         {!loading && run && canManageRun && hostJoin.visible && (
-          <div className="mx-5 mt-3 rounded-md border border-border bg-bg-surface px-4 py-3 flex flex-col gap-2.5">
+          <div className="mx-5 mt-3 rounded-md border border-border bg-bg-surface px-4 py-3 flex flex-col gap-2.5 md:mx-0 md:max-w-[480px]">
             <span className="font-display text-[13px] font-bold text-text-secondary">
               You&apos;re not in the rotation
             </span>
@@ -205,7 +214,7 @@ export default function LobbyPage() {
         {/* RUN ENDED — celebration summary, only when the run is fully closed */}
         {!loading && run?.status === "completed" && runStatsQuery.data && (
           <div
-            className="mx-5 mt-4 bg-bg-surface border border-border-accent rounded-lg overflow-hidden animate-fade-up"
+            className="mx-5 mt-4 bg-bg-surface border border-border-accent rounded-lg overflow-hidden animate-fade-up md:mx-0"
             style={{ animationDelay: "0.04s" }}
           >
             <div className="h-[3px] bg-accent w-full" />
@@ -275,16 +284,21 @@ export default function LobbyPage() {
 
         {/* COURTS */}
         {!loading && run && run.status !== "completed" && (
-          <div className="px-5 mt-4 flex flex-col gap-3 animate-fade-up" style={{ animationDelay: "0.06s" }}>
+          <div
+            className="px-5 mt-4 flex flex-col gap-3 animate-fade-up md:px-0 md:grid md:grid-cols-[repeat(auto-fill,minmax(300px,1fr))] md:gap-4 2xl:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]"
+            style={{ animationDelay: "0.06s" }}
+          >
             {courtsLoading && (
               <>
                 <div className="h-[140px] rounded-lg bg-bg-surface animate-pulse" />
                 <div className="h-[140px] rounded-lg bg-bg-surface animate-pulse" />
+                <div className="hidden md:block h-[140px] rounded-lg bg-bg-surface animate-pulse" />
+                <div className="hidden md:block h-[140px] rounded-lg bg-bg-surface animate-pulse" />
               </>
             )}
 
             {courtsQuery.isError && !courtsLoading && (
-              <div className="rounded-md border border-border bg-bg-surface px-4 py-4 flex flex-col items-center gap-2 text-center">
+              <div className="rounded-md border border-border bg-bg-surface px-4 py-4 flex flex-col items-center gap-2 text-center md:col-span-full">
                 <span className="font-body text-[13px] text-text-muted">Couldn&apos;t load courts.</span>
                 <Button variant="secondary" onClick={() => courtsQuery.refetch()} className="min-h-[44px]">
                   Retry
@@ -303,8 +317,10 @@ export default function LobbyPage() {
               />
             ))}
 
-            {isQueueMode && !courtsLoading && !courtsQuery.isError && (
-              <NextUpStrip nextUp={nextUp} waitingCount={waitingCount} />
+            {showNextUp && (
+              <div className="md:hidden">
+                <NextUpStrip nextUp={nextUp} waitingCount={waitingCount} />
+              </div>
             )}
 
             {canManageRun && (
@@ -321,14 +337,14 @@ export default function LobbyPage() {
                   <Button
                     variant="secondary"
                     onClick={() => setPickerOpen(true)}
-                    className="w-full min-h-[48px]"
+                    className="w-full min-h-[48px] md:w-auto md:min-w-[200px] md:col-span-full md:justify-self-start"
                   >
                     <Plus className="w-4 h-4" strokeWidth={2.5} />
                     Add court
                   </Button>
                 )}
                 {addCourtMutation.isError && (
-                  <p className="font-display text-[12px] font-bold text-warning text-center">
+                  <p className="font-display text-[12px] font-bold text-warning text-center md:col-span-full">
                     {addCourtMutation.error.message}
                   </p>
                 )}
@@ -337,58 +353,14 @@ export default function LobbyPage() {
           </div>
         )}
 
-        {/* PAST GAMES SECTION HEADER */}
-        {!loading && completedGames.length > 0 && (
-          <div
-            className="flex items-center justify-between px-5 pt-6 pb-2.5 animate-fade-up"
-            style={{ animationDelay: "0.12s" }}
-          >
-            <span className="font-display text-[12px] font-bold tracking-[0.14em] uppercase text-text-muted">
-              Past games
-            </span>
-            <span className="font-display text-[12px] font-bold tracking-[0.1em] uppercase text-text-muted">
-              {completedGames.length} played
-            </span>
-          </div>
-        )}
-
-        {/* PAST GAME CARDS */}
-        {completedGames.length > 0 && (
-          <div
-            className="px-5 flex flex-col gap-2 animate-fade-up"
-            style={{ animationDelay: "0.16s" }}
-          >
-            {completedGames.map((game) => (
-              <Link
-                key={game.id}
-                href={`/runs/${code}/lobby/${game.id}`}
-                className="bg-bg-surface border border-border rounded-md px-3.5 py-3 flex items-center gap-3 cursor-pointer relative overflow-hidden group transition-[border-color] hover:border-border-accent active:scale-[0.99]"
-              >
-                <div className="absolute inset-0 bg-accent-glow opacity-0 group-hover:opacity-100 transition-opacity" />
-                <div className="flex-1 flex flex-col gap-0.5 relative z-10 min-w-0">
-                  <span className="font-display text-[10px] font-bold tracking-[0.14em] uppercase text-text-muted leading-none">
-                    Game {game.gameNumber}
-                  </span>
-                  <span className="font-display text-[16px] font-extrabold tracking-[0.04em] uppercase text-text-primary leading-none truncate">
-                    {winnerText(game.winner)}
-                  </span>
-                </div>
-                <span className="font-display text-[22px] font-black tracking-[-0.01em] text-text-secondary flex-shrink-0 leading-none relative z-10">
-                  {run?.runMode === "queue_only" ? "" : `${game.scoreA}–${game.scoreB}`}
-                </span>
-                <ChevronRight
-                  strokeWidth={2.5}
-                  className="w-3.5 h-3.5 text-text-muted flex-shrink-0 relative z-10 group-hover:text-text-secondary transition-colors"
-                />
-              </Link>
-            ))}
-          </div>
-        )}
+        <div className="md:hidden">
+          <PastGamesList code={code} games={completedGames} runMode={run?.runMode} showHeader={!loading} />
+        </div>
 
         {/* EMPTY STATE — no games yet, not host */}
         {!loading && completedGames.length === 0 && !isHost && (
           <div
-            className="mx-5 mt-4 px-5 py-6 bg-bg-surface border border-dashed border-border rounded-md flex flex-col items-center gap-1.5 text-center animate-fade-up"
+            className="mx-5 mt-4 px-5 py-6 bg-bg-surface border border-dashed border-border rounded-md flex flex-col items-center gap-1.5 text-center animate-fade-up md:mx-0"
             style={{ animationDelay: "0.12s" }}
           >
             <span className="font-display text-[13px] font-bold tracking-[0.08em] uppercase text-text-muted">
@@ -399,6 +371,17 @@ export default function LobbyPage() {
             </span>
           </div>
         )}
+
+        {/* PAST GAMES — md+ full-width section under the courts */}
+        <div className="hidden md:block md:mt-8 md:pb-4 md:empty:hidden">
+          <PastGamesList code={code} games={completedGames} runMode={run?.runMode} showHeader={!loading} />
+        </div>
+        </div>
+      </div>
+
+      {!loading && run && run.status !== "completed" && isQueueMode && (
+        <QueuePanel code={code} entryId={entryId} courts={courts} nextUp={nextUp} />
+      )}
       </div>
     </>
   );

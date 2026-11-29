@@ -101,11 +101,17 @@ export default function AccountClient({ initialUser }: AccountClientProps) {
   const canRequest = !isPending && !isApproved;
 
   return (
-    <div className="app-shell">
-      <Topbar label="Your profile" title="Account" onBack={() => router.push("/dashboard")} />
+    <div className="app-shell app-shell--fluid">
+      <div className="contents md:flex md:flex-1 md:flex-col page-body md:max-w-[960px]">
+      <Topbar
+        label="Your profile"
+        title="Account"
+        onBack={() => router.push("/dashboard")}
+        className="md:px-0 md:min-h-[var(--topbar-h)] md:[&_button]:hidden"
+      />
 
-      <div className="flex flex-col gap-6 px-5 pt-6 pb-10">
-        <div className="flex items-center gap-4 animate-fade-up">
+      <div className="flex flex-col gap-6 px-5 pt-6 pb-10 md:px-0 md:max-w-[640px] lg:max-w-none lg:grid lg:grid-cols-2 lg:gap-x-8 lg:items-start">
+        <div className="flex items-center gap-4 animate-fade-up lg:col-span-2">
           <Avatar name={displayName || initialUser.email} src={avatarUrl} size="md" />
           <div className="flex min-w-0 flex-col gap-1">
             {displayName && (
@@ -119,7 +125,7 @@ export default function AccountClient({ initialUser }: AccountClientProps) {
           </div>
         </div>
 
-        <div className="flex flex-col gap-2.5 animate-fade-up" style={{ animationDelay: "0.04s" }}>
+        <div className="flex flex-col gap-2.5 animate-fade-up lg:col-start-1 lg:row-span-2" style={{ animationDelay: "0.04s" }}>
           <span className={LABEL_CLASS}>Profile</span>
           <div className="flex flex-col gap-5 px-[18px] py-4 rounded-md border border-border bg-bg-surface">
             <div className="flex items-center gap-4">
@@ -195,7 +201,7 @@ export default function AccountClient({ initialUser }: AccountClientProps) {
           </div>
         </div>
 
-        <div className="flex flex-col gap-2.5 animate-fade-up" style={{ animationDelay: "0.08s" }}>
+        <div className="flex flex-col gap-2.5 animate-fade-up lg:col-start-2" style={{ animationDelay: "0.08s" }}>
           <span className={LABEL_CLASS}>Hosting</span>
           <div className="flex flex-col gap-4 px-[18px] py-4 rounded-md border border-border bg-bg-surface">
             {isPending && (
@@ -261,11 +267,12 @@ export default function AccountClient({ initialUser }: AccountClientProps) {
         <button
           type="button"
           onClick={() => signOut()}
-          className="w-full h-12 flex items-center justify-center rounded-md border border-danger/40 bg-danger/[0.06] text-[#ff6060] font-display text-[13px] font-black tracking-[0.08em] uppercase transition-all hover:bg-danger/[0.12] animate-fade-up"
+          className="w-full h-12 flex items-center justify-center rounded-md border border-danger/40 bg-danger/[0.06] text-[#ff6060] font-display text-[13px] font-black tracking-[0.08em] uppercase transition-all hover:bg-danger/[0.12] animate-fade-up lg:col-start-2"
           style={{ animationDelay: "0.16s" }}
         >
           Sign out
         </button>
+      </div>
       </div>
 
       <HostRequestSheet

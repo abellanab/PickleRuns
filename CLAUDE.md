@@ -27,11 +27,11 @@ This file governs every AI session in this repo. Read it fully before touching a
 
 This is a **mobile-first web app**. Players use it on their phones at the court.
 
-- **Always design for mobile first.** Tailwind: start with base (mobile) styles, add `md:`/`lg:` breakpoints only for desktop enhancement.
+- **Always design for mobile first.** Tailwind: start with base (mobile) styles, add `md:`/`lg:`/`xl:`/`2xl:`/`3xl:` layers on top.
 - Touch targets minimum 44px. Tap-friendly spacing.
-- Bottom nav is the primary navigation — do not replace with sidebars or top-heavy layouts.
-- Avoid hover-only interactions — use tap/press states.
-- Desktop layout is a nice-to-have, not a requirement.
+- Navigation: phones (<768px) use the bottom nav. Tablet/desktop (>=768px) use a fixed left side rail (RunRail / AppRail; BottomNav is md:hidden). Never put both on screen at once.
+- Avoid hover-only interactions — use tap/press states. Hover styles on desktop are enhancements only.
+- Tablet, desktop and wide-display layouts are first-class (md 768, lg 1024, xl 1280, 2xl 1536, 3xl 1920). The phone layout (<768px) is frozen: responsive work must only ADD prefixed (md:+) classes or md+-only elements, never change unprefixed styles.
 
 ---
 
@@ -52,7 +52,7 @@ app/
 │   ├── history/                    All runs for the signed-in host
 │   └── account/
 ├── runs/[code]/
-│   ├── layout.tsx                  Passthrough — no data fetch
+│   ├── layout.tsx                  Renders RunShell (rail + content offset at md+) — no data fetch
 │   ├── join/                       Guest join flow
 │   ├── courts/[courtId]/assign/    Host picks the four players for a court (fill proposal + manual swap)
 │   ├── (host)/results/             Post-run summary — host, no bottom nav
@@ -84,6 +84,7 @@ app/
 
 components/
 └── ui/                             Generic primitives + app-specific composed pieces
+                                    rail-nav / run-rail / app-rail / run-shell / app-shell-frame — side rail shell (md+)
 
 hooks/                              Client-side React hooks (use-*.ts)
                                     use-courts (courts overview, fill proposal, add/remove court)
@@ -234,7 +235,7 @@ db (src/db, Drizzle) / Supabase
 | Spectator | Guest | Read-only |
 
 - Middleware (`src/lib/supabase/proxy.ts`) is the auth enforcement layer — redirects unauthenticated users away from `/create-run`, `/history`, `/account`.
-- `(protected)/layout.tsx` is a pure passthrough — do not add auth checks here.
+- `(protected)/layout.tsx` renders AppShellFrame (AppRail at md+) — it must not contain auth checks.
 - In API routes, authenticate with `createClient()` from `src/lib/supabase/server` + `auth.getUser()`. Pass the resolved `userId` to the service. The service scopes every query to that `userId` (or to a `runId` that the route has already resolved to be owned by `userId`).
 - RLS enforces authorization at the DB level as a second line — do not re-implement access checks in services, but do pass `userId` in so the service can scope its queries.
 - Guest mutations (join queue) go through API routes, which write as a role that bypasses RLS. RLS has no client INSERT policy on `queue_entries` and no write policies on `courts`, so run-mode, status and court-cap rules cannot be bypassed from a client.
@@ -357,5 +358,7 @@ Note: Next.js 16 replaces `middleware.ts` with `proxy.ts`. The project is on Nex
 - Do not rotate the queue from app code — the game-completion trigger owns `queue_entries.position`
 - Do not reintroduce a game clock, time limit, `run_format`, point systems (1s/2s/3s), serving team, or a `tie` winner — scoring is rally scoring, one point per tap
 - Do not reintroduce the team-assignment screen or `team-draft.store.ts` — court assignment is `courts/[courtId]/assign` with `court-assignment.store.ts`
+- Do not use calc(50vw - Npx), 100vw-based offsets, or hard-coded 480px for fixed elements; use var(--rail-w)
+- Do not wrap page content in elements with transform/filter/will-change (they break fixed children)
 - Do not add comments explaining what code does — only add comments explaining why when the reason is non-obvious
 - Do not create new files unless the task requires it (a restructuring task is the one exception)

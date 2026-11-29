@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Zap, RotateCw, Users, History, ArrowRight, ArrowDown, Mail } from "lucide-react";
 import { cn, deriveInitials } from "@/lib/utils";
 import JoinByCodeForm from "@/components/ui/JoinByCodeForm";
+import { HeroBoard } from "@/components/ui/hero-board";
 
 type InitialUser = {
   id: string;
@@ -117,85 +118,6 @@ function LogoMark({ className }: { className?: string }) {
   );
 }
 
-// Product visual for the hero — a mock live scoreboard, styled from the same tokens as the app.
-function HeroBoard() {
-  return (
-    <div className="relative w-full max-w-[420px]">
-      {/* ambient glow behind the board */}
-      <div className="pointer-events-none absolute -inset-8 rounded-[32px] bg-accent/[0.07] blur-[70px]" />
-
-      {/* floating accent chips */}
-      <div className="animate-float-soft pointer-events-none absolute -left-6 top-14 z-20 hidden xl:flex items-center gap-1.5 rounded-full border border-border-accent bg-bg-raised px-3 py-1.5 shadow-lg shadow-black/40">
-        <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-        <span className="font-display text-[11px] font-extrabold uppercase tracking-[0.12em] text-accent">+1 · Point</span>
-      </div>
-      <div
-        className="animate-float-soft pointer-events-none absolute -right-5 bottom-20 z-20 hidden xl:flex items-center gap-1.5 rounded-full border border-border bg-bg-raised px-3 py-1.5 shadow-lg shadow-black/40"
-        style={{ animationDelay: "1.4s" }}
-      >
-        <RotateCw className="h-3 w-3 text-accent" />
-        <span className="font-display text-[11px] font-extrabold uppercase tracking-[0.12em] text-text-primary">Queue rotated</span>
-      </div>
-
-      {/* board */}
-      <div className="relative z-10 overflow-hidden rounded-2xl border border-border bg-bg-surface shadow-2xl shadow-black/50">
-        <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
-          <span className="font-display text-[12px] font-bold uppercase tracking-[0.18em] text-text-muted">
-            Court 3 · Game 12
-          </span>
-          <span className="flex items-center gap-1.5 rounded-full border border-success-border bg-success-glow px-2.5 py-1">
-            <span className="h-1.5 w-1.5 animate-live-pulse rounded-full bg-success" />
-            <span className="font-display text-[10px] font-black uppercase tracking-[0.16em] text-success">Live</span>
-          </span>
-        </div>
-
-        <div className="px-5 py-5">
-          <div className="flex items-center justify-between rounded-lg border border-border-accent bg-accent-glow px-4 py-3">
-            <div className="flex items-center gap-2.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-team-a" />
-              <span className="font-display text-[17px] font-extrabold uppercase tracking-[0.04em] text-text-primary">Pair A</span>
-            </div>
-            <span className="font-display text-[38px] font-black leading-none tabular-nums text-accent">11</span>
-          </div>
-
-          <div className="mt-2.5 flex items-center justify-between rounded-lg border border-border bg-bg-raised px-4 py-3">
-            <div className="flex items-center gap-2.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-text-secondary" />
-              <span className="font-display text-[17px] font-extrabold uppercase tracking-[0.04em] text-text-secondary">Pair B</span>
-            </div>
-            <span className="font-display text-[38px] font-black leading-none tabular-nums text-text-secondary">9</span>
-          </div>
-
-          <div className="mt-4 flex items-center justify-between">
-            <span className="font-display text-[11px] font-bold uppercase tracking-[0.16em] text-text-muted">First to 11</span>
-            <span className="font-display text-[11px] font-bold uppercase tracking-[0.16em] text-accent">Game point</span>
-          </div>
-        </div>
-
-        <div className="border-t border-border px-5 py-4">
-          <span className="font-display text-[11px] font-bold uppercase tracking-[0.2em] text-text-muted">Up next</span>
-          <div className="mt-2.5 flex items-center gap-2">
-            {["JR", "MV", "TK", "DS"].map((tag, i) => (
-              <span
-                key={tag}
-                className={cn(
-                  "grid h-9 w-9 place-items-center rounded-full border font-display text-[12px] font-extrabold tracking-[0.03em]",
-                  i === 0
-                    ? "border-border-accent bg-bg-hover text-accent"
-                    : "border-border bg-bg-raised text-text-secondary",
-                )}
-              >
-                {tag}
-              </span>
-            ))}
-            <span className="ml-1 font-display text-[12px] font-bold uppercase tracking-[0.1em] text-text-muted">+5 waiting</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function HomeClient({ initialUser }: HomeClientProps) {
   const signedIn = initialUser !== null;
   const initials = signedIn ? deriveInitials(initialUser.metadata, initialUser.email) : "";
@@ -205,7 +127,7 @@ export default function HomeClient({ initialUser }: HomeClientProps) {
 
       {/* ───────── HEADER ───────── */}
       <header className="sticky top-0 z-50 border-b border-border/70 bg-bg/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 lg:px-10">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 lg:px-10 2xl:max-w-7xl 3xl:max-w-[1440px]">
           <Link href="/" aria-label="PickleRuns home" className="flex items-center">
             <LogoMark className="h-9 w-9" />
           </Link>
@@ -252,7 +174,7 @@ export default function HomeClient({ initialUser }: HomeClientProps) {
         <div className="pointer-events-none absolute -top-28 right-0 h-96 w-96 rounded-full bg-accent/[0.10] blur-[120px]" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
 
-        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-14 px-5 pb-16 pt-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:px-10 lg:pb-24 lg:pt-20">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-14 px-5 pb-16 pt-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:px-10 lg:pb-24 lg:pt-20 2xl:max-w-7xl 3xl:max-w-[1440px] 3xl:pb-32 3xl:pt-28">
           {/* LEFT — copy + join form */}
           <div className="flex flex-col">
             <span className="animate-fade-up font-display text-[11px] font-bold uppercase tracking-[0.22em] text-text-muted">
@@ -260,7 +182,7 @@ export default function HomeClient({ initialUser }: HomeClientProps) {
             </span>
 
             <h1
-              className="animate-fade-up mt-5 font-display text-[64px] font-black uppercase leading-[0.82] tracking-[-0.025em] text-text-primary sm:text-[88px] lg:text-[104px]"
+              className="animate-fade-up mt-5 font-display text-[64px] font-black uppercase leading-[0.82] tracking-[-0.025em] text-text-primary sm:text-[88px] lg:text-[104px] xl:text-[112px] 2xl:text-[120px] 3xl:text-[144px]"
               style={{ animationDelay: "0.05s" }}
             >
               Pickle
@@ -270,7 +192,7 @@ export default function HomeClient({ initialUser }: HomeClientProps) {
             <div className="animate-fade-up mt-5 h-1 w-14 rounded-sm bg-accent" style={{ animationDelay: "0.1s" }} />
 
             <p
-              className="animate-fade-up mt-6 max-w-[30rem] font-body text-[16px] leading-[1.55] text-text-secondary lg:text-[18px]"
+              className="animate-fade-up mt-6 max-w-[30rem] font-body text-[16px] leading-[1.55] text-text-secondary lg:text-[18px] xl:max-w-[34rem] xl:text-[19px]"
               style={{ animationDelay: "0.15s" }}
             >
               Pickup pickleball, organized. Live score, courts, and paddle queue —
@@ -278,7 +200,7 @@ export default function HomeClient({ initialUser }: HomeClientProps) {
             </p>
 
             {/* JOIN-CODE FORM */}
-            <div className="animate-fade-up mt-9 flex max-w-[30rem] flex-col gap-2" style={{ animationDelay: "0.22s" }}>
+            <div className="animate-fade-up mt-9 flex max-w-[30rem] flex-col gap-2 xl:max-w-[34rem]" style={{ animationDelay: "0.22s" }}>
               <span className="pl-[2px] font-display text-[11px] font-bold uppercase tracking-[0.16em] text-text-muted">
                 Have a code? Jump in
               </span>
@@ -297,7 +219,7 @@ export default function HomeClient({ initialUser }: HomeClientProps) {
 
           {/* RIGHT — product visual (desktop) */}
           <div
-            className="animate-fade-up hidden justify-center lg:flex lg:justify-end"
+            className="animate-fade-up hidden justify-center md:flex lg:justify-end"
             style={{ animationDelay: "0.2s" }}
           >
             <HeroBoard />
@@ -326,11 +248,11 @@ export default function HomeClient({ initialUser }: HomeClientProps) {
 
       {/* ───────── FEATURES ───────── */}
       <section id="features" className="scroll-mt-20 bg-bg-surface px-5 py-16 lg:px-10 lg:py-24">
-        <div className="mx-auto max-w-6xl">
+        <div className="mx-auto max-w-6xl 2xl:max-w-7xl 3xl:max-w-[1440px]">
           <Reveal className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <div>
               <SectionLabel n="01" label="What you get" />
-              <h2 className="mt-4 font-display text-[34px] font-black uppercase leading-[0.95] tracking-[-0.01em] text-text-primary lg:text-[46px]">
+              <h2 className="mt-4 font-display text-[34px] font-black uppercase leading-[0.95] tracking-[-0.01em] text-text-primary lg:text-[46px] xl:text-[52px]">
                 Everything to<br />run the court
               </h2>
             </div>
@@ -339,10 +261,10 @@ export default function HomeClient({ initialUser }: HomeClientProps) {
             </p>
           </Reveal>
 
-          <div className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:mt-12 lg:grid-cols-4">
+          <div className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:mt-12 lg:grid-cols-4 3xl:gap-5">
             {FEATURES.map(({ icon: Icon, title, body }, i) => (
               <Reveal key={title} delay={i * 70}>
-                <div className="group flex h-full flex-col gap-3.5 rounded-lg border border-border bg-bg-raised p-5 transition-colors hover:border-border-accent">
+                <div className="group flex h-full flex-col gap-3.5 rounded-lg border border-border bg-bg-raised p-5 transition-colors hover:border-border-accent xl:p-6">
                   <div className="flex h-11 w-11 items-center justify-center rounded-md border border-border-accent bg-accent-glow transition-transform group-hover:-translate-y-0.5">
                     <Icon className="h-[20px] w-[20px] text-accent" />
                   </div>
@@ -350,7 +272,7 @@ export default function HomeClient({ initialUser }: HomeClientProps) {
                     <span className="font-display text-[17px] font-extrabold uppercase leading-[1.05] tracking-[0.02em] text-text-primary">
                       {title}
                     </span>
-                    <span className="font-body text-[13px] leading-[1.5] text-text-secondary">{body}</span>
+                    <span className="font-body text-[13px] leading-[1.5] text-text-secondary xl:text-[14px]">{body}</span>
                   </div>
                 </div>
               </Reveal>
@@ -361,22 +283,22 @@ export default function HomeClient({ initialUser }: HomeClientProps) {
 
       {/* ───────── HOW IT WORKS ───────── */}
       <section id="how" className="scroll-mt-20 bg-bg px-5 py-16 lg:px-10 lg:py-24">
-        <div className="mx-auto max-w-6xl">
+        <div className="mx-auto max-w-6xl 2xl:max-w-7xl 3xl:max-w-[1440px]">
           <Reveal>
             <SectionLabel n="02" label="How it works" />
-            <h2 className="mt-4 font-display text-[34px] font-black uppercase leading-[0.95] tracking-[-0.01em] text-text-primary lg:text-[46px]">
+            <h2 className="mt-4 font-display text-[34px] font-black uppercase leading-[0.95] tracking-[-0.01em] text-text-primary lg:text-[46px] xl:text-[52px]">
               Three steps.<br />Game on.
             </h2>
           </Reveal>
 
           {/* Desktop: 3 columns with a connecting rail. Mobile: vertical timeline. */}
-          <div className="relative mt-10 lg:mt-16">
-            <div className="pointer-events-none absolute left-0 right-0 top-[22px] hidden h-px bg-border lg:block" />
-            <div className="grid grid-cols-1 gap-y-10 lg:grid-cols-3 lg:gap-x-10">
+          <div className="relative mt-10 md:mt-14 lg:mt-16">
+            <div className="pointer-events-none absolute left-0 right-0 top-[22px] hidden h-px bg-border md:block" />
+            <div className="grid grid-cols-1 gap-y-10 md:grid-cols-3 md:gap-x-6 lg:gap-x-10">
               {STEPS.map((step, i) => (
                 <Reveal key={step.n} delay={i * 90}>
                   {/* mobile row */}
-                  <div className="flex gap-5 lg:hidden">
+                  <div className="flex gap-5 md:hidden">
                     <div className="flex flex-col items-center">
                       <span className="font-display text-[44px] font-black leading-none tabular-nums text-accent/25">{step.n}</span>
                       {i < STEPS.length - 1 && <span className="my-2 w-px flex-1 bg-border" />}
@@ -390,7 +312,7 @@ export default function HomeClient({ initialUser }: HomeClientProps) {
                   </div>
 
                   {/* desktop column */}
-                  <div className="hidden flex-col lg:flex">
+                  <div className="hidden flex-col md:flex">
                     <div className="relative mb-6 grid h-11 w-11 place-items-center rounded-full border border-border-accent bg-bg font-display text-[15px] font-black tabular-nums text-accent">
                       {step.n}
                     </div>
@@ -410,12 +332,12 @@ export default function HomeClient({ initialUser }: HomeClientProps) {
       <section id="host" className="relative scroll-mt-20 overflow-hidden bg-accent px-5 py-16 lg:px-10 lg:py-24">
         <div className="pointer-events-none absolute -bottom-16 -left-10 h-64 w-64 rounded-full bg-bg/[0.07] blur-[60px]" />
         <div className="pointer-events-none absolute -top-20 right-10 h-72 w-72 rounded-full bg-bg/[0.05] blur-[80px]" />
-        <Reveal className="relative mx-auto flex max-w-6xl flex-col gap-8">
-          <div className="flex flex-col gap-10 lg:flex-row lg:items-stretch lg:justify-between">
+        <Reveal className="relative mx-auto flex max-w-6xl flex-col gap-8 2xl:max-w-7xl 3xl:max-w-[1440px]">
+          <div className="flex flex-col gap-10 md:flex-row md:items-stretch md:justify-between">
             {/* host lane */}
             <div className="flex max-w-[34rem] flex-col">
               <SectionLabel n="03" label="For hosts" tone="dark" />
-              <h2 className="mt-4 font-display text-[40px] font-black uppercase leading-[0.85] tracking-[-0.015em] text-bg lg:text-[64px]">
+              <h2 className="mt-4 font-display text-[40px] font-black uppercase leading-[0.85] tracking-[-0.015em] text-bg md:text-[52px] lg:text-[64px] xl:text-[72px] 3xl:text-[80px]">
                 Run your<br />own court
               </h2>
               <p className="mt-5 max-w-[26rem] font-body text-[15px] font-medium leading-[1.5] text-bg/75 lg:text-[17px]">
@@ -423,7 +345,7 @@ export default function HomeClient({ initialUser }: HomeClientProps) {
                 your own court? Hosting is a quick request we approve.
               </p>
 
-              <div className="mt-7 flex flex-col gap-2.5 lg:mt-auto lg:pt-7">
+              <div className="mt-7 flex flex-col gap-2.5 md:mt-auto md:pt-7">
                 <Link
                   href={signedIn ? "/dashboard?intent=host" : "/signup?intent=host"}
                   className={cn(
@@ -439,7 +361,7 @@ export default function HomeClient({ initialUser }: HomeClientProps) {
             </div>
 
             {/* premium / partnership lane */}
-            <div className="flex w-full flex-col rounded-2xl border border-bg/15 bg-bg p-6 shadow-xl shadow-black/10 lg:w-[23rem] lg:p-7">
+            <div className="flex w-full flex-col rounded-2xl border border-bg/15 bg-bg p-6 shadow-xl shadow-black/10 md:w-[20rem] md:shrink-0 lg:w-[23rem] lg:p-7">
               <span className="w-fit rounded-full border border-border-accent bg-accent-glow px-2.5 py-1 font-display text-[10px] font-black uppercase tracking-[0.16em] text-accent">
                 Coming soon · early access
               </span>
@@ -453,7 +375,7 @@ export default function HomeClient({ initialUser }: HomeClientProps) {
               <a
                 href="mailto:lysander.uy@gmail.com?subject=PickleRuns%20%E2%80%94%20League%20%2F%20Tournament%20interest&body=Hi%20Lysander%2C%0D%0A%0D%0AWe%20are%20interested%20in%20running%20a%20league%20or%20tournament%20on%20PickleRuns.%20Here%27s%20a%20bit%20about%20us%3A%0D%0A"
                 className={cn(
-                  "mt-6 flex h-14 items-center justify-center gap-2.5 rounded-md border border-border-accent text-accent lg:mt-auto",
+                  "mt-6 flex h-14 items-center justify-center gap-2.5 rounded-md border border-border-accent text-accent md:mt-auto",
                   "font-display text-[15px] font-extrabold uppercase tracking-[0.1em]",
                   "transition-all duration-150 hover:bg-accent-glow hover:-translate-y-px active:scale-[0.98]",
                 )}
@@ -472,7 +394,7 @@ export default function HomeClient({ initialUser }: HomeClientProps) {
 
       {/* ───────── FOOTER ───────── */}
       <footer className="bg-bg-raised px-5 pb-8 pt-14 lg:px-10 lg:pt-16">
-        <div className="mx-auto max-w-6xl">
+        <div className="mx-auto max-w-6xl 2xl:max-w-7xl 3xl:max-w-[1440px]">
           <div className="flex flex-col gap-10 md:flex-row md:justify-between">
             <div className="flex max-w-[18rem] flex-col gap-3">
               <div className="flex items-center gap-2.5">

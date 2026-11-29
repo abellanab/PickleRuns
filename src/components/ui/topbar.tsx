@@ -29,16 +29,16 @@ export function Topbar({
         className
       )}
     >
-      <div className="flex flex-col gap-0.5">
-        <span className="font-display text-[11px] font-bold tracking-[0.12em] uppercase text-text-muted">
+      <div className="flex flex-col gap-0.5 md:min-w-0 md:flex-1">
+        <span className="font-display text-[11px] font-bold tracking-[0.12em] uppercase text-text-muted md:truncate">
           {label}
         </span>
-        <span className="font-display text-[20px] font-extrabold tracking-[0.02em] uppercase text-text-primary leading-none">
+        <span className="font-display text-[20px] font-extrabold tracking-[0.02em] uppercase text-text-primary leading-none md:truncate 2xl:text-[22px] 3xl:text-[24px]">
           {title}
         </span>
       </div>
 
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2.5 md:flex-shrink-0">
         {badge}
         {rightAction}
         {onBack && (

@@ -35,14 +35,15 @@ export default function PastGamePage() {
 
       <div className="flex-1 overflow-y-auto custom-scrollbar pb-8">
         {!details ? (
-          <div className="px-5 pt-6 font-display text-[12px] text-text-muted">
+          <div className="px-5 pt-6 font-display text-[12px] text-text-muted md:px-6 lg:px-8 xl:px-10">
             {detailsQuery.isError ? "Couldn't load game." : "Loading…"}
           </div>
         ) : (
-          <>
+          <div className="contents md:block md:w-full md:max-w-[720px] md:mx-auto md:px-6 lg:max-w-[1100px] lg:grid lg:grid-cols-2 lg:gap-x-8 lg:content-start lg:items-start lg:px-8 xl:max-w-[1200px] xl:px-10 3xl:max-w-[1400px]">
+            <div className="contents lg:flex lg:flex-col lg:min-w-0">
             {/* HEADER — game number + winner */}
             <div
-              className="px-5 pt-3 pb-1 flex flex-col gap-0.5 animate-fade-up"
+              className="px-5 pt-3 pb-1 flex flex-col gap-0.5 animate-fade-up md:px-0 md:pt-5"
               style={{ animationDelay: "0.04s" }}
             >
               <span className="font-display text-[10px] font-bold tracking-[0.18em] uppercase text-text-muted">
@@ -57,7 +58,7 @@ export default function PastGamePage() {
 
             {/* SCORE BLOCK — mirrors the live game's score layout */}
             <div
-              className="mx-5 mt-4 bg-bg-surface border border-border rounded-lg overflow-hidden animate-fade-up"
+              className="mx-5 mt-4 bg-bg-surface border border-border rounded-lg overflow-hidden animate-fade-up md:mx-0"
               style={{ animationDelay: "0.08s" }}
             >
               <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 px-4 py-5">
@@ -66,7 +67,7 @@ export default function PastGamePage() {
                     Side A
                   </span>
                   <span
-                    className="font-display font-black leading-[0.88] tracking-[-0.02em] text-text-primary select-none"
+                    className="font-display font-black leading-[0.88] tracking-[-0.02em] text-text-primary select-none md:!text-[length:112px] 2xl:!text-[length:128px]"
                     style={{ fontSize: "clamp(52px, 14vw, 72px)" }}
                   >
                     {game!.scoreA}
@@ -80,7 +81,7 @@ export default function PastGamePage() {
                     Side B
                   </span>
                   <span
-                    className="font-display font-black leading-[0.88] tracking-[-0.02em] text-text-primary select-none"
+                    className="font-display font-black leading-[0.88] tracking-[-0.02em] text-text-primary select-none md:!text-[length:112px] 2xl:!text-[length:128px]"
                     style={{ fontSize: "clamp(52px, 14vw, 72px)" }}
                   >
                     {game!.scoreB}
@@ -99,7 +100,7 @@ export default function PastGamePage() {
 
             {/* STAT STRIP — total points + top scorer */}
             <div
-              className="flex items-center justify-center gap-4 mt-2.5 mx-5 animate-fade-up"
+              className="flex items-center justify-center gap-4 mt-2.5 mx-5 animate-fade-up md:mx-0 md:mt-4"
               style={{ animationDelay: "0.12s" }}
             >
               <div className="flex flex-col items-center gap-px">
@@ -109,13 +110,15 @@ export default function PastGamePage() {
               <div className="w-px h-6 bg-border flex-shrink-0" />
               <div className="flex flex-col items-center gap-px">
                 <span className="font-display text-[10px] font-bold tracking-[0.14em] uppercase text-text-muted">Top Scorer</span>
-                <span className="font-display text-[18px] font-black tracking-[0.02em] uppercase text-text-secondary leading-none truncate max-w-[90px]">
+                <span className="font-display text-[18px] font-black tracking-[0.02em] uppercase text-text-secondary leading-none truncate max-w-[90px] md:max-w-[220px]">
                   {topScorer?.displayName ?? "—"}
                 </span>
               </div>
             </div>
 
-            <div className="animate-fade-up" style={{ animationDelay: "0.16s" }}>
+            </div>
+
+            <div className="animate-fade-up lg:min-w-0" style={{ animationDelay: "0.16s" }}>
               <GameBreakdown
                 players={players}
                 scoreA={game!.scoreA}
@@ -123,7 +126,7 @@ export default function PastGamePage() {
                 winner={winner}
               />
             </div>
-          </>
+          </div>
         )}
       </div>
     </>

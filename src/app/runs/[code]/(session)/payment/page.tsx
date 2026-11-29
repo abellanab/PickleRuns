@@ -92,14 +92,16 @@ export default function PaymentPage() {
     return (
       <>
         <SessionTopbar run={run} loading={false} backHref={`/runs/${code}/lobby`} showEndRun={false} liveGameWarning={false} />
-        <div className="flex-1 overflow-y-auto custom-scrollbar px-5 pt-5 pb-8">
-          {paymentQrUrl ? (
-            <PaymentQrCard url={paymentQrUrl} caption="Scan to pay the host" />
-          ) : (
-            <p className="font-body text-[13px] text-text-muted text-center">
-              {paymentQrQuery.isPending ? "Loading..." : "The host hasn't added a payment QR yet."}
-            </p>
-          )}
+        <div className="flex-1 overflow-y-auto custom-scrollbar px-5 pt-5 pb-8 md:px-6 md:pt-8">
+          <div className="contents md:block md:max-w-[420px] md:mx-auto md:[&>div>button]:max-w-[320px]">
+            {paymentQrUrl ? (
+              <PaymentQrCard url={paymentQrUrl} caption="Scan to pay the host" />
+            ) : (
+              <p className="font-body text-[13px] text-text-muted text-center">
+                {paymentQrQuery.isPending ? "Loading..." : "The host hasn't added a payment QR yet."}
+              </p>
+            )}
+          </div>
         </div>
       </>
     );
@@ -109,12 +111,14 @@ export default function PaymentPage() {
     <>
       <SessionTopbar run={run} loading={loading} backHref={`/runs/${code}/lobby`} showEndRun={isHost && run?.status !== "completed"} liveGameWarning={queue.onCourt.length > 0} />
 
+      <div className="contents md:block md:flex-1 md:min-h-0 md:overflow-y-auto custom-scrollbar md:pb-8">
+      <div className="contents md:block page-body md:max-w-[720px] lg:max-w-none 3xl:max-w-[1760px] md:pt-4 lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-x-6 lg:items-start">
       {!loading && isHost && <HostPaymentQrCard code={code} url={paymentQrUrl} />}
 
       {/* STATS STRIP */}
       {!loading && isHost && (
         <div
-          className="bg-bg-surface border border-border rounded-md mx-5 mt-3.5 flex animate-fade-up"
+          className="bg-bg-surface border border-border rounded-md mx-5 mt-3.5 flex animate-fade-up md:mx-0 md:mt-4 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:max-w-[420px]"
           style={{ animationDelay: "0.04s" }}
         >
           {[
@@ -139,13 +143,13 @@ export default function PaymentPage() {
       )}
 
       {/* PLAYER LIST */}
-      <div className="flex-1 overflow-y-auto custom-scrollbar pb-8">
+      <div className="flex-1 overflow-y-auto custom-scrollbar pb-8 md:flex-none md:overflow-visible md:pb-0 lg:col-start-2 lg:row-start-2">
         {!loading && isHost && (
           <div
-            className="px-5 pt-5 flex flex-col gap-1.5 animate-fade-up"
+            className="px-5 pt-5 flex flex-col gap-1.5 animate-fade-up md:px-0 lg:pt-4 xl:grid xl:grid-cols-[repeat(2,minmax(0,1fr))] xl:gap-2"
             style={{ animationDelay: "0.08s" }}
           >
-            <div className="flex items-center justify-between pb-2">
+            <div className="flex items-center justify-between pb-2 xl:col-span-full">
               <span className="font-display text-[12px] font-bold tracking-[0.14em] uppercase text-text-muted">
                 Players
               </span>
@@ -160,15 +164,16 @@ export default function PaymentPage() {
                   key={entry.id}
                   type="button"
                   onClick={() => handleTap(entry)}
-                  className={`w-full rounded-md px-3.5 py-3 flex items-center gap-3 transition-all active:scale-[0.98] border touch-manipulation ${
+                  title={entry.paid ? "Double-click to unmark" : undefined}
+                  className={`w-full rounded-md px-3.5 py-3 md:min-h-[56px] flex items-center gap-3 transition-all active:scale-[0.98] border touch-manipulation ${
                     entry.paid
                       ? "bg-success-glow border-success-border"
-                      : "bg-bg-surface border-border"
+                      : "bg-bg-surface border-border md:hover:bg-bg-hover"
                   }`}
                   style={{ WebkitTapHighlightColor: "transparent" }}
                 >
                   <span
-                    className={`font-display text-[16px] font-extrabold uppercase flex-1 truncate tracking-[0.02em] transition-colors text-left ${
+                    className={`font-display text-[16px] font-extrabold uppercase flex-1 truncate tracking-[0.02em] transition-colors text-left 2xl:text-[17px] 3xl:text-[19px] ${
                       entry.paid ? "text-success" : "text-text-primary"
                     }`}
                   >
@@ -190,7 +195,7 @@ export default function PaymentPage() {
                 </button>
               ))
             ) : (
-              <div className="px-5 py-6 bg-bg-surface border border-dashed border-border rounded-md flex flex-col items-center gap-1.5 text-center">
+              <div className="px-5 py-6 bg-bg-surface border border-dashed border-border rounded-md flex flex-col items-center gap-1.5 text-center xl:col-span-full">
                 <span className="font-display text-[13px] font-bold tracking-[0.08em] uppercase text-text-muted">
                   No players yet
                 </span>
@@ -201,6 +206,8 @@ export default function PaymentPage() {
             )}
           </div>
         )}
+      </div>
+      </div>
       </div>
     </>
   );
@@ -258,7 +265,7 @@ function HostPaymentQrCard({ code, url }: { code: string; url: string | null }) 
   }
 
   return (
-    <div className="bg-bg-surface border border-border rounded-md mx-5 mt-3.5 p-4 flex flex-col items-center gap-3 animate-fade-up">
+    <div className="bg-bg-surface border border-border rounded-md mx-5 mt-3.5 p-4 flex flex-col items-center gap-3 animate-fade-up md:animate-none md:mx-0 md:mt-0 lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-4">
       <span className="font-display text-[12px] font-bold tracking-[0.14em] uppercase text-text-muted self-start">
         Payment QR
       </span>

@@ -18,6 +18,7 @@ import {
 } from "@/hooks/use-game";
 import { useCourts } from "@/hooks/use-courts";
 import { courtColorStyle } from "@/lib/court-colors";
+import { cn } from "@/lib/utils";
 import { useRun } from "@/hooks/use-run";
 import { useSessionUser } from "@/hooks/use-session";
 
@@ -135,7 +136,7 @@ export default function GamePage() {
   if (!details || !game) {
     return (
       <div className="flex flex-col h-full overflow-hidden">
-        <SessionTopbar run={run} loading={false} backHref={homeHref} />
+        <SessionTopbar run={run} loading={false} backHref={homeHref} keepBackAtMd />
         <div className="flex-1 flex flex-col items-center justify-center gap-5 px-5">
           <span className="font-display text-[14px] font-bold tracking-[0.1em] uppercase text-text-muted text-center">
             No active game
@@ -165,24 +166,27 @@ export default function GamePage() {
 
   return (
     <div
-      className="flex flex-col h-full overflow-hidden relative"
+      className="flex flex-col h-full overflow-hidden relative lg:grid lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_440px] lg:grid-rows-[auto_auto_minmax(0,1fr)_auto] 3xl:w-full 3xl:max-w-[1760px] 3xl:mx-auto"
       style={currentCourt?.color ? courtColorStyle(currentCourt.color) : undefined}
     >
-      <SessionTopbar
-        run={run}
-        loading={false}
-        backHref={homeHref}
-        badge={
-          <span className="font-display text-[12px] font-bold tracking-[0.1em] uppercase text-accent bg-accent-glow border border-border-accent px-2.5 py-1 rounded-[4px]">
-            {currentCourt ? `Court ${currentCourt.number} · Game ${game.gameNumber}` : `Game ${game.gameNumber}`}
-          </span>
-        }
-      />
+      <div className="contents lg:block lg:col-span-2 lg:row-start-1">
+        <SessionTopbar
+          run={run}
+          loading={false}
+          backHref={homeHref}
+          keepBackAtMd
+          badge={
+            <span className="font-display text-[12px] font-bold tracking-[0.1em] uppercase text-accent bg-accent-glow border border-border-accent px-2.5 py-1 rounded-[4px]">
+              {currentCourt ? `Court ${currentCourt.number} · Game ${game.gameNumber}` : `Game ${game.gameNumber}`}
+            </span>
+          }
+        />
+      </div>
 
       {courts.length > 1 && (
         <div
           ref={pillsRef}
-          className="flex gap-2 overflow-x-auto snap-x px-5 py-2 flex-shrink-0 custom-scrollbar"
+          className="flex gap-2 overflow-x-auto snap-x px-5 py-2 flex-shrink-0 custom-scrollbar md:flex-wrap md:overflow-visible md:px-6 md:py-3 lg:col-start-2 lg:row-start-2 lg:px-5 lg:pt-4 lg:pb-2 xl:px-6"
         >
           {courts.map((court) => {
             const live = court.game;
@@ -227,79 +231,83 @@ export default function GamePage() {
         </div>
       )}
 
-      <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
-        <div className="px-5 mt-1">
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center py-2 gap-2">
-            <ScoreColumn
+      <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar lg:contents">
+        <div className="contents lg:flex lg:flex-col lg:col-start-1 lg:row-start-2 lg:row-span-3 lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-border custom-scrollbar">
+          <div className={cn("px-5 mt-1 md:px-6 lg:px-8 xl:px-10 lg:mt-auto", !isCompleted && "lg:mb-auto")}>
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center py-2 gap-2 md:gap-4">
+              <ScoreColumn
+                label="Side A"
+                value={game.scoreA}
+                won={isCompleted && game.winner === "team_a"}
+              />
+              <span className="font-display text-[32px] font-black text-text-muted leading-none tracking-[-0.04em] pt-3 md:text-[48px] xl:text-[64px]">
+                —
+              </span>
+              <ScoreColumn
+                label="Side B"
+                value={game.scoreB}
+                won={isCompleted && game.winner === "team_b"}
+              />
+            </div>
+            <p className="text-center font-display text-[12px] font-semibold tracking-[0.08em] uppercase text-text-muted md:text-[14px] lg:mt-2">
+              First to {scoreGoal}
+              {winByTwo ? ", win by 2" : ""}
+            </p>
+          </div>
+
+          {isCompleted && (
+            <div className="mx-5 mt-4 rounded-md border border-border-accent bg-accent-glow px-4 py-4 flex flex-col items-center gap-3 md:mx-auto md:w-[calc(100%-3rem)] md:max-w-[560px] lg:mb-auto lg:mt-6 lg:w-[calc(100%-4rem)] xl:w-[calc(100%-5rem)]">
+              <span className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted">
+                Match over
+              </span>
+              <span className="font-display text-[26px] font-black tracking-[0.02em] uppercase text-accent leading-none md:text-[32px]">
+                {game.winner ? `${SIDE_LABEL[game.winner]} wins` : "Final"}
+              </span>
+              <Link
+                href={homeHref}
+                className="w-full min-h-[48px] rounded-md bg-accent text-bg font-display text-[14px] font-extrabold tracking-[0.1em] uppercase flex items-center justify-center active:scale-[0.98]"
+              >
+                {homeLabel}
+              </Link>
+            </div>
+          )}
+        </div>
+
+        <div className="contents lg:flex lg:flex-col lg:col-start-2 lg:row-start-3 lg:min-h-0 lg:overflow-y-auto lg:px-5 xl:px-6 custom-scrollbar">
+          <div className="px-5 mt-4 pb-4 flex flex-col gap-4 md:px-6 md:grid md:grid-cols-2 lg:flex lg:flex-col lg:px-0 lg:mt-1">
+            <SidePanel
               label="Side A"
-              value={game.scoreA}
+              players={sideA}
+              canScore={canScore}
+              disabled={submitting}
               won={isCompleted && game.winner === "team_a"}
+              onScore={score}
             />
-            <span className="font-display text-[32px] font-black text-text-muted leading-none tracking-[-0.04em] pt-3">
-              —
-            </span>
-            <ScoreColumn
+            <SidePanel
               label="Side B"
-              value={game.scoreB}
+              players={sideB}
+              canScore={canScore}
+              disabled={submitting}
               won={isCompleted && game.winner === "team_b"}
+              onScore={score}
             />
           </div>
-          <p className="text-center font-display text-[12px] font-semibold tracking-[0.08em] uppercase text-text-muted">
-            First to {scoreGoal}
-            {winByTwo ? ", win by 2" : ""}
-          </p>
+
+          {scoreError && (
+            <p className="px-5 pb-3 font-display text-[12px] font-bold text-warning text-center md:px-6 lg:px-0">
+              {scoreError}
+            </p>
+          )}
         </div>
-
-        {isCompleted && (
-          <div className="mx-5 mt-4 rounded-md border border-border-accent bg-accent-glow px-4 py-4 flex flex-col items-center gap-3">
-            <span className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted">
-              Match over
-            </span>
-            <span className="font-display text-[26px] font-black tracking-[0.02em] uppercase text-accent leading-none">
-              {game.winner ? `${SIDE_LABEL[game.winner]} wins` : "Final"}
-            </span>
-            <Link
-              href={homeHref}
-              className="w-full min-h-[48px] rounded-md bg-accent text-bg font-display text-[14px] font-extrabold tracking-[0.1em] uppercase flex items-center justify-center active:scale-[0.98]"
-            >
-              {homeLabel}
-            </Link>
-          </div>
-        )}
-
-        <div className="px-5 mt-4 pb-4 flex flex-col gap-4">
-          <SidePanel
-            label="Side A"
-            players={sideA}
-            canScore={canScore}
-            disabled={submitting}
-            won={isCompleted && game.winner === "team_a"}
-            onScore={score}
-          />
-          <SidePanel
-            label="Side B"
-            players={sideB}
-            canScore={canScore}
-            disabled={submitting}
-            won={isCompleted && game.winner === "team_b"}
-            onScore={score}
-          />
-        </div>
-
-        {scoreError && (
-          <p className="px-5 pb-3 font-display text-[12px] font-bold text-warning text-center">
-            {scoreError}
-          </p>
-        )}
       </div>
 
       {canScore && (
-        <div className="bottom-bar flex-col !items-stretch gap-2">
+        <div className="bottom-bar flex-col !items-stretch gap-2 md:flex-row md:px-6 md:pb-6 lg:flex-col lg:col-start-2 lg:row-start-4 lg:mt-0 lg:px-5 lg:pb-5 xl:px-6">
           <button
             type="button"
             onClick={undo}
             disabled={submitting || !lastEvent}
-            className="w-full min-h-[48px] px-4 flex items-center justify-center gap-2 rounded-md border border-border bg-bg-surface text-text-secondary font-display text-[13px] font-bold tracking-[0.08em] uppercase active:bg-bg-hover disabled:opacity-40"
+            className="w-full min-h-[48px] px-4 flex items-center justify-center gap-2 rounded-md border border-border bg-bg-surface text-text-secondary font-display text-[13px] font-bold tracking-[0.08em] uppercase active:bg-bg-hover disabled:opacity-40 md:flex-1 md:w-auto lg:flex-none lg:w-full"
           >
             <RotateCcw className="w-4 h-4 flex-shrink-0" />
             <span className="truncate">
@@ -309,7 +317,7 @@ export default function GamePage() {
           <button
             type="button"
             onClick={() => setShowEndSheet(true)}
-            className="w-full min-h-[48px] rounded-md border border-danger bg-danger/[0.08] text-[#ff6060] font-display text-[13px] font-black tracking-[0.1em] uppercase active:bg-danger/[0.16]"
+            className="w-full min-h-[48px] rounded-md border border-danger bg-danger/[0.08] text-[#ff6060] font-display text-[13px] font-black tracking-[0.1em] uppercase active:bg-danger/[0.16] md:w-[220px] md:flex-shrink-0 lg:w-full"
           >
             End match
           </button>
@@ -387,11 +395,11 @@ export default function GamePage() {
 function ScoreColumn({ label, value, won }: { label: string; value: number; won: boolean }) {
   return (
     <div className="flex flex-col items-center gap-0.5">
-      <span className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted">
+      <span className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted md:text-[13px] xl:text-[14px]">
         {label}
       </span>
       <span
-        className={`font-display font-black leading-[0.88] tracking-[-0.02em] select-none tabular-nums ${
+        className={`font-display font-black leading-[0.88] tracking-[-0.02em] select-none tabular-nums md:!text-[length:clamp(110px,min(calc((100vw_-_var(--rail-w))*0.24),28vh),220px)] lg:!text-[length:clamp(120px,min(calc((100vw_-_var(--rail-w)_-_400px)*0.34),34vh),360px)] xl:!text-[length:clamp(120px,min(calc((100vw_-_var(--rail-w)_-_440px)*0.34),34vh),360px)] 3xl:!text-[length:clamp(180px,min(calc((100vw_-_var(--rail-w)_-_440px)*0.34),40vh),480px)] ${
           won ? "text-accent" : "text-text-primary"
         }`}
         style={{ fontSize: "clamp(80px, 24vw, 150px)" }}
@@ -420,7 +428,7 @@ function SidePanel({
   return (
     <div className="flex flex-col gap-2">
       <div
-        className={`font-display text-[11px] font-black tracking-[0.14em] uppercase border-b pb-1 ${
+        className={`font-display text-[11px] font-black tracking-[0.14em] uppercase border-b pb-1 md:text-[12px] 2xl:text-[13px] ${
           won ? "text-accent border-border-accent" : "text-text-muted border-border"
         }`}
       >
@@ -431,13 +439,13 @@ function SidePanel({
           <>
             <span className="flex items-center gap-2.5 min-w-0">
               <Avatar name={player.displayName} src={player.avatarUrl} size="sm" host={player.isHost} />
-              <span className="font-display text-[18px] font-black tracking-[0.03em] uppercase text-text-primary leading-none truncate text-left">
+              <span className="font-display text-[18px] font-black tracking-[0.03em] uppercase text-text-primary leading-none truncate text-left 3xl:text-[20px]">
                 {player.displayName}
               </span>
               {player.isHost && <HostTag />}
             </span>
             <span className="flex items-baseline gap-1.5 flex-shrink-0">
-              <span className="font-display text-[24px] font-black leading-none text-accent tabular-nums">
+              <span className="font-display text-[24px] font-black leading-none text-accent tabular-nums 3xl:text-[28px]">
                 {player.points}
               </span>
               <span className="font-display text-[10px] font-semibold tracking-[0.12em] uppercase text-text-muted">

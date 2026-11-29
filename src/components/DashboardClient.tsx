@@ -1,18 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
+import { useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { Avatar } from "@/components/ui/avatar";
+import { AccountMenu } from "@/components/ui/account-menu";
 import JoinByCodeForm from "@/components/ui/JoinByCodeForm";
 import HostRequestSheet from "@/components/ui/HostRequestSheet";
 import { useRuns, useCloseRunMutation, type RunSummary } from "@/hooks/use-run";
 import { useHostStatus } from "@/hooks/use-host-request";
 import { useProfile } from "@/hooks/use-profile";
-import { signOut } from "@/app/(auth)/actions";
-import { Plus, ChevronRight, LogOut, User, Clock, Sparkles, Check } from "lucide-react";
+import { Plus, ChevronRight, Clock } from "lucide-react";
 
 type InitialUser = {
   id: string;
@@ -28,6 +26,12 @@ type DashboardRun = Pick<
   RunSummary,
   "id" | "name" | "location" | "status" | "sessionCode" | "gameCount" | "isHost"
 >;
+
+const RECENT_RUNS_LIMIT = 5;
+
+function formatRunDate(iso: string): string {
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(iso));
+}
 
 function mapRuns(runs: RunSummary[]): DashboardRun[] {
   return runs.map((r) => ({
@@ -50,7 +54,12 @@ export default function DashboardClient({ initialUser }: DashboardClientProps) {
   const [hostPromptDismissed, setHostPromptDismissed] = useState(false);
   const [showHostModal, setShowHostModal] = useState(false);
 
-  const { data: runs = [] } = useRuns(true);
+  const {
+    data: runs = [],
+    isPending: isRunsPending,
+    isError: isRunsError,
+    refetch: refetchRuns,
+  } = useRuns(true);
   const {
     data: hostStatus,
     isError: isHostStatusError,
@@ -105,6 +114,11 @@ export default function DashboardClient({ initialUser }: DashboardClientProps) {
 
   const completedCount = visibleRuns.filter((r) => r.status === "completed").length;
 
+  const recentRuns = [...runs]
+    .filter((r) => r.id !== activeRun?.id)
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .slice(0, RECENT_RUNS_LIMIT);
+
   const closeRun = useCloseRunMutation(activeRun?.sessionCode ?? "");
 
   function handleStartRun() {
@@ -134,96 +148,27 @@ export default function DashboardClient({ initialUser }: DashboardClientProps) {
   }
 
   return (
-    <div className="app-shell px-5">
+    <div className="app-shell app-shell--fluid px-5 md:px-0">
+      <div className="contents md:flex md:flex-1 md:flex-col page-body md:max-w-[1280px]">
 
       {/* WORDMARK */}
       <div className="pt-14 flex flex-col gap-[2px] animate-fade-up">
         <div className="flex items-start justify-between">
-          <h1 className="font-display text-[52px] font-black tracking-[-0.01em] uppercase text-text-primary leading-none">
+          <h1 className="font-display text-[52px] md:text-[64px] xl:text-[72px] font-black tracking-[-0.01em] uppercase text-text-primary leading-none">
             Pickle
             <br />
             Runs
           </h1>
-          <DropdownMenu.Root>
-            <DropdownMenu.Trigger asChild>
-              <button
-                aria-label="Account menu"
-                className="mt-1 w-11 h-11 flex-shrink-0 rounded-full flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
-              >
-                <Avatar name={avatarName} src={avatarUrl} size="md" />
-              </button>
-            </DropdownMenu.Trigger>
-
-            <DropdownMenu.Portal>
-              <DropdownMenu.Content
-                align="end"
-                sideOffset={8}
-                className="z-50 min-w-[200px] rounded-md border border-border bg-bg-surface shadow-lg outline-none animate-fade-up"
-              >
-                <div className="flex items-center gap-2.5 px-3.5 py-3 border-b border-border">
-                  <Avatar name={avatarName} src={avatarUrl} size="sm" />
-                  <div className="flex min-w-0 flex-col">
-                    {profile?.displayName && (
-                      <span className="font-display text-[13px] font-bold tracking-[0.04em] uppercase text-text-primary truncate">
-                        {profile.displayName}
-                      </span>
-                    )}
-                    <span className="font-body text-[12px] font-medium text-text-muted truncate">
-                      {email}
-                    </span>
-                  </div>
-                </div>
-
-                {isPending && (
-                  <div className="min-h-11 flex items-center gap-2.5 px-3.5 py-2.5 font-display text-[13px] font-bold tracking-[0.06em] uppercase text-text-muted">
-                    <Clock className="w-3.5 h-3.5 flex-shrink-0" />
-                    Host request pending
-                  </div>
-                )}
-
-                {isApproved && (
-                  <div className="min-h-11 flex items-center gap-2.5 px-3.5 py-2.5 font-display text-[13px] font-bold tracking-[0.06em] uppercase text-text-muted">
-                    <Check className="w-3.5 h-3.5 flex-shrink-0" />
-                    Host approved
-                  </div>
-                )}
-
-                {!isPending && !isApproved && (
-                  <DropdownMenu.Item asChild>
-                    <button
-                      onClick={openHostModal}
-                      className="w-full min-h-11 flex items-center gap-2.5 px-3.5 py-2.5 font-display text-[13px] font-bold tracking-[0.06em] uppercase text-text-secondary hover:bg-bg-hover hover:text-text-primary outline-none cursor-pointer transition-colors"
-                    >
-                      <Sparkles className="w-3.5 h-3.5 flex-shrink-0" />
-                      {isDenied ? "Request again" : "Request to host"}
-                    </button>
-                  </DropdownMenu.Item>
-                )}
-
-                <DropdownMenu.Item asChild>
-                  <Link
-                    href="/account"
-                    className="min-h-11 flex items-center gap-2.5 px-3.5 py-2.5 font-display text-[13px] font-bold tracking-[0.06em] uppercase text-text-secondary hover:bg-bg-hover hover:text-text-primary outline-none cursor-pointer transition-colors"
-                  >
-                    <User className="w-3.5 h-3.5 flex-shrink-0" />
-                    Account
-                  </Link>
-                </DropdownMenu.Item>
-
-                <DropdownMenu.Separator className="h-px bg-border mx-1" />
-
-                <DropdownMenu.Item asChild>
-                  <button
-                    onClick={() => signOut()}
-                    className="w-full min-h-11 flex items-center gap-2.5 px-3.5 py-2.5 font-display text-[13px] font-bold tracking-[0.06em] uppercase text-[#ff4040] hover:bg-[#ff4040]/10 outline-none cursor-pointer transition-colors"
-                  >
-                    <LogOut className="w-3.5 h-3.5 flex-shrink-0" />
-                    Sign Out
-                  </button>
-                </DropdownMenu.Item>
-              </DropdownMenu.Content>
-            </DropdownMenu.Portal>
-          </DropdownMenu.Root>
+          <AccountMenu
+            avatarName={avatarName}
+            avatarUrl={avatarUrl}
+            displayName={profile?.displayName}
+            email={email}
+            isPending={isPending}
+            isApproved={isApproved}
+            isDenied={isDenied}
+            onRequestHost={openHostModal}
+          />
         </div>
         <div className="w-12 h-0.5 bg-accent rounded-sm mt-2.5" />
         <p className="font-display text-[14px] font-bold tracking-[0.1em] uppercase text-text-muted mt-2.5">
@@ -232,7 +177,8 @@ export default function DashboardClient({ initialUser }: DashboardClientProps) {
       </div>
 
       {/* ACTIONS */}
-      <div className="flex-1 flex flex-col pt-9 pb-10">
+      <div className="contents md:grid md:grid-cols-2 lg:grid-cols-[440px_minmax(0,560px)] md:gap-x-6 lg:gap-x-10 xl:gap-x-16 md:items-start md:pt-9 md:pb-10">
+      <div className="flex-1 flex flex-col pt-9 pb-10 md:min-w-0 md:pt-0 md:pb-0">
         <div className="flex flex-col gap-5">
 
           {activeRun && (
@@ -256,7 +202,7 @@ export default function DashboardClient({ initialUser }: DashboardClientProps) {
                 </div>
               </div>
               <div className="flex flex-col gap-1">
-                <span className="font-display text-[22px] font-extrabold tracking-[0.02em] uppercase text-text-primary leading-none">
+                <span className="font-display text-[22px] font-extrabold tracking-[0.02em] uppercase text-text-primary leading-none md:min-w-0 md:[overflow-wrap:anywhere]">
                   {activeRun.name}
                 </span>
                 {activeRun.location && (
@@ -337,7 +283,7 @@ export default function DashboardClient({ initialUser }: DashboardClientProps) {
           {completedCount > 0 && (
             <button
               onClick={() => router.push("/history")}
-              className="w-full flex items-center justify-between px-[18px] py-3 rounded-md border border-border bg-bg-surface hover:bg-bg-hover transition-colors text-left animate-fade-up"
+              className="w-full flex md:hidden items-center justify-between px-[18px] py-3 rounded-md border border-border bg-bg-surface hover:bg-bg-hover transition-colors text-left animate-fade-up"
               style={{ animationDelay: "0.26s" }}
             >
               <div className="flex flex-col gap-[5px]">
@@ -402,6 +348,106 @@ export default function DashboardClient({ initialUser }: DashboardClientProps) {
         )}
       </div>
 
+      <section
+        aria-labelledby="recent-runs-heading"
+        className="hidden md:flex md:min-w-0 md:flex-col md:gap-3 md:animate-fade-up"
+        style={{ animationDelay: "0.18s" }}
+      >
+        <h2
+          id="recent-runs-heading"
+          className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted"
+        >
+          Recent runs
+        </h2>
+
+        {isRunsPending && (
+          <div className="flex flex-col gap-2">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="h-[72px] rounded-md border border-border bg-bg-surface animate-pulse"
+                style={{ animationDelay: `${i * 0.08}s` }}
+              />
+            ))}
+          </div>
+        )}
+
+        {!isRunsPending && isRunsError && (
+          <div className="flex items-center justify-between gap-3 px-[18px] py-3 rounded-md border border-border bg-bg-surface">
+            <span className="font-body text-[13px] text-text-secondary">
+              Couldn&apos;t load your runs.
+            </span>
+            <button
+              type="button"
+              onClick={() => refetchRuns()}
+              className="h-11 px-3 flex items-center justify-center font-display text-[13px] font-bold tracking-[0.08em] uppercase text-accent"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {!isRunsPending && !isRunsError && recentRuns.length === 0 && (
+          <div className="flex flex-col items-center gap-1.5 px-[18px] py-10 rounded-md border border-dashed border-border text-center">
+            <span className="font-display text-[15px] font-bold tracking-[0.08em] uppercase text-text-secondary">
+              {activeRun ? "No other runs yet" : "No runs yet"}
+            </span>
+            <span className="font-body text-[13px] text-text-muted">
+              Runs you host or join will show up here
+            </span>
+          </div>
+        )}
+
+        {!isRunsPending && !isRunsError && recentRuns.length > 0 && (
+          <>
+            <ul className="flex flex-col gap-2">
+              {recentRuns.map((run) => {
+                const meta = [
+                  run.location,
+                  formatRunDate(run.createdAt),
+                  run.gameCount > 0
+                    ? `${run.gameCount} ${run.gameCount === 1 ? "Game" : "Games"}`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
+                  <li key={run.id} className="min-w-0">
+                    <Link
+                      href={`/runs/${run.sessionCode}/lobby`}
+                      className="flex min-h-[64px] items-center gap-3 px-4 py-3 rounded-md border border-border bg-bg-surface hover:bg-bg-hover transition-colors"
+                    >
+                      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                        <span className="font-display text-[17px] font-extrabold tracking-[0.02em] uppercase text-text-primary leading-none truncate">
+                          {run.name}
+                        </span>
+                        <span className="font-display text-[11px] font-bold tracking-[0.1em] uppercase text-text-muted truncate">
+                          {meta}
+                        </span>
+                      </div>
+                      {run.status !== "completed" && (
+                        <span className="flex-shrink-0 font-display text-[11px] font-bold tracking-[0.14em] uppercase text-accent-dim">
+                          {run.status === "active" ? "Live" : "Lobby"}
+                        </span>
+                      )}
+                      <ChevronRight className="w-4 h-4 flex-shrink-0 text-text-muted" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <Link
+              href="/history"
+              className="h-12 flex items-center justify-center rounded-md border border-border bg-bg-surface text-text-secondary font-display text-[13px] font-bold tracking-[0.08em] uppercase transition-colors hover:bg-bg-hover hover:text-text-primary"
+            >
+              View all history
+            </Link>
+          </>
+        )}
+      </section>
+      </div>
+      </div>
+
       {showConflictModal && activeRun && (
         <>
           <div
@@ -409,7 +455,7 @@ export default function DashboardClient({ initialUser }: DashboardClientProps) {
             onClick={() => setShowConflictModal(false)}
           />
           <div className="fixed inset-0 z-[111] flex items-center justify-center px-5">
-            <div className="w-full max-w-[320px] bg-bg-raised border border-border rounded-xl p-6 flex flex-col gap-5 animate-slide-up">
+            <div className="w-full max-w-[320px] md:max-w-[400px] bg-bg-raised border border-border rounded-xl p-6 flex flex-col gap-5 animate-slide-up">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex flex-col gap-1.5">
                   <span className="font-display text-[16px] font-black tracking-[0.06em] uppercase text-text-primary">

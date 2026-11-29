@@ -29,8 +29,8 @@ export function JoinPageClient({ runCode, currentUser }: Props) {
 
   if (isError) {
     return (
-      <div className="app-shell px-5">
-        <div className="pt-10 flex flex-col items-center justify-center text-center gap-3">
+      <div className="app-shell px-5 md:justify-center">
+        <div className="pt-10 flex flex-col items-center justify-center text-center gap-3 md:rounded-2xl md:border md:border-border md:bg-bg-raised md:p-10">
           <span className="font-display text-[16px] font-black tracking-[0.06em] uppercase text-text-primary">
             Run not found
           </span>
@@ -50,7 +50,7 @@ export function JoinPageClient({ runCode, currentUser }: Props) {
 
   if (isPending || !run) {
     return (
-      <div className="app-shell px-5">
+      <div className="app-shell px-5 md:justify-center">
         <div className="pt-10 h-12 w-40 bg-bg-surface rounded-md animate-pulse" />
       </div>
     );
@@ -58,8 +58,8 @@ export function JoinPageClient({ runCode, currentUser }: Props) {
 
   if (run.runMode === "score_only") {
     return (
-      <div className="app-shell px-5">
-        <div className="pt-10 flex flex-col items-center justify-center text-center gap-3">
+      <div className="app-shell px-5 md:justify-center">
+        <div className="pt-10 flex flex-col items-center justify-center text-center gap-3 md:rounded-2xl md:border md:border-border md:bg-bg-raised md:p-10">
           <span className="font-display text-[16px] font-black tracking-[0.06em] uppercase text-text-primary">
             This run has no queue
           </span>
@@ -77,16 +77,17 @@ export function JoinPageClient({ runCode, currentUser }: Props) {
     );
   }
 
-  return <JoinForm runCode={runCode} runName={run.name} currentUser={currentUser} />;
+  return <JoinForm runCode={runCode} runName={run.name} runLocation={run.location} currentUser={currentUser} />;
 }
 
 interface JoinFormProps {
   runCode: string;
   runName: string;
+  runLocation?: string | null;
   currentUser: { id: string; displayName: string | null } | null;
 }
 
-export default function JoinForm({ runCode, runName, currentUser }: JoinFormProps) {
+export default function JoinForm({ runCode, runName, runLocation, currentUser }: JoinFormProps) {
 
   const { data: profile } = useProfile({ enabled: !!currentUser });
   const [typedName, setTypedName] = useState<string | null>(null);
@@ -139,7 +140,7 @@ export default function JoinForm({ runCode, runName, currentUser }: JoinFormProp
 
   if (!storageChecked) {
     return (
-      <div className="app-shell px-5">
+      <div className="app-shell px-5 md:justify-center">
         <div className="pt-10 h-12 w-40 bg-bg-surface rounded-md animate-pulse" />
       </div>
     );
@@ -158,8 +159,8 @@ export default function JoinForm({ runCode, runName, currentUser }: JoinFormProp
   }
 
   return (
-    <div className="app-shell px-5">
-      <div className="pt-4 flex items-center">
+    <div className="app-shell app-shell--fluid px-5 md:px-0 md:grid md:grid-cols-[minmax(0,42fr)_minmax(0,58fr)] md:grid-rows-[auto_1fr] xl:grid-cols-2">
+      <div className="pt-4 flex items-center md:col-start-2 md:row-start-1 md:px-10 md:pt-8 xl:px-16">
         <Link
           href="/"
           className="w-9 h-9 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-all hover:border-accent-dim hover:text-accent hover:bg-accent-glow"
@@ -169,11 +170,31 @@ export default function JoinForm({ runCode, runName, currentUser }: JoinFormProp
           </svg>
         </Link>
       </div>
-      <div className="pt-8 flex flex-col gap-[2px] animate-fade-up">
-        <p className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-accent mb-1">
+      <div className="pt-8 flex flex-col gap-[2px] animate-fade-up md:col-start-1 md:row-span-2 md:row-start-1 md:sticky md:top-0 md:h-dvh md:self-start md:justify-center md:overflow-y-auto md:border-r md:border-border md:bg-bg-raised md:px-10 md:py-10 xl:px-16">
+        <div className="hidden md:flex md:flex-col md:gap-2 md:mb-10">
+          <Link
+            href="/"
+            className="w-fit font-display text-[28px] font-black uppercase leading-none tracking-[-0.01em] text-text-primary transition-opacity hover:opacity-70 xl:text-[34px]"
+          >
+            PICKLERUNS
+          </Link>
+          <div className="h-0.5 w-12 rounded-sm bg-accent" />
+        </div>
+        <p className="hidden md:block font-display text-[12px] font-bold tracking-[0.18em] uppercase text-text-muted">
+          You&apos;re invited
+        </p>
+        <p className="hidden md:block mt-2 break-words font-display text-[44px] font-black tracking-[-0.01em] uppercase text-accent leading-[0.95] xl:text-[56px] 3xl:text-[64px]">
           {runName}
         </p>
-        <h1 className="font-display text-[52px] font-black tracking-[-0.01em] uppercase text-text-primary leading-none">
+        {runLocation && (
+          <p className="hidden md:block mt-3 break-words font-body text-[15px] text-text-secondary">
+            {runLocation}
+          </p>
+        )}
+        <p className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-accent mb-1 md:hidden">
+          {runName}
+        </p>
+        <h1 className="font-display text-[52px] font-black tracking-[-0.01em] uppercase text-text-primary leading-none md:mt-10 md:text-[36px]">
           Join
           <br />
           Queue
@@ -184,7 +205,7 @@ export default function JoinForm({ runCode, runName, currentUser }: JoinFormProp
         </p>
       </div>
 
-      <div className="flex-1 flex flex-col justify-end pb-12">
+      <div className="flex-1 flex flex-col justify-end pb-12 md:col-start-2 md:row-start-2 md:mx-auto md:w-full md:max-w-[500px] md:justify-center md:px-10 md:py-10 xl:max-w-[516px]">
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           <div
             className="flex flex-col gap-1.5 animate-fade-up"
