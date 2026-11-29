@@ -186,7 +186,7 @@ db (src/db, Drizzle) / Supabase
 
 ### Hooks (`src/hooks/use-<thing>.ts`)
 - Client-side only (`"use client"` context). Use TanStack Query (`useQuery` / `useMutation`) wrapping the api client from `src/lib/api/client.ts`.
-- Supabase Realtime subscriptions live here. `useEffect` cleanup must `removeChannel`.
+- Supabase Realtime subscriptions live here, via `subscribeRunChanges` (`src/lib/supabase/run-channel.ts`). `useEffect` cleanup must call the returned unsubscribe.
 - Cache key convention: `["<entity>", code, ...entityId]`. `code` is the public run identifier used in URLs.
 - One file per resource. Multiple `useXxx` hooks in the same file are fine when they share types (e.g. `useRun` + `useRunMutation`).
 
@@ -197,7 +197,7 @@ db (src/db, Drizzle) / Supabase
 ### Rate limiting
 - Policies live in `src/lib/rate-limit.ts` (`RATE_LIMITS`, Upstash sliding window). Routes call `rateLimit(req, "<policy>", { userId?, scope? })` first and return its 429 when non-null.
 - It fails open: missing Upstash env vars or Redis errors/timeouts allow the request.
-- Only abusable writes and public token endpoints are limited; hot reads and polls are not.
+- Only abusable writes and public token endpoints are limited; hot reads and polls are not. The one exception is `GET /api/runs/[code]`, which has a generous per-IP `runLookup` limit as a guard against code enumeration.
 - A new abusable endpoint must add a policy there.
 
 ### Server state vs client state
@@ -311,10 +311,11 @@ if (!result.success) {
 
 - Realtime subscriptions belong in `src/hooks/` — never in Server Components or API routes.
 - Realtime is broadcast-only. Row triggers (`trg_broadcast_*`, function `broadcast_run_change`) on `games`, `courts`, `queue_entries`, and `runs` call `realtime.send` with event `changed` to the public topic `run:<run_id>` (`runs` uses its own id). The payload is only `{ table, id }` — never row data. Hooks react by refetching through the API.
-- Hooks subscribe with `supabase.channel("run:<runId>").on("broadcast", { event: "changed" }, ...)`. Do not use `postgres_changes`: the public read policies it needed were dropped on purpose, so the anon key cannot read tables directly. Never re-add public/anon SELECT policies.
-- One channel per run (`use-run-realtime`) covers the run dashboard; `use-queue-realtime` and `use-game-realtime` join the same topic and are never co-mounted with it. A new table that should drive live updates needs a `broadcast_run_change` trigger in its own migration.
+- All realtime goes through `src/lib/supabase/run-channel.ts` (`subscribeRunChanges`): one ref-counted channel per run, shared by `use-run-realtime`, `use-queue-realtime` and `use-game-realtime`, which may be co-mounted. Hooks must not call `supabase.channel` for run topics themselves. Do not use `postgres_changes`: the public read policies it needed were dropped on purpose, so the anon key cannot read tables directly. Never re-add public/anon SELECT policies.
+- The Supabase dashboard setting Realtime > Settings > "Allow public access to channels" must stay ON or live updates fail.
+- A new table that should drive live updates needs a `broadcast_run_change` trigger in its own migration.
 - `games` changes cover live scores (the trigger keeps `score_a`/`score_b` in sync); `queue_entries` changes cover live queue updates.
-- Always unsubscribe on component unmount — use the `useEffect` cleanup return to call `supabase.removeChannel`.
+- Always unsubscribe on component unmount — use the `useEffect` cleanup return to call the unsubscribe from `subscribeRunChanges`.
 
 ---
 
