@@ -18,6 +18,13 @@ export class QueueFullError extends Error {
   }
 }
 
+export class QueueOrderStaleError extends Error {
+  constructor() {
+    super("Queue changed, refresh and try again");
+    this.name = "QueueOrderStaleError";
+  }
+}
+
 export class AlreadyInQueueError extends Error {
   constructor() {
     super("You are already in this run");
@@ -236,4 +243,47 @@ export async function updateQueueEntryPaid(
     .where(and(eq(queueEntries.id, entryId), eq(queueEntries.runId, runId)))
     .returning();
   return entry ?? null;
+}
+
+// Rewrites positions only among the waiting section, reusing its existing
+// position values so on-court entries and gaps stay untouched. Host action only —
+// the rotation trigger is the sole other writer of position.
+export async function reorderQueue(runId: string, orderedEntryIds: string[]): Promise<string[]> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${runId}), 2)`);
+
+    const [entries, rostered] = await Promise.all([
+      tx
+        .select({ id: queueEntries.id, position: queueEntries.position })
+        .from(queueEntries)
+        .where(and(eq(queueEntries.runId, runId), ne(queueEntries.status, "removed")))
+        .orderBy(asc(queueEntries.position)),
+      tx
+        .select({ queueEntryId: gamePlayers.queueEntryId })
+        .from(gamePlayers)
+        .innerJoin(games, eq(games.id, gamePlayers.gameId))
+        .where(and(eq(games.runId, runId), inArray(games.status, ["pending", "active"]))),
+    ]);
+
+    const onCourtIds = new Set(rostered.map((r) => r.queueEntryId));
+    const waiting = entries.filter((e) => !onCourtIds.has(e.id));
+    const waitingIds = new Set(waiting.map((e) => e.id));
+    if (
+      waiting.length !== orderedEntryIds.length ||
+      !orderedEntryIds.every((id) => waitingIds.has(id))
+    ) {
+      throw new QueueOrderStaleError();
+    }
+
+    const positions = waiting.map((e) => e.position);
+    const now = new Date();
+    for (const [index, id] of orderedEntryIds.entries()) {
+      await tx
+        .update(queueEntries)
+        .set({ position: positions[index], updatedAt: now })
+        .where(and(eq(queueEntries.id, id), eq(queueEntries.runId, runId)));
+    }
+
+    return orderedEntryIds;
+  });
 }

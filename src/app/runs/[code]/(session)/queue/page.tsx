@@ -2,7 +2,7 @@
 
 import { useCallback, useState, type CSSProperties } from "react";
 import { useParams } from "next/navigation";
-import { Ban, MoreVertical, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { Ban, ChevronDown, ChevronUp, MoreVertical, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import {
   useAddQueueEntryMutation,
   useHostJoinAsPlayer,
   useQueue,
+  useReorderQueueMutation,
   useUpdateQueueStatusMutation,
   type QueueData,
   type QueueEntry,
@@ -78,6 +79,17 @@ export default function QueuePage() {
   useQueueRealtime(run?.id ?? null, invalidateQueue);
 
   const statusMutation = useUpdateQueueStatusMutation(code);
+  const reorderMutation = useReorderQueueMutation(code);
+  const [reorderMode, setReorderMode] = useState(false);
+
+  function moveWaiting(index: number, delta: -1 | 1) {
+    const latest = queryClient.getQueryData<QueueData>(["queue", code])?.waiting ?? [];
+    const target = index + delta;
+    if (target < 0 || target >= latest.length) return;
+    const ids = latest.map((e) => e.id);
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    reorderMutation.mutate(ids);
+  }
   const addPlayerMutation = useAddQueueEntryMutation(code, "host_add");
 
   const adding = addPlayerMutation.isPending;
@@ -263,10 +275,31 @@ export default function QueuePage() {
               <span className="font-display text-[12px] font-bold tracking-[0.14em] uppercase text-text-muted">
                 Waiting
               </span>
-              <span className="font-display text-[11px] font-bold tracking-[0.08em] uppercase text-text-muted bg-bg-hover border border-border px-2 py-0.5 rounded-sm">
-                {waitingCount}
-              </span>
+              <div className="flex items-center gap-2">
+                {canManageRun && queue.waiting.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setReorderMode((v) => !v)}
+                    aria-pressed={reorderMode}
+                    className={`min-h-[44px] px-3 rounded-sm border font-display text-[11px] font-bold tracking-[0.08em] uppercase touch-manipulation ${
+                      reorderMode
+                        ? "border-accent bg-accent-glow text-accent"
+                        : "border-border bg-bg-hover text-text-muted"
+                    }`}
+                  >
+                    {reorderMode ? "Done" : "Reorder"}
+                  </button>
+                )}
+                <span className="font-display text-[11px] font-bold tracking-[0.08em] uppercase text-text-muted bg-bg-hover border border-border px-2 py-0.5 rounded-sm">
+                  {waitingCount}
+                </span>
+              </div>
             </div>
+            {reorderMutation.isError && (
+              <p className="px-5 pb-2 font-display text-[12px] font-bold text-warning">
+                {reorderMutation.error.message}
+              </p>
+            )}
 
             {queue.waiting.length > 0 ? (
               <div className="px-5 flex flex-col gap-1.5">
@@ -288,11 +321,37 @@ export default function QueuePage() {
                       {entry.displayName}
                     </span>
                     {entry.isHost && <HostTag />}
-                    <ResultStats wins={entry.wins} losses={entry.losses} />
-                    <span className="font-display text-[12px] font-semibold text-text-muted whitespace-nowrap">
-                      {entry.gamesPlayed} {entry.gamesPlayed === 1 ? "game" : "games"}
-                    </span>
-                    {canManageRun && !mutating.has(entry.id) && entry.status === "marked_out" && (
+                    {!(canManageRun && reorderMode) && (
+                      <>
+                        <ResultStats wins={entry.wins} losses={entry.losses} />
+                        <span className="font-display text-[12px] font-semibold text-text-muted whitespace-nowrap">
+                          {entry.gamesPlayed} {entry.gamesPlayed === 1 ? "game" : "games"}
+                        </span>
+                      </>
+                    )}
+                    {canManageRun && reorderMode && (
+                      <div className="flex items-center gap-1 flex-shrink-0">
+                        <button
+                          type="button"
+                          aria-label="Move up"
+                          disabled={i === 0}
+                          onClick={() => moveWaiting(i, -1)}
+                          className="w-11 h-11 flex items-center justify-center rounded-md border border-border bg-bg-hover text-text-primary touch-manipulation active:scale-[0.95] disabled:opacity-30"
+                        >
+                          <ChevronUp className="w-5 h-5" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Move down"
+                          disabled={i === queue.waiting.length - 1}
+                          onClick={() => moveWaiting(i, 1)}
+                          className="w-11 h-11 flex items-center justify-center rounded-md border border-border bg-bg-hover text-text-primary touch-manipulation active:scale-[0.95] disabled:opacity-30"
+                        >
+                          <ChevronDown className="w-5 h-5" />
+                        </button>
+                      </div>
+                    )}
+                    {canManageRun && !reorderMode && !mutating.has(entry.id) && entry.status === "marked_out" && (
                       <button
                         type="button"
                         onClick={() => handleStatusUpdate(entry.id, "waiting")}
@@ -301,7 +360,7 @@ export default function QueuePage() {
                         <RotateCcw className="w-3.5 h-3.5" />
                       </button>
                     )}
-                    {canManageRun && !mutating.has(entry.id) && (
+                    {canManageRun && !reorderMode && !mutating.has(entry.id) && (
                       <button
                         type="button"
                         onClick={(e) => openCtxMenu(e, entry)}

@@ -139,3 +139,34 @@ export function useHostJoinAsPlayer(code: string, isHost: boolean) {
     },
   };
 }
+
+export function useReorderQueueMutation(code: string) {
+  const queryClient = useQueryClient();
+  const mutationKey = ["queue-reorder", code];
+  return useMutation({
+    mutationKey,
+    mutationFn: (entryIds: string[]) =>
+      apiPatch<{ entryIds: string[] }>(`/api/runs/${code}/queue/reorder`, { entryIds }),
+    onMutate: async (entryIds) => {
+      await queryClient.cancelQueries({ queryKey: ["queue", code] });
+      const previous = queryClient.getQueryData<QueueData>(["queue", code]);
+      queryClient.setQueryData<QueueData>(["queue", code], (old) => {
+        if (!old) return old;
+        const byId = new Map(old.waiting.map((e) => [e.id, e]));
+        const reordered = entryIds.flatMap((id) => byId.get(id) ?? []);
+        return reordered.length === old.waiting.length ? { ...old, waiting: reordered } : old;
+      });
+      return { previous };
+    },
+    onError: (_err, _input, ctx) => {
+      if (ctx?.previous && queryClient.isMutating({ mutationKey }) <= 1) {
+        queryClient.setQueryData(["queue", code], ctx.previous);
+      }
+    },
+    onSettled: () => {
+      if (queryClient.isMutating({ mutationKey }) <= 1) {
+        queryClient.invalidateQueries({ queryKey: ["queue", code] });
+      }
+    },
+  });
+}

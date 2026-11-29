@@ -6,8 +6,10 @@ export {
 export {
   joinRunSchema,
   queueEntryPatchSchema,
+  reorderQueueSchema,
   type JoinRunInput,
   type QueueEntryPatchInput,
+  type ReorderQueueInput,
 } from "./queue.validator";
 
 export {
