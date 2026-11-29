@@ -43,35 +43,16 @@ export function useRunRealtime(runId: string | null, code: string) {
       }, DEBOUNCE_MS);
     }
 
-    const runFilter = `run_id=eq.${runId}`;
     const channel = supabase
-      .channel(`run-${runId}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "games", filter: runFilter },
-        (payload) => {
-          const row = (payload.new as { id?: unknown } | null) ?? (payload.old as { id?: unknown } | null);
-          schedule(typeof row?.id === "string" ? row.id : undefined);
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "courts", filter: runFilter },
-        () => schedule(),
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "queue_entries", filter: runFilter },
-        () => schedule(),
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "runs", filter: `id=eq.${runId}` },
-        () => schedule(),
-      )
+      .channel(`run:${runId}`)
+      .on("broadcast", { event: "changed" }, ({ payload }) => {
+        const change: { table?: unknown; id?: unknown } = payload ?? {};
+        const gameId = change.table === "games" && typeof change.id === "string" ? change.id : undefined;
+        schedule(gameId);
+      })
       .subscribe((status) => {
         if (status !== "SUBSCRIBED" && status !== "CLOSED") {
-          console.error(`Realtime channel run-${runId} failed:`, status);
+          console.error(`Realtime channel run:${runId} failed:`, status);
         }
       });
 

@@ -63,7 +63,7 @@ export default function GamePage() {
 
   const submitting = scoreMutation.isPending || undoMutation.isPending;
 
-  useGameRealtime(code, currentGameId);
+  useGameRealtime(run?.id ?? null, code, currentGameId);
 
   const isQueueOnly = run?.runMode === "queue_only";
 

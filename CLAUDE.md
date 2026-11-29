@@ -310,9 +310,10 @@ if (!result.success) {
 ## Supabase Realtime
 
 - Realtime subscriptions belong in `src/hooks/` — never in Server Components or API routes.
-- One channel per run (`use-run-realtime`) subscribes to `games`, `courts`, `queue_entries`, and `runs`. Do not add per-screen channels for these tables.
-- Those four tables are in the `supabase_realtime` publication (migration `enable-realtime-tables`); `courts` has `REPLICA IDENTITY FULL` so DELETE events carry `run_id`. A new table needs its own migration adding it to the publication before it can be subscribed to.
-- `games` events cover live scores (the trigger keeps `score_a`/`score_b` in sync); `queue_entries` events cover live queue updates.
+- Realtime is broadcast-only. Row triggers (`trg_broadcast_*`, function `broadcast_run_change`) on `games`, `courts`, `queue_entries`, and `runs` call `realtime.send` with event `changed` to the public topic `run:<run_id>` (`runs` uses its own id). The payload is only `{ table, id }` — never row data. Hooks react by refetching through the API.
+- Hooks subscribe with `supabase.channel("run:<runId>").on("broadcast", { event: "changed" }, ...)`. Do not use `postgres_changes`: the public read policies it needed were dropped on purpose, so the anon key cannot read tables directly. Never re-add public/anon SELECT policies.
+- One channel per run (`use-run-realtime`) covers the run dashboard; `use-queue-realtime` and `use-game-realtime` join the same topic and are never co-mounted with it. A new table that should drive live updates needs a `broadcast_run_change` trigger in its own migration.
+- `games` changes cover live scores (the trigger keeps `score_a`/`score_b` in sync); `queue_entries` changes cover live queue updates.
 - Always unsubscribe on component unmount — use the `useEffect` cleanup return to call `supabase.removeChannel`.
 
 ---
