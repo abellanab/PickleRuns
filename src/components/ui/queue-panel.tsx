@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Users } from "lucide-react";
 import { CompactQueueList } from "@/components/ui/compact-queue-list";
 import { PlayerStatusBanner } from "@/components/ui/player-status-banner";
@@ -83,6 +83,8 @@ export function QueuePanel({ code, entryId, courts, nextUp }: QueuePanelProps) {
   const lgUp = useMediaQuery(LG_UP);
   const expanded = useQueuePanelStore((s) => s.expanded);
   const setExpanded = useQueuePanelStore((s) => s.setExpanded);
+  const drawerState = useQueuePanelStore((s) => s.drawerOpen);
+  const setDrawerOpen = useQueuePanelStore((s) => s.setDrawerOpen);
   const [addFormOpen, setAddFormOpen] = useState(false);
 
   const queueQuery = useQueue(code);
@@ -95,17 +97,26 @@ export function QueuePanel({ code, entryId, courts, nextUp }: QueuePanelProps) {
   const isHost = !!userId && !!run && userId === run.hostId;
   const count = queue ? queue.onCourt.length + queue.waiting.length : null;
 
-  const fullInPlace = mdUp && lgUp && expanded;
-  const drawerOpen = mdUp && !lgUp && expanded;
+  const fullInPlace = lgUp && expanded;
+  const drawerOpen = mdUp && !lgUp && drawerState;
+
+  // Only on a real breakpoint change: the rail and /queue redirect open the drawer before this mounts.
+  const prevLgUp = useRef(lgUp);
+  useEffect(() => {
+    if (prevLgUp.current !== lgUp) setDrawerOpen(false);
+    prevLgUp.current = lgUp;
+  }, [lgUp, setDrawerOpen]);
 
   useEffect(() => {
     if (!drawerOpen) return;
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape" && !e.defaultPrevented) setExpanded(false);
+      if (e.key === "Escape" && !e.defaultPrevented) setDrawerOpen(false);
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [drawerOpen, setExpanded]);
+  }, [drawerOpen, setDrawerOpen]);
+
+  const openPanel = () => (lgUp ? setExpanded(true) : setDrawerOpen(true));
 
   if (!mdUp) return null;
 
@@ -134,14 +145,14 @@ export function QueuePanel({ code, entryId, courts, nextUp }: QueuePanelProps) {
         )}
       >
         <div className="flex min-h-0 w-full min-w-[260px] flex-1 flex-col">
-          <PanelHeader count={count} expanded={fullInPlace} onToggle={() => setExpanded(!fullInPlace)} />
+          <PanelHeader count={count} expanded={fullInPlace} onToggle={() => (fullInPlace ? setExpanded(false) : openPanel())} />
           {statusBanner}
           {fullInPlace ? (
             <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar">{board}</div>
           ) : (
             <>
               <div
-                onClick={() => setExpanded(true)}
+                onClick={openPanel}
                 className="min-h-0 flex-1 cursor-pointer overflow-y-auto custom-scrollbar"
               >
                 <CompactQueueList queue={queue} nextUp={nextUp} isError={queueQuery.isError} />
@@ -149,7 +160,7 @@ export function QueuePanel({ code, entryId, courts, nextUp }: QueuePanelProps) {
               <div className="flex-shrink-0 border-t border-border p-3">
                 <button
                   type="button"
-                  onClick={() => setExpanded(true)}
+                  onClick={openPanel}
                   className="flex min-h-11 w-full items-center justify-center rounded-md border border-border bg-bg-surface px-3 font-display text-[12px] font-extrabold uppercase tracking-[0.1em] text-text-secondary outline-none transition-colors hover:border-border-accent hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   {isHost ? "Adjust players" : "View all players"}
@@ -162,14 +173,14 @@ export function QueuePanel({ code, entryId, courts, nextUp }: QueuePanelProps) {
 
       {drawerOpen && (
         <>
-          <div className="fixed inset-0 z-[80] bg-black/60" onClick={() => setExpanded(false)} aria-hidden="true" />
+          <div className="fixed inset-0 z-[80] bg-black/60" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
           <aside
             role="dialog"
             aria-modal="true"
             aria-label="Players"
-            className="fixed inset-y-0 right-0 z-[85] flex w-[420px] max-w-[calc(100vw-var(--rail-w)-16px)] flex-col border-l border-border bg-bg-raised shadow-[-8px_0_32px_rgba(0,0,0,0.5)]"
+            className="fixed inset-y-0 right-0 z-[85] flex w-[420px] flex-col border-l border-border bg-bg-raised shadow-[-8px_0_32px_rgba(0,0,0,0.5)]"
           >
-            <PanelHeader count={count} expanded onToggle={() => setExpanded(false)} autoFocusToggle />
+            <PanelHeader count={count} expanded onToggle={() => setDrawerOpen(false)} autoFocusToggle />
             {statusBanner}
             <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar">{board}</div>
           </aside>

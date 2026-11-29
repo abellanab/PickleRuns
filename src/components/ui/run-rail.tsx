@@ -7,6 +7,7 @@ import { AccountMenu } from "@/components/ui/account-menu";
 import { Avatar } from "@/components/ui/avatar";
 import { RailFrame, RailLink, RailLogo, RailNav, type RailNavItem } from "@/components/ui/rail-nav";
 import { useIsMdUp } from "@/hooks/use-is-md-up";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { useProfile } from "@/hooks/use-profile";
 import { useRun } from "@/hooks/use-run";
 import { useSessionUser } from "@/hooks/use-session";
@@ -24,6 +25,9 @@ function RunRailContent() {
   useHydrateQueuePanel();
   const queuePanelExpanded = useQueuePanelStore((s) => s.expanded);
   const setQueuePanelExpanded = useQueuePanelStore((s) => s.setExpanded);
+  const queueDrawerOpen = useQueuePanelStore((s) => s.drawerOpen);
+  const setQueueDrawerOpen = useQueuePanelStore((s) => s.setDrawerOpen);
+  const lgUp = useMediaQuery("(min-width: 1024px)");
 
   const { data: run } = useRun(code);
   const { data: userId = null } = useSessionUser();
@@ -31,10 +35,10 @@ function RunRailContent() {
   const { data: profile } = useProfile({ enabled: signedIn });
 
   const lobbyHref = `/runs/${code}/lobby`;
-  const hasQueue = run?.runMode !== "score_only";
+  const hasQueue = !!run && run.runMode !== "score_only" && run.status !== "completed";
   // The lobby's player panel is the queue page in disguise while it is open.
   const queuePanelOpen =
-    queuePanelExpanded && !!run && hasQueue && run.status !== "completed" && pathname === lobbyHref;
+    hasQueue && pathname === lobbyHref && (lgUp ? queuePanelExpanded : queueDrawerOpen);
 
   const items: RailNavItem[] = [
     {
@@ -42,7 +46,10 @@ function RunRailContent() {
       label: "Lobby",
       active: pathname.startsWith(lobbyHref) && !queuePanelOpen,
       icon: <Home className={ICON_CLASS} />,
-      onClick: () => setQueuePanelExpanded(false),
+      onClick: () => {
+        setQueuePanelExpanded(false);
+        setQueueDrawerOpen(false);
+      },
     },
     ...(hasQueue
       ? [
@@ -51,7 +58,10 @@ function RunRailContent() {
             label: "Queue",
             active: queuePanelOpen,
             icon: <List className={ICON_CLASS} />,
-            onClick: () => setQueuePanelExpanded(true),
+            onClick: () => {
+              setQueuePanelExpanded(true);
+              setQueueDrawerOpen(true);
+            },
           },
         ]
       : []),

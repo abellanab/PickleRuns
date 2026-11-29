@@ -37,6 +37,7 @@ export default function QueuePage() {
   useEffect(() => {
     if (!mdUp) return;
     useQueuePanelStore.getState().setExpanded(true);
+    useQueuePanelStore.getState().setDrawerOpen(true);
     router.replace(`/runs/${code}/lobby`);
   }, [mdUp, router, code]);
 
