@@ -24,6 +24,13 @@ export function useRunRealtime(runId: string | null, code: string) {
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         timer = null;
+        const scoring = queryClient.isMutating({
+          predicate: (m) => m.options.mutationKey?.[0] === "court-score" || m.options.mutationKey?.[0] === "game-score",
+        });
+        if (scoring > 0) {
+          schedule();
+          return;
+        }
         queryClient.invalidateQueries({ queryKey: ["courts", code] });
         queryClient.invalidateQueries({ queryKey: ["queue", code] });
         queryClient.invalidateQueries({ queryKey: ["games", code] });

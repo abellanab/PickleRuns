@@ -123,7 +123,9 @@ function settleCourtScore(
       patchCourtGame(prev, gameId, (g) => ({ ...g, scoreA: game.scoreA, scoreB: game.scoreB })),
     );
   }
-  queryClient.invalidateQueries({ queryKey: ["game", code, gameId] });
+  if (queryClient.isMutating({ mutationKey: ["court-score", code, gameId] }) <= 1) {
+    queryClient.invalidateQueries({ queryKey: ["game", code, gameId] });
+  }
 }
 
 export function isDuplicateScoreError(err: unknown) {
