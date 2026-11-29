@@ -14,6 +14,7 @@ export const RATE_LIMITS = {
   profileWrite: { limit: 30, window: "1 h" },
   score: { limit: 600, window: "1 m" },
   queueReorder: { limit: 120, window: "1 m" },
+  runLookup: { limit: 240, window: "1 m" },
 } as const;
 
 export type RateLimitPolicy = keyof typeof RATE_LIMITS;
