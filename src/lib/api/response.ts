@@ -36,7 +36,7 @@ import {
   HostRequestNotFoundError,
   HostRequestAlreadyDecidedError,
 } from "@/services/host-request.service";
-import { AlreadyInQueueError, QueueFullError } from "@/services/queue.service";
+import { AlreadyInQueueError, QueueFullError, QueueOrderStaleError } from "@/services/queue.service";
 import { ProfileNotFoundError } from "@/services/profile.service";
 import { InvalidAvatarError } from "@/lib/supabase/avatar-storage";
 import { InvalidPaymentQrError } from "@/lib/supabase/payment-qr-storage";
@@ -137,6 +137,9 @@ export function handleApiError(err: unknown): NextResponse<ApiResponse<never>> {
   }
   if (err instanceof AlreadyInQueueError) {
     return apiError("ALREADY_IN_QUEUE", err.message, 409);
+  }
+  if (err instanceof QueueOrderStaleError) {
+    return apiError("QUEUE_ORDER_STALE", err.message, 409);
   }
   if (err instanceof QueueFullError) {
     return apiError("QUEUE_FULL", err.message, 409);

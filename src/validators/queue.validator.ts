@@ -18,3 +18,14 @@ export const queueEntryPatchSchema = z.union([
 ]);
 
 export type QueueEntryPatchInput = z.infer<typeof queueEntryPatchSchema>;
+
+export const reorderQueueSchema = z
+  .object({
+    entryIds: z.array(z.string().uuid()).min(1).max(64),
+  })
+  .refine((v) => new Set(v.entryIds).size === v.entryIds.length, {
+    message: "entryIds must be unique",
+    path: ["entryIds"],
+  });
+
+export type ReorderQueueInput = z.infer<typeof reorderQueueSchema>;
