@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useState, type CSSProperties, type DragEvent } from "react";
 import { useParams } from "next/navigation";
-import { Ban, ChevronDown, ChevronUp, MoreVertical, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { Ban, GripVertical, MoreVertical, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -80,14 +80,25 @@ export default function QueuePage() {
 
   const statusMutation = useUpdateQueueStatusMutation(code);
   const reorderMutation = useReorderQueueMutation(code);
-  const [reorderMode, setReorderMode] = useState(false);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [overId, setOverId] = useState<string | null>(null);
 
-  function moveWaiting(index: number, delta: -1 | 1) {
+  function endDrag() {
+    setDraggingId(null);
+    setOverId(null);
+  }
+
+  function handleRowDrop(e: DragEvent<HTMLElement>, targetId: string) {
+    e.preventDefault();
+    const sourceId = e.dataTransfer.getData("text/plain") || draggingId;
+    endDrag();
     const latest = queryClient.getQueryData<QueueData>(["queue", code])?.waiting ?? [];
-    const target = index + delta;
-    if (target < 0 || target >= latest.length) return;
-    const ids = latest.map((e) => e.id);
-    [ids[index], ids[target]] = [ids[target], ids[index]];
+    const ids = latest.map((w) => w.id);
+    const from = sourceId ? ids.indexOf(sourceId) : -1;
+    const to = ids.indexOf(targetId);
+    if (from < 0 || to < 0 || from === to) return;
+    const [moved] = ids.splice(from, 1);
+    ids.splice(to, 0, moved);
     reorderMutation.mutate(ids);
   }
   const addPlayerMutation = useAddQueueEntryMutation(code, "host_add");
@@ -96,6 +107,10 @@ export default function QueuePage() {
 
   const isHost = !!userId && !!run && userId === run.hostId;
   const canManageRun = isHost && run?.status !== "completed";
+
+  useEffect(() => {
+    if (canManageRun) void import("drag-drop-touch");
+  }, [canManageRun]);
   const hostJoin = useHostJoinAsPlayer(code, canManageRun);
 
   const onCourtCount = queue.onCourt.length;
@@ -276,20 +291,6 @@ export default function QueuePage() {
                 Waiting
               </span>
               <div className="flex items-center gap-2">
-                {canManageRun && queue.waiting.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => setReorderMode((v) => !v)}
-                    aria-pressed={reorderMode}
-                    className={`min-h-[44px] px-3 rounded-sm border font-display text-[11px] font-bold tracking-[0.08em] uppercase touch-manipulation ${
-                      reorderMode
-                        ? "border-accent bg-accent-glow text-accent"
-                        : "border-border bg-bg-hover text-text-muted"
-                    }`}
-                  >
-                    {reorderMode ? "Done" : "Reorder"}
-                  </button>
-                )}
                 <span className="font-display text-[11px] font-bold tracking-[0.08em] uppercase text-text-muted bg-bg-hover border border-border px-2 py-0.5 rounded-sm">
                   {waitingCount}
                 </span>
@@ -303,10 +304,49 @@ export default function QueuePage() {
 
             {queue.waiting.length > 0 ? (
               <div className="px-5 flex flex-col gap-1.5">
-                {queue.waiting.map((entry, i) => (
+                {queue.waiting.map((entry, i) => {
+                  const canDrag = canManageRun && queue.waiting.length > 1;
+                  const dragIndex = draggingId ? queue.waiting.findIndex((w) => w.id === draggingId) : -1;
+                  const isDropTarget = canDrag && draggingId !== null && overId === entry.id && draggingId !== entry.id;
+                  const indicator = isDropTarget
+                    ? dragIndex < i
+                      ? "shadow-[0_3px_0_0_rgb(var(--accent-rgb))]"
+                      : "shadow-[0_-3px_0_0_rgb(var(--accent-rgb))]"
+                    : "";
+                  return (
                   <div
                     key={entry.id}
-                    className={`bg-bg-surface border border-border rounded-md px-3 py-2.5 flex items-center gap-2.5 transition-opacity ${entry.status === "marked_out" ? "opacity-45" : ""}`}
+                    draggable={canDrag}
+                    onDragStart={
+                      canDrag
+                        ? (e) => {
+                            e.dataTransfer.setData("text/plain", entry.id);
+                            e.dataTransfer.effectAllowed = "move";
+                            setDraggingId(entry.id);
+                          }
+                        : undefined
+                    }
+                    onDragEnd={canDrag ? endDrag : undefined}
+                    onDragOver={
+                      canDrag
+                        ? (e) => {
+                            e.preventDefault();
+                            e.dataTransfer.dropEffect = "move";
+                            setOverId(entry.id);
+                          }
+                        : undefined
+                    }
+                    onDragLeave={
+                      canDrag
+                        ? (e) => {
+                            const next = e.relatedTarget;
+                            if (next instanceof Node && e.currentTarget.contains(next)) return;
+                            setOverId((cur) => (cur === entry.id ? null : cur));
+                          }
+                        : undefined
+                    }
+                    onDrop={canDrag ? (e) => handleRowDrop(e, entry.id) : undefined}
+                    className={`bg-bg-surface border border-border rounded-md px-3 py-2.5 flex items-center gap-2 transition-[opacity,transform] ${entry.status === "marked_out" ? "opacity-45" : ""} ${canDrag ? "select-none [-webkit-touch-callout:none]" : ""} ${draggingId === entry.id ? "opacity-40 scale-[0.97]" : ""} ${indicator}`}
                     style={resultHighlightStyle(entry.lastResult)}
                   >
                     <span
@@ -321,37 +361,11 @@ export default function QueuePage() {
                       {entry.displayName}
                     </span>
                     {entry.isHost && <HostTag />}
-                    {!(canManageRun && reorderMode) && (
-                      <>
-                        <ResultStats wins={entry.wins} losses={entry.losses} />
-                        <span className="font-display text-[12px] font-semibold text-text-muted whitespace-nowrap">
-                          {entry.gamesPlayed} {entry.gamesPlayed === 1 ? "game" : "games"}
-                        </span>
-                      </>
-                    )}
-                    {canManageRun && reorderMode && (
-                      <div className="flex items-center gap-1 flex-shrink-0">
-                        <button
-                          type="button"
-                          aria-label="Move up"
-                          disabled={i === 0}
-                          onClick={() => moveWaiting(i, -1)}
-                          className="w-11 h-11 flex items-center justify-center rounded-md border border-border bg-bg-hover text-text-primary touch-manipulation active:scale-[0.95] disabled:opacity-30"
-                        >
-                          <ChevronUp className="w-5 h-5" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Move down"
-                          disabled={i === queue.waiting.length - 1}
-                          onClick={() => moveWaiting(i, 1)}
-                          className="w-11 h-11 flex items-center justify-center rounded-md border border-border bg-bg-hover text-text-primary touch-manipulation active:scale-[0.95] disabled:opacity-30"
-                        >
-                          <ChevronDown className="w-5 h-5" />
-                        </button>
-                      </div>
-                    )}
-                    {canManageRun && !reorderMode && !mutating.has(entry.id) && entry.status === "marked_out" && (
+                    <ResultStats wins={entry.wins} losses={entry.losses} />
+                    <span className="font-display text-[12px] font-semibold text-text-muted whitespace-nowrap">
+                      {entry.gamesPlayed} {entry.gamesPlayed === 1 ? "game" : "games"}
+                    </span>
+                    {canManageRun && !mutating.has(entry.id) && entry.status === "marked_out" && (
                       <button
                         type="button"
                         onClick={() => handleStatusUpdate(entry.id, "waiting")}
@@ -360,7 +374,7 @@ export default function QueuePage() {
                         <RotateCcw className="w-3.5 h-3.5" />
                       </button>
                     )}
-                    {canManageRun && !reorderMode && !mutating.has(entry.id) && (
+                    {canManageRun && !mutating.has(entry.id) && (
                       <button
                         type="button"
                         onClick={(e) => openCtxMenu(e, entry)}
@@ -369,8 +383,17 @@ export default function QueuePage() {
                         <MoreVertical className="w-3.5 h-3.5" />
                       </button>
                     )}
+                    {canDrag && (
+                      <span
+                        aria-hidden="true"
+                        className="w-8 min-h-[44px] -my-2 -mr-1 flex-shrink-0 flex items-center justify-center text-text-muted cursor-grab active:text-text-primary"
+                      >
+                        <GripVertical className="h-5 w-5" />
+                      </span>
+                    )}
                   </div>
-                ))}
+                  );
+                })}
 
               </div>
             ) : (
