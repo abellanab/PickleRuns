@@ -37,7 +37,8 @@ code. URLs use the public `session_code` (`runs/[code]`), never the run UUID.
 All live updates flow through Supabase Realtime. No client holds local score
 state — every client derives its view from the database. When the host scores, a
 row is inserted into `score_events`; a trigger recomputes `games.score_a` /
-`score_b` in the same transaction; Realtime broadcasts the updated `games` row.
+`score_b` in the same transaction; a row trigger broadcasts a `{ table, id }`
+notification on `run:<run_id>` and clients refetch through the API.
 
 ### Relationships
 
@@ -129,7 +130,7 @@ write past RLS, and run inside the caller's transaction (atomic, no gap).
 ### `trg_score_events_update_game_score` → `sync_game_score()`
 
 - Fires: `AFTER INSERT OR UPDATE OF voided_at ON score_events`
-- Action: recomputes `games.score_a` / `score_b` as `COALESCE(SUM(points), 0)` per team over non-voided events. Insert raises the score; voiding lowers it; all clients self-correct via Realtime.
+- Action: recomputes `games.score_a` / `score_b` as `COALESCE(SUM(points), 0)` per team over non-voided events. Insert raises the score; voiding lowers it; all clients self-correct by refetching after the `games` update broadcast.
 - Why a trigger, not an edge function: an edge function would leave a window where the cache is stale, and a permanent inconsistency if it failed. The trigger commits with the event or not at all.
 
 ### `trg_rotate_queue_on_game_complete` → `rotate_queue_on_game_complete()`
@@ -204,11 +205,13 @@ email so it sends exactly once per account, even under concurrent email-link hit
 
 ## Realtime Publication
 
-Migration `enable-realtime-tables` adds `games`, `queue_entries`, `courts`, and
-`runs` to the `supabase_realtime` publication (when it exists) and sets
-`courts` to `REPLICA IDENTITY FULL`. The client uses one Realtime channel per run
-(`use-run-realtime`) over those four tables. A new table must be added to the
-publication by its own migration before it can be subscribed to.
+Realtime is broadcast-only. Row triggers (`trg_broadcast_*`, function
+`broadcast_run_change`) on `games`, `courts`, `queue_entries`, and `runs` call
+`realtime.send` with event `changed` on the public topic `run:<run_id>` (`runs`
+uses its own id). The payload is only `{ table, id }`, never row data. The client
+shares one ref-counted channel per run (`src/lib/supabase/run-channel.ts`). A new
+table that should drive live updates needs its own `broadcast_run_change`
+trigger in a migration.
 
 ---
 
