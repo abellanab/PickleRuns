@@ -10,6 +10,7 @@ import { NextUpStrip } from "@/components/ui/next-up-strip";
 import { PlayerStatusBanner } from "@/components/ui/player-status-banner";
 import { SessionTopbar } from "@/components/ui/session-topbar";
 import { ApiError } from "@/lib/api/client";
+import { COURT_COLORS, type CourtColor } from "@/lib/court-colors";
 import { useRunRealtime } from "@/hooks/use-run-realtime";
 import { winnerText } from "@/components/ui/game-breakdown";
 import {
@@ -41,6 +42,71 @@ function readStoredEntryId(code: string): string | null {
   }
 }
 
+function AddCourtPicker({
+  pending,
+  onConfirm,
+  onCancel,
+}: {
+  pending: boolean;
+  onConfirm: (color: CourtColor | null) => void;
+  onCancel: () => void;
+}) {
+  const [selected, setSelected] = useState<CourtColor | null>(null);
+  const options: { value: CourtColor | null; label: string }[] = [
+    { value: null, label: "Default" },
+    ...COURT_COLORS,
+  ];
+
+  return (
+    <div className="rounded-lg border border-border bg-bg-surface p-3 flex flex-col gap-3">
+      <p className="font-display text-[12px] font-bold uppercase tracking-[0.08em] text-text-muted">
+        Court outline color
+      </p>
+      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Court outline color">
+        {options.map((opt) => {
+          const isSelected = selected === opt.value;
+          return (
+            <button
+              key={opt.label}
+              type="button"
+              role="radio"
+              aria-checked={isSelected}
+              onClick={() => setSelected(opt.value)}
+              className={`min-h-[48px] rounded-md border bg-bg-hover px-3 flex items-center gap-2.5 font-display text-[13px] font-extrabold uppercase tracking-[0.03em] text-text-primary touch-manipulation select-none active:scale-[0.97] ${
+                isSelected ? "border-accent ring-2 ring-accent" : "border-border"
+              }`}
+            >
+              <span
+                className="w-6 h-6 rounded-full border border-border flex-shrink-0"
+                style={opt.value ? { backgroundColor: opt.value } : undefined}
+              />
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex gap-2">
+        <Button
+          variant="secondary"
+          onClick={onCancel}
+          disabled={pending}
+          className="flex-1 min-h-[48px]"
+        >
+          Cancel
+        </Button>
+        <Button
+          onClick={() => onConfirm(selected)}
+          disabled={pending}
+          className="flex-1 min-h-[48px]"
+        >
+          <Plus className="w-4 h-4" strokeWidth={2.5} />
+          Add court
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export default function LobbyPage() {
   const { code } = useParams<{ code: string }>();
 
@@ -50,6 +116,7 @@ export default function LobbyPage() {
   const courtsQuery = useCourts(code);
   const queueQuery = useQueue(code);
   const addCourtMutation = useAddCourtMutation(code);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [entryId, setEntryId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -242,15 +309,24 @@ export default function LobbyPage() {
 
             {canManageRun && (
               <>
-                <Button
-                  variant="secondary"
-                  onClick={() => addCourtMutation.mutate()}
-                  disabled={addCourtMutation.isPending}
-                  className="w-full min-h-[48px]"
-                >
-                  <Plus className="w-4 h-4" strokeWidth={2.5} />
-                  Add court
-                </Button>
+                {pickerOpen ? (
+                  <AddCourtPicker
+                    pending={addCourtMutation.isPending}
+                    onCancel={() => setPickerOpen(false)}
+                    onConfirm={(color) =>
+                      addCourtMutation.mutate(color, { onSuccess: () => setPickerOpen(false) })
+                    }
+                  />
+                ) : (
+                  <Button
+                    variant="secondary"
+                    onClick={() => setPickerOpen(true)}
+                    className="w-full min-h-[48px]"
+                  >
+                    <Plus className="w-4 h-4" strokeWidth={2.5} />
+                    Add court
+                  </Button>
+                )}
                 {addCourtMutation.isError && (
                   <p className="font-display text-[12px] font-bold text-warning text-center">
                     {addCourtMutation.error.message}

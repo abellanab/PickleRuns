@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { courtColorStyle } from "@/lib/court-colors";
 import { useCourts, type CourtGame } from "@/hooks/use-courts";
 import { useQueue } from "@/hooks/use-queue";
 import { usePaymentQr } from "@/hooks/use-payment-qr";
@@ -93,7 +94,10 @@ export function PlayerLiveView({
   let waitingNumber = 0;
 
   return (
-    <div className="app-shell px-5 pb-10">
+    <div
+      className="app-shell px-5 pb-10"
+      style={myCourtEntry?.courtColor ? courtColorStyle(myCourtEntry.courtColor) : undefined}
+    >
       <div className="pt-10 flex items-center justify-between animate-fade-up">
         <span className="font-display text-[11px] font-bold tracking-[0.16em] uppercase text-text-muted">
           {runName}

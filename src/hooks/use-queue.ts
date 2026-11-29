@@ -12,6 +12,10 @@ export type QueueEntry = {
   paid: boolean;
   gamesPlayed: number;
   courtNumber: number | null;
+  courtColor: string | null;
+  wins: number;
+  losses: number;
+  lastResult: "win" | "loss" | null;
   isHost: boolean;
 };
 

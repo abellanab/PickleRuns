@@ -71,6 +71,7 @@ export type CourtState = {
   id: string;
   number: number;
   name: string | null;
+  color: string | null;
   game: CourtGame | null;
   lastGame: CourtLastGame | null;
   fillProposal: FillProposal | null;
@@ -256,6 +257,7 @@ export async function getCourtsOverview(runId: string): Promise<CourtsOverview> 
         id: court.id,
         number: court.number,
         name: court.name,
+        color: court.color,
         game: null,
         lastGame,
         fillProposal: proposals.get(court.id) ?? null,
@@ -269,6 +271,7 @@ export async function getCourtsOverview(runId: string): Promise<CourtsOverview> 
       id: court.id,
       number: court.number,
       name: court.name,
+      color: court.color,
       game: {
         id: game.id,
         gameNumber: game.gameNumber,
@@ -287,7 +290,7 @@ export async function getCourtsOverview(runId: string): Promise<CourtsOverview> 
   return { courts: courtStates, nextUp };
 }
 
-export async function createCourt(runId: string): Promise<CourtState> {
+export async function createCourt(runId: string, color: string | null = null): Promise<CourtState> {
   return db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${runId}))`);
 
@@ -299,7 +302,7 @@ export async function createCourt(runId: string): Promise<CourtState> {
 
     const [court] = await tx
       .insert(courts)
-      .values({ runId, number: (stats.maxNumber ?? 0) + 1 })
+      .values({ runId, number: (stats.maxNumber ?? 0) + 1, color })
       .returning();
 
     await tx.update(runs).set({ courtCount: stats.total + 1 }).where(eq(runs.id, runId));
@@ -308,6 +311,7 @@ export async function createCourt(runId: string): Promise<CourtState> {
       id: court.id,
       number: court.number,
       name: court.name,
+      color: court.color,
       game: null,
       lastGame: null,
       fillProposal: null,

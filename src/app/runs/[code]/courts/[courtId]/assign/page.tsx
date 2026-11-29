@@ -8,6 +8,7 @@ import { Topbar } from "@/components/ui/topbar";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
+import { courtColorStyle } from "@/lib/court-colors";
 import { useCourts, useFillProposal } from "@/hooks/use-courts";
 import { useStartMatchMutation } from "@/hooks/use-game";
 import { useAddQueueEntryMutation, useQueue } from "@/hooks/use-queue";
@@ -52,7 +53,8 @@ export default function CourtAssignPage() {
   const userId = sessionQuery.data ?? null;
   const isHost = !!userId && !!run && userId === run.hostId;
   const isQueueMode = run?.runMode !== "score_only";
-  const courtNumber = courtsQuery.data?.courts.find((c) => c.id === courtId)?.number ?? null;
+  const court = courtsQuery.data?.courts.find((c) => c.id === courtId);
+  const courtNumber = court?.number ?? null;
 
   const proposalQuery = useFillProposal(code, courtId, isHost);
   const startMutation = useStartMatchMutation(code);
@@ -269,7 +271,7 @@ export default function CourtAssignPage() {
   const selectedName = selected ? names.get(selected.entryId) ?? null : null;
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" style={court?.color ? courtColorStyle(court.color) : undefined}>
       <Topbar
         label={run?.name ?? "Run"}
         title={title}

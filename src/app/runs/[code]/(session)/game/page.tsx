@@ -17,6 +17,7 @@ import {
   type PlayerData,
 } from "@/hooks/use-game";
 import { useCourts } from "@/hooks/use-courts";
+import { courtColorStyle } from "@/lib/court-colors";
 import { useRun } from "@/hooks/use-run";
 import { useSessionUser } from "@/hooks/use-session";
 
@@ -163,7 +164,10 @@ export default function GamePage() {
       : null;
 
   return (
-    <div className="flex flex-col h-full overflow-hidden relative">
+    <div
+      className="flex flex-col h-full overflow-hidden relative"
+      style={currentCourt?.color ? courtColorStyle(currentCourt.color) : undefined}
+    >
       <SessionTopbar
         run={run}
         loading={false}
@@ -191,6 +195,7 @@ export default function GamePage() {
                 <span
                   key={court.id}
                   aria-disabled="true"
+                  style={court.color ? { borderColor: court.color } : undefined}
                   className={`${base} border-border bg-bg-surface text-text-muted opacity-60`}
                 >
                   {label}
@@ -204,6 +209,7 @@ export default function GamePage() {
                 type="button"
                 data-active={active}
                 aria-current={active ? "true" : undefined}
+                style={court.color ? courtColorStyle(court.color) : undefined}
                 onClick={() => openCourtGame(live.id)}
                 className={`${base} active:scale-[0.97] ${
                   active
