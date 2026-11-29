@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 // A CSP can silently break the live app, so it ships as Report-Only first.
 // Flip to true after checking the browser console for violations.
-const CSP_ENFORCE = false;
+const CSP_ENFORCE = true;
 
 const isProd = process.env.NODE_ENV === "production";
 
