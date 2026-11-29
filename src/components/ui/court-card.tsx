@@ -6,6 +6,7 @@ import { ChevronRight } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { HostTag } from "@/components/ui/host-tag";
 import { Button } from "@/components/ui/button";
+import { TeamMatchup } from "@/components/ui/team-panel";
 import type { CourtLastGame, CourtPlayer, CourtState, FillProposal } from "@/hooks/use-courts";
 import { courtColorStyle } from "@/lib/court-colors";
 import type { RunWire } from "@/types/api";
@@ -72,12 +73,20 @@ export function CourtCard({
   onRemove,
 }: CourtCardProps) {
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [picked, setPicked] = useState<{ gameId: string; winner: Winner } | null>(null);
   const game = court.game;
   const title = court.name ?? `Court ${court.number}`;
   const showScore = runMode !== "queue_only";
   const isQueueMode = runMode !== "score_only";
   const canTapScore = isHost && showScore;
   const assignHref = `/runs/${code}/courts/${court.id}/assign`;
+  const selectingWinner = isHost && askWinner && !showScore;
+  const selectedWinner = game && picked?.gameId === game.id ? picked.winner : null;
+
+  function cancelWinner() {
+    setPicked(null);
+    onCancelWinner();
+  }
 
   return (
     <div
@@ -118,11 +127,15 @@ export function CourtCard({
                   <span className={labelClass}>First to {game.scoreGoal}</span>
                 </div>
               ) : (
-                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-                  <SideBlock players={game.sideA} />
-                  <span className={labelClass}>In play</span>
-                  <SideBlock players={game.sideB} align="right" />
-                </div>
+                <TeamMatchup
+                  sideA={game.sideA}
+                  sideB={game.sideB}
+                  winner={selectedWinner}
+                  onSelect={
+                    selectingWinner ? (side) => setPicked({ gameId: game.id, winner: side }) : undefined
+                  }
+                  disabled={endPending}
+                />
               )}
               {showScore && (
                 <span className="flex items-center justify-center gap-0.5 font-display text-[12px] font-extrabold tracking-[0.12em] uppercase text-accent">
@@ -163,7 +176,29 @@ export function CourtCard({
               </div>
             )}
 
-            {isHost && askWinner && (
+            {selectingWinner && (
+              <div className="flex flex-col gap-2">
+                <span className={`${labelClass} text-center`}>Who won? Tap the winning side</span>
+                <Button
+                  variant="primary"
+                  onClick={() => selectedWinner && onPickWinner(selectedWinner)}
+                  disabled={!selectedWinner || endPending}
+                  className="w-full min-h-[48px]"
+                >
+                  {endPending ? "Ending…" : "Confirm winner"}
+                </Button>
+                <button
+                  type="button"
+                  onClick={cancelWinner}
+                  disabled={endPending}
+                  className="min-h-[44px] font-display text-[12px] font-bold uppercase tracking-[0.08em] text-text-muted active:text-text-primary"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+
+            {isHost && askWinner && showScore && (
               <div className="flex flex-col gap-2">
                 <span className={`${labelClass} text-center`}>Who won?</span>
                 <div className="grid grid-cols-2 gap-2">
@@ -377,6 +412,22 @@ function FillOffer({
 }
 
 function LastMatch({ last, showScore }: { last: CourtLastGame; showScore: boolean }) {
+  const winners = last.winner === "team_a" ? last.sideA : last.winner === "team_b" ? last.sideB : null;
+  const losers = last.winner === "team_a" ? last.sideB : last.winner === "team_b" ? last.sideA : null;
+  if (!showScore && winners && losers) {
+    return (
+      <div className="flex flex-col gap-0.5 min-w-0">
+        <span className="font-display text-[12px] font-bold text-text-secondary">Last match</span>
+        <span className="font-body text-[12px] text-text-secondary break-words">
+          <span className="font-display font-bold text-accent">Winners:</span> {names(winners)}
+        </span>
+        <span className="font-body text-[12px] text-text-muted break-words">
+          <span className="font-display font-bold">Losers:</span> {names(losers)}
+        </span>
+      </div>
+    );
+  }
+
   const winnerLabel = last.winner === "team_a" ? "Side A won" : last.winner === "team_b" ? "Side B won" : "Ended";
   return (
     <div className="flex flex-col gap-0.5">

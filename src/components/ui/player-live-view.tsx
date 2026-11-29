@@ -16,6 +16,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { HostTag } from "@/components/ui/host-tag";
 import { PaymentQrCard } from "@/components/ui/payment-qr-card";
 import { LiveScoreRow } from "@/components/ui/live-score-row";
+import { TeamMatchup } from "@/components/ui/team-panel";
 import { getQueueNumber } from "@/components/ui/player-status-banner";
 
 interface PlayerLiveViewProps {
@@ -152,12 +153,16 @@ export function PlayerLiveView({
                       : undefined
                   }
                 >
-                  <LiveScoreRow
-                    courtNumber={number}
-                    game={game}
-                    showScores={showScores}
-                    href={`/runs/${runCode}/game?gameId=${game.id}`}
-                  />
+                  {showScores ? (
+                    <LiveScoreRow
+                      courtNumber={number}
+                      game={game}
+                      showScores={showScores}
+                      href={`/runs/${runCode}/game?gameId=${game.id}`}
+                    />
+                  ) : (
+                    <QueueOnlyLiveCard courtNumber={number} game={game} />
+                  )}
                 </div>
               ))}
             </section>
@@ -247,6 +252,23 @@ export function PlayerLiveView({
           <span className="truncate">Payment</span>
         </FooterLink>
       </div>
+    </div>
+  );
+}
+
+function QueueOnlyLiveCard({ courtNumber, game }: { courtNumber: number; game: CourtGame }) {
+  return (
+    <div className="rounded-md border border-border bg-bg-surface px-3.5 py-3 flex flex-col gap-2.5 md:min-w-0">
+      <div className="flex items-center justify-between">
+        <span className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-accent">
+          Court {courtNumber}
+        </span>
+        <span className="flex items-center gap-1.5 font-display text-[11px] font-bold tracking-[0.1em] uppercase text-[#3ddc84]">
+          <span className="w-[7px] h-[7px] rounded-full bg-[#3ddc84] animate-live-pulse" />
+          Live
+        </span>
+      </div>
+      <TeamMatchup sideA={game.sideA} sideB={game.sideB} />
     </div>
   );
 }

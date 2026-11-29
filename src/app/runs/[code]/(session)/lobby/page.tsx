@@ -416,7 +416,7 @@ function CourtSlot({ code, court, run, isHost, canRemove }: CourtSlotProps) {
   }
 
   function handleEndTap() {
-    if (run.runMode === "queue_only" && run.rotationStyle === "winner_stays") {
+    if (run.runMode === "queue_only") {
       setAskWinner(true);
       return;
     }

@@ -12,6 +12,8 @@ type PastGamesListProps = {
 };
 
 export function PastGamesList({ code, games, runMode, showHeader }: PastGamesListProps) {
+  const isQueueOnly = runMode === "queue_only";
+
   return (
     <>
       {showHeader && games.length > 0 && (
@@ -44,13 +46,26 @@ export function PastGamesList({ code, games, runMode, showHeader }: PastGamesLis
                 <span className="font-display text-[10px] font-bold tracking-[0.14em] uppercase text-text-muted leading-none">
                   Game {game.gameNumber}
                 </span>
-                <span className="font-display text-[16px] font-extrabold tracking-[0.04em] uppercase text-text-primary leading-none truncate 2xl:text-[17px] 3xl:text-[19px]">
+                <span
+                  className={`font-display text-[16px] font-extrabold tracking-[0.04em] uppercase leading-none truncate 2xl:text-[17px] 3xl:text-[19px] ${isQueueOnly && game.winner ? "text-accent" : "text-text-primary"}`}
+                >
                   {winnerText(game.winner)}
                 </span>
               </div>
-              <span className="font-display text-[22px] font-black tracking-[-0.01em] text-text-secondary flex-shrink-0 leading-none relative z-10">
-                {runMode === "queue_only" ? "" : `${game.scoreA}–${game.scoreB}`}
-              </span>
+              {isQueueOnly ? (
+                game.winner && (
+                  <span
+                    className="h-[22px] min-w-[22px] px-1.5 rounded-sm bg-accent text-bg font-display text-[11px] font-black tracking-[0.08em] uppercase flex items-center justify-center flex-shrink-0 relative z-10"
+                    aria-hidden="true"
+                  >
+                    W
+                  </span>
+                )
+              ) : (
+                <span className="font-display text-[22px] font-black tracking-[-0.01em] text-text-secondary flex-shrink-0 leading-none relative z-10">
+                  {`${game.scoreA}–${game.scoreB}`}
+                </span>
+              )}
               <ChevronRight
                 strokeWidth={2.5}
                 className="w-3.5 h-3.5 text-text-muted flex-shrink-0 relative z-10 group-hover:text-text-secondary transition-colors"
