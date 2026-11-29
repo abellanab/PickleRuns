@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPost, apiPatch } from "@/lib/api/client";
 import type { RunWire } from "@/types/api";
+import type { CourtColor } from "@/lib/court-colors";
 
 export type RunSummary = {
   id: string;
@@ -27,6 +28,7 @@ export type CreateRunPayload = {
   scoreGoal: 11 | 15;
   winByTwo: boolean;
   sessionCode: string;
+  courtColors?: (CourtColor | null)[];
 };
 
 export function useRun(code: string) {

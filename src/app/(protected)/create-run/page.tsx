@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { cn, generateRunCode } from "@/lib/utils";
 import { useCreateRunMutation, type CreateRunPayload } from "@/hooks/use-run";
 import { useHostStatus } from "@/hooks/use-host-request";
+import { COURT_COLORS, type CourtColor } from "@/lib/court-colors";
 
 type RunMode = CreateRunPayload["runMode"];
 type RotationStyle = CreateRunPayload["rotationStyle"];
@@ -24,6 +25,11 @@ const ROTATION_OPTIONS: { value: RotationStyle; label: string }[] = [
 ];
 
 const SCORE_GOALS: ScoreGoal[] = [11, 15];
+
+const COLOR_OPTIONS: { value: CourtColor | null; label: string }[] = [
+  { value: null, label: "Default" },
+  ...COURT_COLORS,
+];
 
 const COURT_MIN = 1;
 const COURT_MAX = 8;
@@ -68,10 +74,23 @@ export default function CreateRunPage() {
   const [location, setLocation] = useState("");
   const [runMode, setRunMode] = useState<RunMode>("score_and_queue");
   const [courtCount, setCourtCount] = useState(1);
+  const [courtColors, setCourtColors] = useState<(CourtColor | null)[]>([null]);
+  const [selectedCourt, setSelectedCourt] = useState(0);
+  const activeCourt = Math.min(selectedCourt, courtCount - 1);
   const [rotationStyle, setRotationStyle] = useState<RotationStyle>("rotate_all");
   const [scoreGoal, setScoreGoal] = useState<ScoreGoal>(11);
   const [winByTwo, setWinByTwo] = useState(false);
   const createRun = useCreateRunMutation();
+
+  const changeCourtCount = (delta: number) => {
+    const next = Math.min(COURT_MAX, Math.max(COURT_MIN, courtCount + delta));
+    if (next === courtCount) return;
+    setCourtCount(next);
+    setCourtColors((prev) => Array.from({ length: next }, (_, i) => prev[i] ?? null));
+  };
+
+  const setCourtColor = (index: number, color: CourtColor | null) =>
+    setCourtColors((prev) => prev.map((c, i) => (i === index ? color : c)));
 
   const canSubmit = name.trim() !== "" && location.trim() !== "";
 
@@ -85,6 +104,7 @@ export default function CreateRunPage() {
         runMode,
         rotationStyle,
         courtCount,
+        courtColors,
         scoreGoal,
         winByTwo,
         sessionCode: generateRunCode(),
@@ -159,9 +179,9 @@ export default function CreateRunPage() {
         </div>
 
         {/* Run mode */}
-        <div className="flex flex-col gap-1.5 lg:col-start-2 lg:row-start-1 lg:row-span-2">
+        <div className="flex flex-col gap-1.5 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-stretch">
           <label className={LABEL_CLASS}>Run Mode</label>
-          <div className="flex flex-col gap-2 md:grid md:grid-cols-3 lg:grid-cols-1">
+          <div className="flex flex-col gap-2 md:grid md:grid-cols-3 md:gap-3 lg:flex lg:flex-col lg:flex-1 lg:gap-3">
             {RUN_MODES.map((opt) => {
               const selected = runMode === opt.value;
               return (
@@ -172,6 +192,7 @@ export default function CreateRunPage() {
                   aria-pressed={selected}
                   className={cn(
                     "min-h-[56px] w-full rounded-md border px-3.5 py-2.5 text-left flex flex-col justify-center gap-0.5",
+                    "md:min-h-[84px] md:px-4 md:py-3.5 md:gap-1.5 lg:flex-1 lg:px-5",
                     "transition-all duration-150 active:scale-[0.99]",
                     selected
                       ? "border-border-accent bg-accent-glow"
@@ -180,13 +201,13 @@ export default function CreateRunPage() {
                 >
                   <span
                     className={cn(
-                      "font-display text-[15px] font-extrabold tracking-[0.03em] uppercase leading-none",
+                      "font-display text-[15px] md:text-[17px] font-extrabold tracking-[0.03em] uppercase leading-none",
                       selected ? "text-accent" : "text-text-primary"
                     )}
                   >
                     {opt.title}
                   </span>
-                  <span className="font-body text-[12px] text-text-muted">{opt.description}</span>
+                  <span className="font-body text-[12px] md:text-[13px] md:leading-snug text-text-muted">{opt.description}</span>
                 </button>
               );
             })}
@@ -200,7 +221,7 @@ export default function CreateRunPage() {
             <button
               type="button"
               aria-label="Fewer courts"
-              onClick={() => setCourtCount((n) => Math.max(COURT_MIN, n - 1))}
+              onClick={() => changeCourtCount(-1)}
               disabled={courtCount <= COURT_MIN}
               className={stepperButtonClass}
             >
@@ -217,20 +238,85 @@ export default function CreateRunPage() {
             <button
               type="button"
               aria-label="More courts"
-              onClick={() => setCourtCount((n) => Math.min(COURT_MAX, n + 1))}
+              onClick={() => changeCourtCount(1)}
               disabled={courtCount >= COURT_MAX}
               className={stepperButtonClass}
             >
               +
             </button>
           </div>
+          <div className="flex flex-col gap-2 mt-1.5 md:max-w-[420px]">
+            <span className="font-body text-[12px] text-text-muted">Court outline color</span>
+            {courtCount > 1 && (
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Select court">
+                {courtColors.map((color, index) => {
+                  const isActive = index === activeCourt;
+                  return (
+                    <button
+                      key={index}
+                      type="button"
+                      role="radio"
+                      aria-checked={isActive}
+                      aria-label={`Court ${index + 1}`}
+                      onClick={() => setSelectedCourt(index)}
+                      className={cn(
+                        "h-11 min-w-11 px-3 rounded-full border flex items-center justify-center gap-1.5 touch-manipulation select-none",
+                        "font-display text-[14px] font-extrabold transition-all duration-150 active:scale-[0.97]",
+                        isActive
+                          ? "border-accent bg-accent-glow text-accent ring-1 ring-accent"
+                          : "border-border bg-bg-surface text-text-secondary"
+                      )}
+                    >
+                      {index + 1}
+                      <span
+                        className={cn("w-2.5 h-2.5 rounded-full", !color && "bg-accent")}
+                        style={color ? { backgroundColor: color } : undefined}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            <div className="flex items-center" role="radiogroup" aria-label={`Court ${activeCourt + 1} outline color`}>
+              {COLOR_OPTIONS.map((opt) => {
+                const isSelected = courtColors[activeCourt] === opt.value;
+                return (
+                  <button
+                    key={opt.label}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    aria-label={opt.label}
+                    title={opt.label}
+                    onClick={() => setCourtColor(activeCourt, opt.value)}
+                    className="w-11 h-11 flex items-center justify-center touch-manipulation select-none"
+                  >
+                    <span
+                      className={cn(
+                        "w-7 h-7 rounded-full border border-border flex items-center justify-center text-bg transition-all duration-150",
+                        !opt.value && "bg-accent",
+                        isSelected && "ring-2 ring-text-primary ring-offset-2 ring-offset-bg"
+                      )}
+                      style={opt.value ? { backgroundColor: opt.value } : undefined}
+                    >
+                      {isSelected && <CheckIcon />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <span className="font-body text-[12px] text-text-muted">
+              {courtCount > 1 ? `Court ${activeCourt + 1} · ` : ""}
+              {COLOR_OPTIONS.find((o) => o.value === courtColors[activeCourt])?.label ?? "Default"}
+            </span>
+          </div>
         </div>
 
         {/* Rotation */}
         {runMode !== "score_only" && (
-          <div className="flex flex-col gap-1.5 lg:col-start-2 lg:row-start-3">
+          <div className="flex flex-col gap-1.5 lg:col-start-2 lg:row-start-3 lg:row-span-2">
             <label className={LABEL_CLASS}>Rotation</label>
-            <div className="flex gap-2 md:max-w-[420px]">
+            <div className="flex gap-2 md:max-w-[420px] lg:max-w-none">
               {ROTATION_OPTIONS.map((opt) => (
                 <button
                   key={opt.value}
@@ -272,12 +358,7 @@ export default function CreateRunPage() {
         </div>
 
         {/* Win by 2 */}
-        <div
-          className={cn(
-            "flex flex-col gap-2 lg:col-start-2",
-            runMode === "score_only" ? "lg:row-start-3" : "lg:row-start-4"
-          )}
-        >
+        <div className="flex flex-col gap-2 md:-mt-3 md:max-w-[420px] lg:col-start-1 lg:row-start-4">
           <div
             role="button"
             tabIndex={0}

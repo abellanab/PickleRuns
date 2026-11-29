@@ -110,7 +110,7 @@ export async function getActiveRunByHostId(hostId: string): Promise<Run | null> 
 export async function createRun(
   input: CreateRunInput & { hostId: string }
 ): Promise<Run> {
-  const { hostId, name, location, runMode, rotationStyle, courtCount, scoreGoal, winByTwo, sessionCode } = input;
+  const { hostId, name, location, runMode, rotationStyle, courtCount, scoreGoal, winByTwo, sessionCode, courtColors } = input;
   try {
     return await db.transaction(async (tx) => {
       const [run] = await tx
@@ -118,7 +118,11 @@ export async function createRun(
         .values({ hostId, name, location, runMode, rotationStyle, courtCount, scoreGoal, winByTwo, sessionCode })
         .returning();
       await tx.insert(courts).values(
-        Array.from({ length: courtCount }, (_, i) => ({ runId: run.id, number: i + 1 }))
+        Array.from({ length: courtCount }, (_, i) => ({
+          runId: run.id,
+          number: i + 1,
+          color: courtColors?.[i] ?? null,
+        }))
       );
       return run;
     });
