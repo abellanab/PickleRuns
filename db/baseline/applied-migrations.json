@@ -34,5 +34,8 @@
   "1791450949312_unlink-host-added-entries",
   "1795792365831_host-request-email",
   "1795945642670_court-color",
-  "1795952658181_stacking-no-win-priority"
+  "1795952658181_stacking-no-win-priority",
+  "1795973558031_realtime-run-broadcast",
+  "1795977339163_score-events-nullable-entry",
+  "1795973560990_lock-anon-reads"
 ]
