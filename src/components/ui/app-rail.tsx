@@ -11,7 +11,7 @@ import { useProfile } from "@/hooks/use-profile";
 const ICON_CLASS = "h-[22px] w-[22px]";
 
 const ACCOUNT_TRIGGER_CLASS =
-  "w-full min-h-[56px] flex items-center justify-center gap-3 outline-none transition-colors hover:bg-bg-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent xl:justify-start xl:px-5";
+  "w-full min-h-[56px] flex items-center justify-center gap-3 outline-none transition-[background-color,transform] duration-fast ease-out-soft active:scale-[0.97] hover:bg-bg-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent xl:justify-start xl:px-5";
 
 function AppRailContent() {
   const pathname = usePathname();

@@ -21,7 +21,7 @@ const labelClass =
 const panelStateClass: Record<PanelState, string> = {
   idle: "border-border bg-bg-hover",
   selectable:
-    "border-border bg-bg-hover select-none touch-manipulation active:border-border-accent active:bg-accent-glow",
+    "border-border bg-bg-hover select-none touch-manipulation active:scale-[0.98] active:border-border-accent active:bg-accent-glow",
   winner: "border-accent bg-accent-glow ring-1 ring-accent select-none touch-manipulation",
   loser: "border-border bg-bg-hover opacity-60 select-none touch-manipulation",
 };
@@ -80,12 +80,12 @@ function TeamPanel({
       <span className="flex items-center justify-between gap-2">
         <span className={cn(labelClass, state === "winner" && "text-accent")}>{label}</span>
         {state === "winner" && (
-          <span className="rounded-sm bg-accent px-1.5 py-0.5 font-display text-[10px] font-extrabold tracking-[0.12em] uppercase leading-none text-bg">
+          <span className="rounded-sm bg-accent px-1.5 py-0.5 font-display text-[10px] font-extrabold tracking-[0.12em] uppercase leading-none text-bg animate-scale-in">
             Winner
           </span>
         )}
         {state === "loser" && (
-          <span className="font-display text-[10px] font-bold tracking-[0.12em] uppercase leading-none text-text-muted">
+          <span className="font-display text-[10px] font-bold tracking-[0.12em] uppercase leading-none text-text-muted animate-fade-in">
             Loser
           </span>
         )}

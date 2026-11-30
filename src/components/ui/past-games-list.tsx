@@ -35,11 +35,12 @@ export function PastGamesList({ code, games, runMode, showHeader }: PastGamesLis
           className="px-5 flex flex-col gap-2 animate-fade-up md:px-0 md:grid md:grid-cols-[repeat(auto-fill,minmax(280px,1fr))] md:gap-3"
           style={{ animationDelay: "0.16s" }}
         >
-          {games.map((game) => (
+          {games.map((game, i) => (
             <Link
               key={game.id}
               href={`/runs/${code}/lobby/${game.id}`}
-              className="bg-bg-surface border border-border rounded-md px-3.5 py-3 flex items-center gap-3 md:min-h-[56px] cursor-pointer relative overflow-hidden group transition-[border-color] hover:border-border-accent active:scale-[0.99]"
+              className="bg-bg-surface border border-border rounded-md px-3.5 py-3 flex items-center gap-3 md:min-h-[56px] cursor-pointer relative overflow-hidden group animate-row-in transition-[border-color,transform] hover:border-border-accent active:scale-[0.98] md:hover:-translate-y-px"
+              style={{ animationDelay: `${Math.min(i, 5) * 30}ms` }}
             >
               <div className="absolute inset-0 bg-accent-glow opacity-0 group-hover:opacity-100 transition-opacity" />
               <div className="flex-1 flex flex-col gap-0.5 relative z-10 min-w-0">

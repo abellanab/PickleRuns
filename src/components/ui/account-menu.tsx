@@ -8,7 +8,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { signOut } from "@/app/(auth)/actions";
 
 const DEFAULT_TRIGGER_CLASS =
-  "mt-1 w-11 h-11 flex-shrink-0 rounded-full flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-accent/50";
+  "mt-1 w-11 h-11 flex-shrink-0 rounded-full flex items-center justify-center outline-none transition-transform active:scale-95 focus-visible:ring-2 focus-visible:ring-accent/50";
 
 type AccountMenuProps = {
   avatarName: string;
@@ -52,7 +52,7 @@ export function AccountMenu({
           side={side}
           align={align}
           sideOffset={8}
-          className="z-50 min-w-[200px] rounded-md border border-border bg-bg-surface shadow-lg outline-none animate-fade-up"
+          className="z-50 min-w-[200px] origin-[var(--radix-dropdown-menu-content-transform-origin)] rounded-md border border-border bg-bg-surface shadow-lg outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95"
         >
           <div className="flex items-center gap-2.5 px-3.5 py-3 border-b border-border">
             <Avatar name={avatarName} src={avatarUrl} size="sm" />

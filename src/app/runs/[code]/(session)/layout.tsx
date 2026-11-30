@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { BottomNav } from "@/components/ui/bottom-nav";
+import { PageTransition } from "@/components/ui/page-transition";
 import { cn } from "@/lib/utils";
 
 const FLUID_PATH_SUFFIXES = ["/lobby", "/queue", "/payment", "/game"];
@@ -20,9 +21,12 @@ export default function SessionLayout({
 
   return (
     <div className={cn("app-shell h-dvh overflow-hidden", fluid && "app-shell--fluid")}>
-      <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+      <PageTransition
+        slide={!pathname.endsWith("/queue")}
+        className="flex-1 min-h-0 flex flex-col overflow-hidden"
+      >
         {children}
-      </div>
+      </PageTransition>
       {showNav && <BottomNav />}
     </div>
   );

@@ -62,7 +62,7 @@ function PanelHeader({ count, expanded, onToggle, autoFocusToggle }: PanelHeader
         aria-expanded
         aria-label="Collapse players panel"
         autoFocus={autoFocusToggle}
-        className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-sm border border-border bg-bg-hover text-text-muted outline-none transition-colors hover:border-text-muted hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent"
+        className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-sm border border-border bg-bg-hover text-text-muted outline-none transition-[color,background-color,border-color,transform] hover:border-text-muted hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.97]"
       >
         <ChevronRight className="h-5 w-5" />
       </button>
@@ -161,7 +161,7 @@ export function QueuePanel({ code, entryId, courts, nextUp }: QueuePanelProps) {
                 <button
                   type="button"
                   onClick={openPanel}
-                  className="flex min-h-11 w-full items-center justify-center rounded-md border border-border bg-bg-surface px-3 font-display text-[12px] font-extrabold uppercase tracking-[0.1em] text-text-secondary outline-none transition-colors hover:border-border-accent hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent"
+                  className="flex min-h-11 w-full items-center justify-center rounded-md border border-border bg-bg-surface px-3 font-display text-[12px] font-extrabold uppercase tracking-[0.1em] text-text-secondary outline-none transition-[color,background-color,border-color,transform] hover:border-border-accent hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.97]"
                 >
                   {isHost ? "Adjust players" : "View all players"}
                 </button>
@@ -173,12 +173,12 @@ export function QueuePanel({ code, entryId, courts, nextUp }: QueuePanelProps) {
 
       {drawerOpen && (
         <>
-          <div className="fixed inset-0 z-[80] bg-black/60" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
+          <div className="fixed inset-0 z-[80] bg-black/60 animate-fade-in" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
           <aside
             role="dialog"
             aria-modal="true"
             aria-label="Players"
-            className="fixed inset-y-0 right-0 z-[85] flex w-[420px] flex-col border-l border-border bg-bg-raised shadow-[-8px_0_32px_rgba(0,0,0,0.5)]"
+            className="fixed inset-y-0 right-0 z-[85] flex w-[420px] flex-col animate-slide-in-right border-l border-border bg-bg-raised shadow-[-8px_0_32px_rgba(0,0,0,0.5)]"
           >
             <PanelHeader count={count} expanded onToggle={() => setDrawerOpen(false)} autoFocusToggle />
             {statusBanner}

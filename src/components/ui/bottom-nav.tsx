@@ -48,7 +48,7 @@ export function BottomNav() {
           key={tab.href}
           href={tab.href}
           className={cn(
-            "flex-1 flex flex-col items-center justify-center gap-[3px] py-2 transition-colors",
+            "flex-1 flex flex-col items-center justify-center gap-[3px] py-2 transition-[color,transform] duration-fast ease-out-soft active:scale-95",
             tab.active ? "text-accent" : "text-text-muted hover:text-text-secondary"
           )}
           style={{ WebkitTapHighlightColor: "transparent" }}

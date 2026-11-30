@@ -84,7 +84,7 @@ export default function HistoryPage() {
         <div className="flex items-center gap-3">
           <Link
             href="/dashboard"
-            className="w-11 h-11 flex md:hidden items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-all hover:border-accent-dim hover:text-accent hover:bg-accent-glow"
+            className="w-11 h-11 flex md:hidden items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-[transform,color,background-color,border-color,box-shadow,opacity] hover:border-accent-dim hover:text-accent hover:bg-accent-glow active:scale-[0.97]"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
               <polyline points="15 18 9 12 15 6" />
@@ -110,7 +110,7 @@ export default function HistoryPage() {
                   key={key}
                   onClick={() => setFilter(key)}
                   className={[
-                    "flex-1 flex items-center justify-center gap-1.5 py-[7px] rounded transition-all duration-150",
+                    "flex-1 flex items-center justify-center gap-1.5 py-[7px] rounded transition-[transform,color,background-color,border-color,box-shadow,opacity]",
                     "font-display text-[12px] font-bold tracking-[0.12em] uppercase",
                     isActive
                       ? "bg-bg-hover text-text-primary"
@@ -149,7 +149,7 @@ export default function HistoryPage() {
 
           {pageState === "ready" && filtered.length === 0 && (
             <div className="flex flex-col items-center justify-center py-16 gap-5 md:py-24">
-              <div className="w-14 h-14 flex items-center justify-center rounded-full border border-border bg-bg-surface">
+              <div className="w-14 h-14 flex items-center justify-center rounded-full border border-border bg-bg-surface transition-transform active:scale-[0.97]">
                 <svg viewBox="0 0 32 32" fill="none" className="w-7 h-7 text-text-muted/50" stroke="currentColor" strokeLinecap="round">
                   <circle cx="16" cy="16" r="12" strokeWidth="1.5" />
                   <path d="M16 4 C16 4 11.5 10 11.5 16 C11.5 22 16 28 16 28" strokeWidth="1.2" />
@@ -200,7 +200,7 @@ export default function HistoryPage() {
                     )}
                     <button
                       onClick={() => router.push(`/runs/${run.sessionCode}/lobby`)}
-                      className="w-full md:min-w-0 flex gap-0 rounded-md border border-border bg-bg-surface hover:bg-bg-hover text-left transition-colors overflow-hidden animate-fade-up"
+                      className="w-full md:min-w-0 flex gap-0 rounded-md border border-border bg-bg-surface hover:bg-bg-hover text-left transition-[transform,background-color] active:scale-[0.98] md:hover:-translate-y-px overflow-hidden animate-fade-up"
                       style={{ animationDelay: `${i * 0.04}s` }}
                     >
                       {/* Role accent bar */}

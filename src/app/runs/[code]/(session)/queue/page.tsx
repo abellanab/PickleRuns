@@ -144,7 +144,7 @@ export default function QueuePage() {
             <button
               type="button"
               onClick={() => setShowAddForm(true)}
-              className="hidden md:flex lg:hidden min-h-11 flex-shrink-0 items-center gap-1.5 px-3 rounded-md bg-accent text-bg font-display text-[12px] font-extrabold tracking-[0.1em] uppercase transition-colors hover:bg-[#d4ff40] active:scale-[0.98]"
+              className="hidden md:flex lg:hidden min-h-11 flex-shrink-0 items-center gap-1.5 px-3 rounded-md bg-accent text-bg font-display text-[12px] font-extrabold tracking-[0.1em] uppercase transition-[color,background-color,border-color,transform] hover:bg-[#d4ff40] active:scale-[0.98]"
             >
               <Plus className="w-4 h-4" strokeWidth={2.5} />
               Add player
@@ -173,7 +173,7 @@ export default function QueuePage() {
               </p>
             )}
             {hostJoin.error && (
-              <p className="font-body text-[13px] text-danger text-center">{hostJoin.error}</p>
+              <p className="font-body text-[13px] text-danger text-center animate-fade-in">{hostJoin.error}</p>
             )}
           </div>
         )}

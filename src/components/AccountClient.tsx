@@ -31,7 +31,7 @@ const LABEL_CLASS =
   "font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted";
 
 const SECONDARY_BUTTON_CLASS =
-  "h-11 px-4 flex items-center justify-center rounded-md border border-border bg-bg-surface text-text-secondary font-display text-[13px] font-bold tracking-[0.08em] uppercase transition-colors active:bg-bg-hover disabled:opacity-50";
+  "h-11 px-4 flex items-center justify-center rounded-md border border-border bg-bg-surface text-text-secondary font-display text-[13px] font-bold tracking-[0.08em] uppercase transition-[transform,background-color] active:scale-[0.97] active:bg-bg-hover disabled:opacity-50";
 
 export default function AccountClient({ initialUser }: AccountClientProps) {
   const router = useRouter();
@@ -162,7 +162,7 @@ export default function AccountClient({ initialUser }: AccountClientProps) {
               />
             </div>
             {photoError && (
-              <span role="alert" className="font-body text-[13px] text-[#ff6060]">
+              <span role="alert" className="font-body text-[13px] text-[#ff6060] animate-fade-in">
                 {photoError}
               </span>
             )}
@@ -186,12 +186,12 @@ export default function AccountClient({ initialUser }: AccountClientProps) {
               <button
                 type="submit"
                 disabled={!canSave}
-                className="w-full h-12 flex items-center justify-center rounded-md bg-accent text-bg font-display text-[15px] font-extrabold tracking-[0.1em] uppercase transition-all duration-150 active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100"
+                className="w-full h-12 flex items-center justify-center rounded-md bg-accent text-bg font-display text-[15px] font-extrabold tracking-[0.1em] uppercase transition-[transform,color,background-color,border-color,box-shadow,opacity] active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100"
               >
                 {updateProfile.isPending ? "Saving…" : "Save"}
               </button>
               {updateProfile.isError && (
-                <span role="alert" className="font-body text-[13px] text-[#ff6060]">
+                <span role="alert" className="font-body text-[13px] text-[#ff6060] animate-fade-in">
                   {updateProfile.error.message}
                 </span>
               )}
@@ -227,7 +227,7 @@ export default function AccountClient({ initialUser }: AccountClientProps) {
                 <button
                   type="button"
                   onClick={() => router.push("/create-run")}
-                  className="w-full h-12 flex items-center justify-center rounded-md bg-accent text-bg font-display text-[15px] font-extrabold tracking-[0.1em] uppercase transition-all duration-150 hover:-translate-y-px hover:bg-[#d4ff40] active:scale-[0.98]"
+                  className="w-full h-12 flex items-center justify-center rounded-md bg-accent text-bg font-display text-[15px] font-extrabold tracking-[0.1em] uppercase transition-[transform,color,background-color,border-color,box-shadow,opacity] hover:-translate-y-px hover:bg-[#d4ff40] active:scale-[0.98]"
                 >
                   Start a run
                 </button>
@@ -254,7 +254,7 @@ export default function AccountClient({ initialUser }: AccountClientProps) {
                 </span>
                 {isError && (
                   <div className="flex items-center justify-between gap-3">
-                    <span className="font-body text-[13px] text-[#ff6060]">
+                    <span className="font-body text-[13px] text-[#ff6060] animate-fade-in">
                       Couldn&apos;t load your host status.
                     </span>
                     <button
@@ -269,7 +269,7 @@ export default function AccountClient({ initialUser }: AccountClientProps) {
                 <button
                   type="button"
                   onClick={() => setShowSheet(true)}
-                  className="w-full h-12 flex items-center justify-center rounded-md bg-accent text-bg font-display text-[15px] font-extrabold tracking-[0.1em] uppercase transition-all duration-150 hover:-translate-y-px hover:bg-[#d4ff40] active:scale-[0.98]"
+                  className="w-full h-12 flex items-center justify-center rounded-md bg-accent text-bg font-display text-[15px] font-extrabold tracking-[0.1em] uppercase transition-[transform,color,background-color,border-color,box-shadow,opacity] hover:-translate-y-px hover:bg-[#d4ff40] active:scale-[0.98]"
                 >
                   Become a host
                 </button>
@@ -281,7 +281,7 @@ export default function AccountClient({ initialUser }: AccountClientProps) {
         <button
           type="button"
           onClick={() => signOut()}
-          className="w-full h-12 flex items-center justify-center rounded-md border border-danger/40 bg-danger/[0.06] text-[#ff6060] font-display text-[13px] font-black tracking-[0.08em] uppercase transition-all hover:bg-danger/[0.12] animate-fade-up lg:col-start-2"
+          className="w-full h-12 flex items-center justify-center rounded-md border border-danger/40 bg-danger/[0.06] text-[#ff6060] font-display text-[13px] font-black tracking-[0.08em] uppercase transition-[transform,color,background-color,border-color,box-shadow,opacity] hover:bg-danger/[0.12] animate-fade-up lg:col-start-2 active:scale-[0.97]"
           style={{ animationDelay: "0.16s" }}
         >
           Sign out
@@ -296,7 +296,7 @@ export default function AccountClient({ initialUser }: AccountClientProps) {
             <button
               type="button"
               onClick={() => setShowDelete(true)}
-              className="w-full h-12 flex items-center justify-center rounded-md border border-danger/40 bg-danger/[0.06] text-[#ff6060] font-display text-[13px] font-black tracking-[0.08em] uppercase transition-all hover:bg-danger/[0.12]"
+              className="w-full h-12 flex items-center justify-center rounded-md border border-danger/40 bg-danger/[0.06] text-[#ff6060] font-display text-[13px] font-black tracking-[0.08em] uppercase transition-[transform,color,background-color,border-color,box-shadow,opacity] hover:bg-danger/[0.12] active:scale-[0.97]"
             >
               Delete account
             </button>

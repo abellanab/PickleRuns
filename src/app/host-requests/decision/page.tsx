@@ -7,7 +7,7 @@ import { useRevokeHostRequest, useHostRequestDecisionPreview } from "@/hooks/use
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="app-shell px-5 overflow-y-auto">
+    <div className="app-shell animate-page-enter px-5 overflow-y-auto">
       <div className="pt-6 flex flex-col items-center gap-[2px]">
         <span className="font-display text-[28px] font-black tracking-[-0.01em] uppercase text-text-primary leading-none">
           PICKLERUNS

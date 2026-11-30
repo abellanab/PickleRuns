@@ -11,7 +11,7 @@ export type RailNavItem = {
 };
 
 const RAIL_ITEM_CLASS =
-  "relative flex min-h-[56px] flex-shrink-0 flex-col items-center justify-center gap-[3px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent xl:flex-row xl:justify-start xl:gap-3 xl:px-5";
+  "relative flex min-h-[56px] flex-shrink-0 flex-col items-center justify-center gap-[3px] transition-[color,background-color,transform] duration-fast ease-out-soft active:scale-[0.97] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent xl:flex-row xl:justify-start xl:gap-3 xl:px-5";
 
 export function RailFrame({ children }: { children: ReactNode }) {
   return (
@@ -26,7 +26,7 @@ export function RailLogo({ href }: { href: string }) {
     <Link
       href={href}
       aria-label="PickleRuns home"
-      className="flex h-[72px] flex-shrink-0 items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent xl:justify-start xl:px-5"
+      className="flex h-[72px] flex-shrink-0 items-center justify-center transition-transform duration-fast ease-out-soft active:scale-95 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent xl:justify-start xl:px-5"
     >
       <span className="grid h-10 w-10 place-items-center rounded-[7px] bg-accent">
         {/* eslint-disable-next-line @next/next/no-img-element */}

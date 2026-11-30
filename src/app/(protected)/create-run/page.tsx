@@ -38,7 +38,7 @@ const LABEL_CLASS = "font-display text-[11px] font-bold tracking-[0.14em] upperc
 
 const toggleClass = (selected: boolean) =>
   cn(
-    "flex-1 h-11 rounded-md border font-display text-[13px] font-bold tracking-[0.08em] uppercase transition-all duration-150",
+    "flex-1 h-11 rounded-md border font-display text-[13px] font-bold tracking-[0.08em] uppercase transition-[transform,color,background-color,border-color,box-shadow,opacity]",
     "flex items-center justify-center gap-1.5 active:scale-[0.98]",
     selected
       ? "border-border-accent bg-accent-glow text-accent"
@@ -47,7 +47,7 @@ const toggleClass = (selected: boolean) =>
 
 const stepperButtonClass = cn(
   "w-11 h-11 flex-shrink-0 rounded-md border border-border bg-bg-surface",
-  "font-display text-[22px] font-bold flex items-center justify-center transition-all duration-150",
+  "font-display text-[22px] font-bold flex items-center justify-center transition-[transform,color,background-color,border-color,box-shadow,opacity]",
   "disabled:text-text-muted disabled:cursor-not-allowed",
   "enabled:text-text-secondary enabled:active:border-text-muted enabled:active:text-text-primary enabled:active:scale-95"
 );
@@ -116,7 +116,7 @@ export default function CreateRunPage() {
   const CloseButton = (
     <button
       onClick={() => router.back()}
-      className="w-11 h-11 rounded-sm border border-border bg-bg-surface text-text-secondary flex items-center justify-center cursor-pointer transition-all duration-150 active:border-accent-dim active:text-accent active:bg-accent-glow md:hover:border-accent-dim md:hover:text-accent md:hover:bg-accent-glow"
+      className="w-11 h-11 rounded-sm border border-border bg-bg-surface text-text-secondary flex items-center justify-center cursor-pointer transition-[transform,color,background-color,border-color,box-shadow,opacity] active:border-accent-dim active:text-accent active:bg-accent-glow md:hover:border-accent-dim md:hover:text-accent md:hover:bg-accent-glow active:scale-[0.97]"
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
         <line x1="18" y1="6" x2="6" y2="18" />
@@ -138,7 +138,7 @@ export default function CreateRunPage() {
         className="md:min-h-[var(--topbar-h)] md:px-[max(24px,calc((100%_-_640px)/2))] lg:px-[max(32px,calc((100%_-_1040px)/2))] xl:px-[max(40px,calc((100%_-_1040px)/2))] 2xl:px-[max(48px,calc((100%_-_1040px)/2))]"
       />
 
-      <div className="flex-1 overflow-y-auto custom-scrollbar px-4 sm:px-5 md:px-6 lg:px-8 xl:px-10 2xl:px-12 py-6 flex flex-col gap-6 [animation:fade-up_0.3s_0.06s_ease-out_both]">
+      <div className="flex-1 overflow-y-auto custom-scrollbar px-4 sm:px-5 md:px-6 lg:px-8 xl:px-10 2xl:px-12 py-6 flex flex-col gap-6 [animation:fade-up_0.3s_0.06s_ease-out_backwards]">
       <div className="contents md:flex md:flex-col md:gap-6 md:w-full md:max-w-[640px] md:mx-auto lg:grid lg:max-w-[1040px] lg:grid-cols-2 lg:gap-x-10 lg:items-start">
 
         {/* Run name + location — side-by-side on sm+ */}
@@ -154,7 +154,7 @@ export default function CreateRunPage() {
               className={cn(
                 "h-12 w-full rounded-md border border-border bg-bg-surface",
                 "px-3.5 font-display text-[17px] font-bold tracking-[0.02em] uppercase text-text-primary placeholder:text-text-muted placeholder:font-semibold",
-                "outline-none transition-all duration-150 caret-accent",
+                "outline-none transition-[transform,color,background-color,border-color,box-shadow,opacity] caret-accent",
                 "focus:border-border-accent focus:bg-bg-hover"
               )}
             />
@@ -171,7 +171,7 @@ export default function CreateRunPage() {
               className={cn(
                 "h-12 w-full rounded-md border border-border bg-bg-surface",
                 "px-3.5 font-display text-[17px] font-bold tracking-[0.02em] uppercase text-text-primary placeholder:text-text-muted placeholder:font-semibold",
-                "outline-none transition-all duration-150 caret-accent",
+                "outline-none transition-[transform,color,background-color,border-color,box-shadow,opacity] caret-accent",
                 "focus:border-border-accent focus:bg-bg-hover"
               )}
             />
@@ -193,7 +193,7 @@ export default function CreateRunPage() {
                   className={cn(
                     "min-h-[56px] w-full rounded-md border px-3.5 py-2.5 text-left flex flex-col justify-center gap-0.5",
                     "md:min-h-[84px] md:px-4 md:py-3.5 md:gap-1.5 lg:flex-1 lg:px-5",
-                    "transition-all duration-150 active:scale-[0.99]",
+                    "transition-[transform,color,background-color,border-color,box-shadow,opacity] active:scale-[0.99]",
                     selected
                       ? "border-border-accent bg-accent-glow"
                       : "border-border bg-bg-surface active:border-text-muted md:hover:border-text-muted"
@@ -227,7 +227,7 @@ export default function CreateRunPage() {
             >
               −
             </button>
-            <div className="flex-1 h-11 rounded-md border border-border bg-bg-surface flex items-center justify-center gap-1.5">
+            <div className="flex-1 h-11 rounded-md border border-border bg-bg-surface flex items-center justify-center gap-1.5 transition-transform active:scale-[0.97]">
               <span className="font-display text-[28px] font-black leading-none text-text-primary">
                 {courtCount}
               </span>
@@ -261,7 +261,7 @@ export default function CreateRunPage() {
                       onClick={() => setSelectedCourt(index)}
                       className={cn(
                         "h-11 min-w-11 px-3 rounded-full border flex items-center justify-center gap-1.5 touch-manipulation select-none",
-                        "font-display text-[14px] font-extrabold transition-all duration-150 active:scale-[0.97]",
+                        "font-display text-[14px] font-extrabold transition-[transform,color,background-color,border-color,box-shadow,opacity] active:scale-[0.97]",
                         isActive
                           ? "border-accent bg-accent-glow text-accent ring-1 ring-accent"
                           : "border-border bg-bg-surface text-text-secondary"
@@ -293,7 +293,7 @@ export default function CreateRunPage() {
                   >
                     <span
                       className={cn(
-                        "w-7 h-7 rounded-full border border-border flex items-center justify-center text-bg transition-all duration-150",
+                        "w-7 h-7 rounded-full border border-border flex items-center justify-center text-bg transition-[transform,color,background-color,border-color,box-shadow,opacity]",
                         !opt.value && "bg-accent",
                         isSelected && "ring-2 ring-text-primary ring-offset-2 ring-offset-bg"
                       )}
@@ -366,7 +366,7 @@ export default function CreateRunPage() {
             onClick={() => setWinByTwo((v) => !v)}
             onKeyDown={(e) => e.key === "Enter" && setWinByTwo((v) => !v)}
             className={cn(
-              "flex items-center justify-between rounded-md border bg-bg-surface px-3.5 py-3 min-h-[56px] cursor-pointer transition-all duration-150 select-none",
+              "flex items-center justify-between rounded-md border bg-bg-surface px-3.5 py-3 min-h-[56px] cursor-pointer transition-[transform,color,background-color,border-color,box-shadow,opacity] select-none active:scale-[0.99]",
               winByTwo ? "border-border-accent" : "border-border active:border-text-muted md:hover:border-text-muted"
             )}
           >
@@ -381,13 +381,13 @@ export default function CreateRunPage() {
             {/* Toggle switch — purely visual, click handled by parent row */}
             <div
               className={cn(
-                "w-11 h-[26px] rounded-full relative flex-shrink-0 ml-4 transition-all duration-200",
+                "w-11 h-[26px] rounded-full relative flex-shrink-0 ml-4 transition-colors duration-base ease-out-soft",
                 winByTwo ? "bg-accent" : "bg-bg-hover border border-border"
               )}
             >
               <span
                 className={cn(
-                  "absolute top-1/2 -translate-y-1/2 w-[18px] h-[18px] rounded-full transition-all duration-200",
+                  "absolute top-1/2 -translate-y-1/2 w-[18px] h-[18px] rounded-full transition-[transform,background-color] duration-base ease-out-soft",
                   winByTwo ? "translate-x-[22px] bg-bg" : "translate-x-[3px] bg-text-muted"
                 )}
               />
@@ -399,7 +399,7 @@ export default function CreateRunPage() {
       </div>
       </div>
 
-      <div className="px-4 sm:px-5 md:px-6 lg:px-8 xl:px-10 2xl:px-12 py-4 border-t border-border flex-shrink-0 flex flex-col gap-2 [animation:fade-up_0.3s_0.10s_ease-out_both]">
+      <div className="px-4 sm:px-5 md:px-6 lg:px-8 xl:px-10 2xl:px-12 py-4 border-t border-border flex-shrink-0 flex flex-col gap-2 [animation:fade-up_0.3s_0.10s_ease-out_backwards]">
         <Button
           variant="primary"
           size="lg"
@@ -410,7 +410,7 @@ export default function CreateRunPage() {
           {createRun.isPending ? "Creating..." : "Create Run"}
         </Button>
         {createRun.error && (
-          <p role="alert" className="font-body text-[13px] text-danger text-center md:w-full md:max-w-[640px] lg:max-w-[1040px] md:mx-auto">
+          <p role="alert" className="font-body text-[13px] text-danger text-center animate-fade-in md:w-full md:max-w-[640px] lg:max-w-[1040px] md:mx-auto">
             {createRun.error.message}
           </p>
         )}

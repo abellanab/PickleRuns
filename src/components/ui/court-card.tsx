@@ -7,6 +7,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { HostTag } from "@/components/ui/host-tag";
 import { Button } from "@/components/ui/button";
 import { ScoreBoard } from "@/components/ui/score-board";
+import { ScoreNumber } from "@/components/ui/score-number";
 import { TeamMatchup } from "@/components/ui/team-panel";
 import type { CourtLastGame, CourtPlayer, CourtState, FillProposal } from "@/hooks/use-courts";
 import { courtColorStyle } from "@/lib/court-colors";
@@ -43,9 +44,9 @@ interface CourtCardProps {
 
 const labelClass =
   "font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted";
-const errorClass = "font-display text-[12px] font-bold text-warning text-center";
+const errorClass = "font-display text-[12px] font-bold text-warning text-center animate-fade-in";
 const primaryLinkClass =
-  "min-h-[48px] rounded-md bg-accent text-bg font-display text-[14px] font-extrabold tracking-[0.1em] uppercase flex items-center justify-center active:scale-[0.98]";
+  "min-h-[48px] rounded-md bg-accent text-bg font-display text-[14px] font-extrabold tracking-[0.1em] uppercase flex items-center justify-center transition-transform duration-fast ease-out-soft active:scale-[0.97]";
 
 function names(players: CourtPlayer[]) {
   return players.map((p) => p.displayName).join(" + ");
@@ -96,10 +97,10 @@ export function CourtCard({
 
   return (
     <div
-      className={`bg-bg-surface rounded-lg overflow-hidden border ${game ? "border-border-accent" : "border-border"}`}
+      className={`bg-bg-surface rounded-lg overflow-hidden border transition-colors duration-base ${game ? "border-border-accent" : "border-border"}`}
       style={court.color ? courtColorStyle(court.color) : undefined}
     >
-      {game && <div className="h-[3px] bg-accent w-full" />}
+      {game && <div className="h-[3px] bg-accent w-full animate-fade-in" />}
       <div className="px-4 pt-3.5 pb-4 flex flex-col gap-3">
         {game ? (
           <>
@@ -126,17 +127,19 @@ export function CourtCard({
                   <div className="grid w-full grid-cols-[1fr_auto_1fr] items-end gap-2">
                     <div className="flex min-w-0 flex-col items-center gap-1">
                       <span className={labelClass}>Side A</span>
-                      <span className="font-display text-[96px] font-black tabular-nums text-text-primary leading-none whitespace-nowrap 3xl:text-[128px]">
-                        {game.scoreA}
-                      </span>
+                      <ScoreNumber
+                        value={game.scoreA}
+                        className="font-display text-[96px] font-black tabular-nums text-text-primary leading-none whitespace-nowrap 3xl:text-[128px]"
+                      />
                       {!isHost && <SideBlock players={game.sideA} align="center" />}
                     </div>
                     <span className="font-display text-[56px] font-black leading-none text-text-muted pb-1 3xl:text-[64px]">–</span>
                     <div className="flex min-w-0 flex-col items-center gap-1">
                       <span className={labelClass}>Side B</span>
-                      <span className="font-display text-[96px] font-black tabular-nums text-text-primary leading-none whitespace-nowrap 3xl:text-[128px]">
-                        {game.scoreB}
-                      </span>
+                      <ScoreNumber
+                        value={game.scoreB}
+                        className="font-display text-[96px] font-black tabular-nums text-text-primary leading-none whitespace-nowrap 3xl:text-[128px]"
+                      />
                       {!isHost && <SideBlock players={game.sideB} align="center" />}
                     </div>
                   </div>
@@ -207,7 +210,7 @@ export function CourtCard({
                   type="button"
                   onClick={cancelWinner}
                   disabled={endPending}
-                  className="min-h-[44px] font-display text-[12px] font-bold uppercase tracking-[0.08em] text-text-muted active:text-text-primary"
+                  className="min-h-[44px] font-display text-[12px] font-bold uppercase tracking-[0.08em] text-text-muted transition-colors duration-fast active:text-text-primary"
                 >
                   Cancel
                 </button>
@@ -238,7 +241,7 @@ export function CourtCard({
                 <button
                   type="button"
                   onClick={onCancelWinner}
-                  className="min-h-[44px] font-display text-[12px] font-bold uppercase tracking-[0.08em] text-text-muted active:text-text-primary"
+                  className="min-h-[44px] font-display text-[12px] font-bold uppercase tracking-[0.08em] text-text-muted transition-colors duration-fast active:text-text-primary"
                 >
                   Cancel
                 </button>
@@ -290,7 +293,7 @@ export function CourtCard({
               <button
                 type="button"
                 onClick={() => setConfirmRemove(true)}
-                className="min-h-[44px] font-display text-[12px] font-bold uppercase tracking-[0.08em] text-text-muted active:text-danger"
+                className="min-h-[44px] font-display text-[12px] font-bold uppercase tracking-[0.08em] text-text-muted transition-colors duration-fast active:text-danger"
               >
                 Remove court
               </button>
@@ -337,7 +340,7 @@ function LiveArea({ href, children }: { href: string | null; children: ReactNode
   return (
     <Link
       href={href}
-      className="-mx-2 -my-1 px-2 py-1 min-h-[44px] rounded-md flex flex-col gap-3 active:bg-accent-glow"
+      className="-mx-2 -my-1 px-2 py-1 min-h-[44px] rounded-md flex flex-col gap-3 transition-colors duration-fast active:bg-accent-glow md:hover:bg-accent-glow"
     >
       {children}
     </Link>
@@ -388,7 +391,7 @@ function FillOffer({
   }
 
   const roster = (
-    <div className="rounded-md border border-border bg-bg-hover px-3 py-2.5 flex flex-col gap-1.5">
+    <div className="rounded-md border border-border bg-bg-hover px-3 py-2.5 flex flex-col gap-1.5 animate-fade-in">
       <span className={labelClass}>Next up on this court</span>
       <RosterRow label="Side A" players={proposal.sideA} />
       <RosterRow label="Side B" players={proposal.sideB} />
@@ -414,7 +417,7 @@ function FillOffer({
           </Button>
           <Link
             href={assignHref}
-            className="min-h-[44px] font-display text-[12px] font-bold uppercase tracking-[0.08em] text-text-secondary flex items-center justify-center active:text-text-primary"
+            className="min-h-[44px] font-display text-[12px] font-bold uppercase tracking-[0.08em] text-text-secondary flex items-center justify-center transition-colors duration-fast active:text-text-primary"
           >
             Swap players
           </Link>
@@ -492,7 +495,7 @@ function ScoreColumn({
           type="button"
           onClick={() => onScore(p.entryId)}
           aria-label={`Score a point for ${p.displayName}`}
-          className="min-h-[48px] w-full rounded-md border border-border bg-bg-hover px-3 flex items-center justify-between gap-2 font-display text-[13px] font-extrabold uppercase tracking-[0.03em] text-text-primary select-none touch-manipulation motion-safe:transition motion-safe:duration-150 active:scale-[0.97] active:brightness-125 active:ring-2 active:ring-accent"
+          className="min-h-[48px] w-full rounded-md border border-border bg-bg-hover px-3 flex items-center justify-between gap-2 font-display text-[13px] font-extrabold uppercase tracking-[0.03em] text-text-primary select-none touch-manipulation motion-safe:transition motion-safe:duration-fast active:scale-[0.97] active:brightness-125 active:ring-2 active:ring-accent"
         >
           <span className="flex items-center gap-2 min-w-0">
             <Avatar

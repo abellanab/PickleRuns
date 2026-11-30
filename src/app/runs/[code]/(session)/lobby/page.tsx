@@ -215,7 +215,7 @@ export default function LobbyPage() {
               </p>
             )}
             {hostJoin.error && (
-              <p className="font-display text-[12px] font-bold text-warning">{hostJoin.error}</p>
+              <p className="font-display text-[12px] font-bold text-warning animate-fade-in">{hostJoin.error}</p>
             )}
           </div>
         )}
@@ -354,7 +354,7 @@ export default function LobbyPage() {
                   </Button>
                 )}
                 {addCourtMutation.isError && (
-                  <p className="font-display text-[12px] font-bold text-warning text-center md:col-span-full">
+                  <p className="font-display text-[12px] font-bold text-warning text-center animate-fade-in md:col-span-full">
                     {addCourtMutation.error.message}
                   </p>
                 )}

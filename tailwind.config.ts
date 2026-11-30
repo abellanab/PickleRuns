@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import animate from "tailwindcss-animate";
 
 export default {
   content: [
@@ -70,10 +71,45 @@ export default {
       translate: {
         "toggle-on": "18px",
       },
+      transitionDuration: {
+        DEFAULT: "var(--motion-fast)",
+        fast: "var(--motion-fast)",
+        base: "var(--motion-base)",
+        slow: "var(--motion-slow)",
+      },
+      transitionTimingFunction: {
+        DEFAULT: "var(--motion-ease-out)",
+        "out-soft": "var(--motion-ease-out)",
+        pop: "var(--motion-ease-pop)",
+      },
       keyframes: {
         "fade-up": {
           from: { opacity: "0", transform: "translateY(8px)" },
-          to: { opacity: "1", transform: "translateY(0)" },
+          to: { opacity: "1", transform: "none" },
+        },
+        "page-enter": {
+          from: { opacity: "0", transform: "translateY(6px)" },
+          to: { opacity: "1", transform: "none" },
+        },
+        "row-in": {
+          from: { opacity: "0", transform: "translateY(4px)" },
+          to: { opacity: "1", transform: "none" },
+        },
+        pop: {
+          from: { transform: "scale(1.12)" },
+          to: { transform: "none" },
+        },
+        "scale-in": {
+          from: { opacity: "0", transform: "scale(0.96)" },
+          to: { opacity: "1", transform: "none" },
+        },
+        "fade-in": {
+          from: { opacity: "0" },
+          to: { opacity: "1" },
+        },
+        "slide-in-right": {
+          from: { transform: "translateX(100%)" },
+          to: { transform: "none" },
         },
         "live-pulse": {
           "0%, 100%": { opacity: "1", transform: "scale(1)" },
@@ -93,7 +129,7 @@ export default {
         },
         "slide-in": {
           from: { opacity: "0", transform: "translateY(-6px)" },
-          to: { opacity: "1", transform: "translateY(0)" },
+          to: { opacity: "1", transform: "none" },
         },
         shake: {
           "0%, 100%": { transform: "translateX(0)" },
@@ -108,7 +144,7 @@ export default {
         },
         "slide-up": {
           from: { opacity: "0", transform: "translateY(24px)" },
-          to:   { opacity: "1", transform: "translateY(0)" },
+          to:   { opacity: "1", transform: "none" },
         },
         "arrival-glow": {
           "0%":   { background: "rgba(198, 255, 26, 0.30)", borderColor: "#c6ff1a", transform: "scale(1.03)" },
@@ -122,19 +158,25 @@ export default {
         },
       },
       animation: {
-        "fade-up": "fade-up 0.3s ease-out both",
+        "fade-up": "fade-up 0.3s ease-out backwards",
+        "page-enter": "page-enter 220ms var(--motion-ease-out) backwards",
+        "row-in": "row-in var(--motion-base) var(--motion-ease-out) backwards",
+        pop: "pop var(--motion-base) var(--motion-ease-pop) backwards",
+        "scale-in": "scale-in var(--motion-base) var(--motion-ease-out) backwards",
+        "fade-in": "fade-in var(--motion-base) ease-out backwards",
+        "slide-in-right": "slide-in-right 220ms var(--motion-ease-out) backwards",
         "live-pulse": "live-pulse 1.8s ease-in-out infinite",
         "pulse-warn": "pulse-warn 0.8s ease-in-out infinite",
         "join-flash": "join-flash 0.6s ease-out",
         "score-flash": "score-flash 0.5s ease-out",
-        "slide-in": "slide-in 0.2s ease-out",
+        "slide-in": "slide-in 0.2s ease-out backwards",
         shake: "shake 0.4s ease-out",
         "move-flash": "move-flash 0.35s ease-out",
-        "slide-up":    "slide-up 0.22s ease-out",
+        "slide-up":    "slide-up 0.22s cubic-bezier(0.32, 0.72, 0, 1)",
         "arrival-glow": "arrival-glow 0.7s ease-out",
         "remove-flash": "remove-flash 0.22s ease-out forwards",
       },
     },
   },
-  plugins: [],
+  plugins: [animate],
 } satisfies Config;

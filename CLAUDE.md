@@ -33,6 +33,20 @@ This is a **mobile-first web app**. Players use it on their phones at the court.
 - Avoid hover-only interactions — use tap/press states. Hover styles on desktop are enhancements only.
 - Tablet, desktop and wide-display layouts are first-class (md 768, lg 1024, xl 1280, 2xl 1536, 3xl 1920). The phone layout (<768px) is frozen: responsive work must only ADD prefixed (md:+) classes or md+-only elements, never change unprefixed styles.
 
+### Motion
+
+Subtle and snappy: 120-250ms, CSS only, fast on cheap phones.
+
+- Tokens live in `:root` (`globals.css`): `--motion-fast` 120ms, `--motion-base` 180ms, `--motion-slow` 250ms, `--motion-ease-out` `cubic-bezier(0.32,0.72,0,1)`, `--motion-ease-pop` (gentle overshoot, only for small pops). Tailwind: `duration-fast|base|slow`, `ease-out-soft`, `ease-pop`; bare `transition-*` already defaults to 120ms + ease-out.
+- Utilities: `animate-page-enter` (fade + 6px slide), `animate-fade-in`, `animate-scale-in` (dialogs, menus), `animate-pop` (score numbers), `animate-row-in` (new list rows, stagger via inline `animationDelay` capped at ~6 items), `animate-slide-in-right` (drawer), plus existing `animate-fade-up` / `animate-slide-up`. `tailwindcss-animate` is registered; use `data-[state=open]:animate-in` / `data-[state=closed]:animate-out` for Radix.
+- Animate only `transform` and `opacity` (plus `transition-colors` / shadow). Never width/height/top/left on lists. No global `will-change`.
+- Every keyframe ends at `transform: none` (not `translateY(0)` / `scale(1)`) and is used with `animation-fill-mode: backwards`, never `both`/`forwards`. A retained transform makes the element the containing block for `position: fixed` children (modals, FAB, bars, rail).
+- Never put a transform/filter/will-change on a wrapper around page content.
+- `prefers-reduced-motion` is handled globally at the end of `globals.css` (near-zero durations, no delays, one iteration). Do not add per-component opt-outs.
+- Page transitions: `components/ui/page-transition.tsx` wraps page content with `key={pathname}` (query-string changes and the lobby panel never replay it). It lives in `RunShell` (non-`(session)` run routes and join), `AppShellFrame` (`(protected)`), and `(session)/layout.tsx` (around the page, not the BottomNav). Rail, bottom nav and topbar sit outside it. Each page must animate exactly once: do not add another `PageTransition` inside a shell. Standalone pages (`AuthShell`, `LegalPage`, landing, host-request decision) put `animate-page-enter` / `animate-fade-in` on their root instead.
+- A `position: fixed` element that is always mounted inside a page (like the queue FAB) is trapped by the wrapper while it animates, so that route fades only (`slide={false}`) or the element must be lifted out.
+- Score numbers use `ScoreNumber` (`components/ui/score-number.tsx`), which pops on change and stays still on first render. Press feedback is `active:scale-[0.97]` with a transform transition; hover lifts are `md:hover:` enhancements only.
+
 ---
 
 ## Project Structure
