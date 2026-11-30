@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
+import * as Sentry from "@sentry/nextjs";
 import type { ApiResponse } from "@/types/api";
 import {
   InvalidEntryIdsError,
@@ -156,5 +157,6 @@ export function handleApiError(err: unknown): NextResponse<ApiResponse<never>> {
   // Anything unrecognized is an internal failure — log it server-side and
   // return a generic message so internals never leak to the client.
   console.error(err);
+  Sentry.captureException(err);
   return apiError("INTERNAL", "Internal server error", 500);
 }

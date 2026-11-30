@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 // A CSP can silently break the live app, so it ships as Report-Only first.
 // Flip to true after checking the browser console for violations.
@@ -13,7 +14,7 @@ const cspDirectives = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://*.supabase.co https://*.googleusercontent.com",
   "font-src 'self' data:",
-  `connect-src 'self' https://*.supabase.co wss://*.supabase.co${isProd ? "" : " ws://localhost:* http://localhost:*"}`,
+  `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io${isProd ? "" : " ws://localhost:* http://localhost:*"}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "object-src 'none'",
@@ -52,4 +53,14 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Without the token the config is untouched; the wrapper only exists to upload source maps at build.
+export default process.env.SENTRY_AUTH_TOKEN
+  ? withSentryConfig(nextConfig, {
+      org: process.env.SENTRY_ORG,
+      project: process.env.SENTRY_PROJECT,
+      silent: true,
+      telemetry: false,
+      widenClientFileUpload: false,
+      sourcemaps: { deleteSourcemapsAfterUpload: true },
+    })
+  : nextConfig;

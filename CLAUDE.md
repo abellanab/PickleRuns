@@ -230,6 +230,13 @@ db (src/db, Drizzle) / Supabase
 - CI (`.github/workflows/ci.yml`) runs lint, typecheck, test and build on every PR and on pushes to `main`.
 - Tests never touch the shared Supabase database, Upstash or the network: test pure logic and mock `@/db` / `fetch` where a module imports them. `server-only` is aliased to a stub in `vitest.config.ts`. DB-level tests (triggers, RLS) are a later phase against a separate database.
 
+### Monitoring
+- `GET /api/health` is public, not rate-limited and `no-store`. It runs `checkDatabase()` (`src/services/health.service.ts`, 2s timeout) and returns 200 `{ status, db, version }` or 503 `UNHEALTHY`. Point an uptime monitor at it.
+- Sentry (`@sentry/nextjs`) is optional: nothing initializes unless `NEXT_PUBLIC_SENTRY_DSN` is set. Init lives in `src/instrumentation.ts` (server/edge), `src/instrumentation-client.ts` and `src/sentry.*.config.ts`; render errors are reported from `error.tsx` and `global-error.tsx`.
+- `scrubEvent` (`src/lib/sentry-scrub.ts`) must stay wired as `beforeSend`/`beforeSendTransaction` on every runtime. Never send PII (names, emails, run codes, request bodies, cookies); never enable Session Replay or `sendDefaultPii`.
+- Only unexpected errors are captured: `handleApiError` calls `Sentry.captureException` in the generic 500 branch only, never for mapped service errors (4xx).
+- `withSentryConfig` wraps `next.config.ts` only when `SENTRY_AUTH_TOKEN` is set (source-map upload at build; also `SENTRY_ORG`, `SENTRY_PROJECT`).
+
 ---
 
 ## Auth Model

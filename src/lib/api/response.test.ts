@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import * as Sentry from "@sentry/nextjs";
 import { apiError, apiSuccess, handleApiError } from "@/lib/api/response";
 import {
   DuplicateScoreError,
@@ -47,6 +48,7 @@ import { InvalidPaymentQrError } from "@/lib/supabase/payment-qr-storage";
 
 // The services import the Drizzle client, which reads DATABASE_URL and opens a pool at import time.
 vi.mock("@/db", () => ({ db: {} }));
+vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
 describe("apiSuccess", () => {
   it("wraps data in the ok envelope with status 200", async () => {
@@ -168,6 +170,13 @@ describe("handleApiError", () => {
     expect(text).toContain("Internal server error");
     expect(text).not.toContain("hunter2");
     expect(console.error).toHaveBeenCalledWith(secret);
+    expect(Sentry.captureException).toHaveBeenCalledWith(secret);
+  });
+
+  it("does not report mapped service errors to Sentry", () => {
+    handleApiError(new RunNotFoundError());
+    handleApiError(new QueueFullError("total"));
+    expect(Sentry.captureException).not.toHaveBeenCalled();
   });
 
   it("treats non-Error throwables as internal failures", async () => {
