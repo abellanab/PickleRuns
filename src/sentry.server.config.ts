@@ -9,6 +9,7 @@ if (dsn) {
     environment: process.env.VERCEL_ENV ?? process.env.NODE_ENV,
     release: process.env.VERCEL_GIT_COMMIT_SHA,
     tracesSampleRate: 0.05,
+    traceLifecycle: "static",
     dataCollection: {
       userInfo: false,
       cookies: false,
