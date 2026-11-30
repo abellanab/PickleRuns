@@ -14,7 +14,8 @@
     "host:approve": "node tools/approve-host.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:db": "vitest run --config vitest.db.config.ts"
   },
   "dependencies": {
     "@radix-ui/react-checkbox": "^1.3.1",
@@ -52,6 +53,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "autoprefixer": "^10.4.20",
+    "embedded-postgres": "17.12.0-beta.19",
     "eslint": "^9",
     "eslint-config-next": "^15.5.18",
     "node-pg-migrate": "^8.0.4",

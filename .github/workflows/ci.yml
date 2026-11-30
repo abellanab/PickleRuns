@@ -49,3 +49,19 @@ jobs:
           HOST_REQUEST_ADMIN_EMAIL: admin@example.com
           HOST_REQUEST_DECISION_SECRET: dummy-decision-secret-at-least-32-characters
           APP_URL: https://example.com
+
+  db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Boots a throwaway embedded Postgres on 127.0.0.1; never touches a real database.
+      - run: npm run test:db
