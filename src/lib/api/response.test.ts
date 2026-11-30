@@ -34,6 +34,7 @@ import {
   AlreadyHostError,
   HostNotApprovedError,
   HostRequestAlreadyDecidedError,
+  HostRequestDeniedError,
   HostRequestNotFoundError,
   HostRequestPendingError,
 } from "@/services/host-request.service";
@@ -118,6 +119,7 @@ describe("handleApiError", () => {
     ["HostNotApprovedError", () => new HostNotApprovedError(), "HOST_NOT_APPROVED", 403],
     ["AlreadyHostError", () => new AlreadyHostError(), "ALREADY_HOST", 409],
     ["HostRequestPendingError", () => new HostRequestPendingError(), "HOST_REQUEST_PENDING", 409],
+    ["HostRequestDeniedError", () => new HostRequestDeniedError(), "HOST_REQUEST_DENIED", 403],
     ["HostRequestNotFoundError", () => new HostRequestNotFoundError(), "HOST_REQUEST_NOT_FOUND", 404],
     [
       "HostRequestAlreadyDecidedError",

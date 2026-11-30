@@ -18,7 +18,7 @@ export function HostDeniedEmail({ displayName }: HostDeniedEmailProps) {
   return (
     <Html>
       <Head />
-      <Preview>An update on your PickleRuns host request.</Preview>
+      <Preview>An update on your PickleRuns host access.</Preview>
       <Body style={body}>
         <Container style={container}>
           <Section style={header}>
@@ -31,11 +31,11 @@ export function HostDeniedEmail({ displayName }: HostDeniedEmailProps) {
           </Heading>
 
           <Text style={text}>
-            Thanks for your interest in hosting on PickleRuns. We aren&apos;t able to enable
-            hosting for your account right now.
+            Hosting on PickleRuns is no longer available for your account.
           </Text>
           <Text style={text}>
-            You can still join runs and play as usual, and you are welcome to ask again later.
+            You can still join runs and play as usual. If you think this is a mistake, contact
+            support@pickleruns.website.
           </Text>
 
           <div style={divider} />

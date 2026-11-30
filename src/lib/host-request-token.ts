@@ -2,7 +2,8 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "@/lib/env";
 
-const TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
+export const DECISION_TOKEN_TTL_DAYS = 7;
+const TOKEN_TTL_SECONDS = DECISION_TOKEN_TTL_DAYS * 24 * 60 * 60;
 
 interface DecisionPayload {
   id: string;

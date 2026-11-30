@@ -342,7 +342,7 @@ export default function HomeClient({ initialUser }: HomeClientProps) {
               </h2>
               <p className="mt-5 max-w-[26rem] font-body text-[15px] font-medium leading-[1.5] text-bg/75 lg:text-[17px]">
                 Signing up is free and open to everyone — players don&apos;t even need an account to join a run. Want to run
-                your own court? Hosting is a quick request we approve.
+                your own court? Hosting is free and instant.
               </p>
 
               <div className="mt-7 flex flex-col gap-2.5 md:mt-auto md:pt-7">
@@ -354,7 +354,7 @@ export default function HomeClient({ initialUser }: HomeClientProps) {
                     "transition-all duration-150 hover:-translate-y-px active:scale-[0.98]",
                   )}
                 >
-                  Request to Host
+                  Become a Host
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   createHostRequestSchema,
-  decideHostRequestSchema,
   decisionTokenQuerySchema,
+  revokeHostRequestSchema,
 } from "@/validators/host-request.validator";
 import { inviteTokenSchema } from "@/validators/invite.validator";
 
@@ -38,18 +38,14 @@ describe("decisionTokenQuerySchema", () => {
   });
 });
 
-describe("decideHostRequestSchema", () => {
-  it.each(["approved", "denied"])("accepts decision %s", (decision) => {
-    expect(decideHostRequestSchema.safeParse({ token: "t", decision }).success).toBe(true);
+describe("revokeHostRequestSchema", () => {
+  it("accepts a token and nothing else", () => {
+    expect(revokeHostRequestSchema.parse({ token: "t", decision: "approved" })).toEqual({ token: "t" });
   });
 
-  it("rejects pending, unknown and missing decisions", () => {
-    expect(decideHostRequestSchema.safeParse({ token: "t", decision: "pending" }).success).toBe(false);
-    expect(decideHostRequestSchema.safeParse({ token: "t" }).success).toBe(false);
-  });
-
-  it("requires a token", () => {
-    expect(decideHostRequestSchema.safeParse({ decision: "approved" }).success).toBe(false);
+  it("requires a non-empty token", () => {
+    expect(revokeHostRequestSchema.safeParse({}).success).toBe(false);
+    expect(revokeHostRequestSchema.safeParse({ token: "" }).success).toBe(false);
   });
 });
 

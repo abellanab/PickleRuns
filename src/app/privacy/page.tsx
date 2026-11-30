@@ -28,7 +28,7 @@ export default function PrivacyPage() {
           <li>Google sign-in: if you sign in with Google, we receive your Google profile name and email.</li>
           <li>Guests: you can join a run without an account by entering only a display name.</li>
           <li>
-            Hosts: a display name submitted with a host request, and an optional payment QR image (for example GCash)
+            Hosts: a display name submitted when you become a host, and an optional payment QR image (for example GCash)
             that you upload for your run.
           </li>
           <li>

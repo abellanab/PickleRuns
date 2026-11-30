@@ -13,20 +13,20 @@ import {
 export interface HostRequestAdminEmailProps {
   displayName: string;
   email: string | null;
-  approveUrl: string;
-  denyUrl: string;
+  revokeUrl: string;
+  expiresInDays: number;
 }
 
 export function HostRequestAdminEmail({
   displayName,
   email,
-  approveUrl,
-  denyUrl,
+  revokeUrl,
+  expiresInDays,
 }: HostRequestAdminEmailProps) {
   return (
     <Html>
       <Head />
-      <Preview>{displayName} wants to host on PickleRuns.</Preview>
+      <Preview>{displayName} is now a host on PickleRuns.</Preview>
       <Body style={body}>
         <Container style={container}>
           <Section style={header}>
@@ -35,28 +35,27 @@ export function HostRequestAdminEmail({
           </Section>
 
           <Heading style={heading}>
-            New host <span style={accentText}>request</span>
+            New <span style={accentText}>host</span>
           </Heading>
 
           <Text style={text}>
             <strong style={strong}>{displayName}</strong>
-            {email ? ` (${email})` : ""} asked to become a host.
+            {email ? ` (${email})` : ""} signed up to host and is already approved. They can create
+            runs right now.
           </Text>
           <Text style={text}>
-            Each button opens a confirmation page. Nothing is decided until you confirm there.
+            If you do not want them hosting, revoke their access. The button opens a confirmation
+            page. Nothing changes until you confirm there.
           </Text>
 
           <Section style={buttons}>
-            <Button href={approveUrl} style={button}>
-              Approve
-            </Button>
-            <Button href={denyUrl} style={buttonDeny}>
-              Deny
+            <Button href={revokeUrl} style={buttonRevoke}>
+              Revoke host access
             </Button>
           </Section>
 
           <div style={divider} />
-          <Text style={signoff}>Links expire in 7 days.</Text>
+          <Text style={signoff}>Link expires in {expiresInDays} days.</Text>
         </Container>
       </Body>
     </Html>
@@ -133,8 +132,8 @@ const buttons = {
   margin: "20px 0 0",
 };
 
-const button = {
-  backgroundColor: "#c6ff1a",
+const buttonRevoke = {
+  backgroundColor: "#ff6060",
   color: "#16181a",
   fontFamily: "'Barlow Condensed', Arial, sans-serif",
   fontSize: "16px",
@@ -145,15 +144,6 @@ const button = {
   display: "inline-block",
   padding: "14px 24px",
   borderRadius: "10px",
-  marginRight: "10px",
-};
-
-const buttonDeny = {
-  ...button,
-  backgroundColor: "transparent",
-  color: "#d4d8db",
-  border: "1px solid #666c71",
-  marginRight: "0",
 };
 
 const divider = {

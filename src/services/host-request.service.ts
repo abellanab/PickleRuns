@@ -1,11 +1,7 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { hostRequests } from "@/db/schema";
-import {
-  sendHostRequestAdminEmail,
-  sendHostApprovedEmail,
-  sendHostDeniedEmail,
-} from "@/services/email.service";
+import { sendHostRequestAdminEmail, sendHostDeniedEmail } from "@/services/email.service";
 
 export class HostNotApprovedError extends Error {
   constructor() {
@@ -25,6 +21,13 @@ export class HostRequestPendingError extends Error {
   constructor() {
     super("A host request is already pending");
     this.name = "HostRequestPendingError";
+  }
+}
+
+export class HostRequestDeniedError extends Error {
+  constructor() {
+    super("Host access isn't available for this account. Contact support@pickleruns.website");
+    this.name = "HostRequestDeniedError";
   }
 }
 
@@ -56,7 +59,7 @@ export async function getHostStatus(userId: string): Promise<HostStatus> {
   return "none";
 }
 
-async function notifyAdminOfRequest(
+async function notifyAdminOfNewHost(
   requestId: string,
   displayName: string,
   email: string | null,
@@ -64,61 +67,71 @@ async function notifyAdminOfRequest(
   try {
     await sendHostRequestAdminEmail({ requestId, displayName, email });
   } catch (err) {
-    console.error("Host request admin notification failed", err);
+    console.error("Host admin notification failed", err);
   }
 }
 
+// Hosting is granted on request. The row is inserted as pending and then
+// approved so trg_stamp_host_request_decision stamps decided_at; app code must
+// not write it. A denied row means the owner revoked this user, so it is
+// never re-approved here.
 export async function createHostRequest(
   userId: string,
   displayName: string,
   email: string | null,
-): Promise<{ status: HostStatus }> {
-  const existing = await db
-    .select({ status: hostRequests.status })
-    .from(hostRequests)
-    .where(eq(hostRequests.userId, userId));
+): Promise<{ status: "approved" }> {
+  const requestId = await db.transaction(async (tx) => {
+    // uq_host_requests_one_pending stops covering this once a row leaves
+    // pending, so concurrent requests are serialized per user instead.
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${userId}), 3)`);
 
-  if (existing.some((r) => r.status === "approved")) {
-    throw new AlreadyHostError();
-  }
-  if (existing.some((r) => r.status === "pending")) {
-    throw new HostRequestPendingError();
-  }
+    const existing = await tx
+      .select({ status: hostRequests.status })
+      .from(hostRequests)
+      .where(eq(hostRequests.userId, userId));
 
-  // The partial unique index uq_host_requests_one_pending is the race backstop.
-  const [created] = await db
-    .insert(hostRequests)
-    .values({ userId, displayName, email, status: "pending" })
-    .returning({ id: hostRequests.id, status: hostRequests.status });
+    if (existing.some((r) => r.status === "approved")) throw new AlreadyHostError();
+    if (existing.some((r) => r.status === "pending")) throw new HostRequestPendingError();
+    if (existing.some((r) => r.status === "denied")) throw new HostRequestDeniedError();
 
-  await notifyAdminOfRequest(created.id, displayName, email);
+    const [created] = await tx
+      .insert(hostRequests)
+      .values({ userId, displayName, email, status: "pending" })
+      .returning({ id: hostRequests.id });
 
-  return { status: created.status };
+    await tx
+      .update(hostRequests)
+      .set({ status: "approved" })
+      .where(eq(hostRequests.id, created.id));
+
+    return created.id;
+  });
+
+  await notifyAdminOfNewHost(requestId, displayName, email);
+
+  return { status: "approved" };
 }
 
-// Idempotent auto-create for the sign-up-with-host-intent path. Called from the
+// Idempotent auto-grant for the sign-up-with-host-intent path. Called from the
 // auth callback, so it must be safe to run more than once and never throw on
-// "already requested" — same discipline as welcomeUserOnce.
+// "already a host" or "revoked" — same discipline as welcomeUserOnce.
 export async function ensureHostRequest(
   userId: string,
   displayName: string,
   email: string | null,
 ): Promise<void> {
-  const existing = await db
-    .select({ status: hostRequests.status })
-    .from(hostRequests)
-    .where(eq(hostRequests.userId, userId));
-
-  if (existing.some((r) => r.status === "pending" || r.status === "approved")) {
-    return;
+  try {
+    await createHostRequest(userId, displayName, email);
+  } catch (err) {
+    if (
+      err instanceof AlreadyHostError ||
+      err instanceof HostRequestPendingError ||
+      err instanceof HostRequestDeniedError
+    ) {
+      return;
+    }
+    throw err;
   }
-
-  const [created] = await db
-    .insert(hostRequests)
-    .values({ userId, displayName, email, status: "pending" })
-    .returning({ id: hostRequests.id });
-
-  await notifyAdminOfRequest(created.id, displayName, email);
 }
 
 export async function getDecisionPreview(requestId: string): Promise<{
@@ -139,14 +152,13 @@ export async function getDecisionPreview(requestId: string): Promise<{
   return row;
 }
 
-export async function decideHostRequest(
-  requestId: string,
-  decision: "approved" | "denied",
-): Promise<{ status: "approved" | "denied" }> {
+// Only ever moves a request to denied, so a leaked link cannot grant access.
+// Runs the host already has open are left alone: this only gates new ones.
+export async function revokeHostRequest(requestId: string): Promise<{ status: "denied" }> {
   const [updated] = await db
     .update(hostRequests)
-    .set({ status: decision })
-    .where(and(eq(hostRequests.id, requestId), eq(hostRequests.status, "pending")))
+    .set({ status: "denied" })
+    .where(and(eq(hostRequests.id, requestId), inArray(hostRequests.status, ["approved", "pending"])))
     .returning({ displayName: hostRequests.displayName, email: hostRequests.email });
 
   if (!updated) {
@@ -154,19 +166,17 @@ export async function decideHostRequest(
       .select({ status: hostRequests.status })
       .from(hostRequests)
       .where(eq(hostRequests.id, requestId));
-    if (!existing || existing.status === "pending") throw new HostRequestNotFoundError();
-    throw new HostRequestAlreadyDecidedError(existing.status);
+    if (!existing) throw new HostRequestNotFoundError();
+    throw new HostRequestAlreadyDecidedError("denied");
   }
 
   if (updated.email) {
     try {
-      const input = { to: updated.email, displayName: updated.displayName };
-      if (decision === "approved") await sendHostApprovedEmail(input);
-      else await sendHostDeniedEmail(input);
+      await sendHostDeniedEmail({ to: updated.email, displayName: updated.displayName });
     } catch (err) {
-      console.error("Host decision email failed", err);
+      console.error("Host revoke email failed", err);
     }
   }
 
-  return { status: decision };
+  return { status: "denied" };
 }
