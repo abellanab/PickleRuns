@@ -26,12 +26,14 @@ export type PlayerData = {
 
 export type EventData = {
   id: string;
-  queueEntryId: string;
-  displayName: string;
+  queueEntryId: string | null;
+  displayName: string | null;
   team: "team_a" | "team_b";
   points: number;
   createdAt: string;
 };
+
+export type ScoreInput = { queueEntryId: string } | { team: "team_a" | "team_b" };
 
 export type GameDetails = {
   game: GameData;
@@ -81,21 +83,25 @@ export function useScoreMutation(code: string, gameId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ["game-score", code, gameId],
-    mutationFn: (input: { queueEntryId: string }) =>
+    mutationFn: (input: ScoreInput) =>
       apiPost<ScoreResult>(`/api/runs/${code}/games/${gameId}/score`, input),
     // Cancel any in-flight game refetch so its stale response can't land after
     // the optimistic value and snap the score back.
-    onMutate: async ({ queueEntryId }) => {
+    onMutate: async (input) => {
       await queryClient.cancelQueries({ queryKey: ["game", code, gameId] });
       queryClient.setQueryData<GameDetails>(["game", code, gameId], (prev) => {
         if (!prev) return prev;
-        const scorer = prev.players.find((p) => p.queueEntryId === queueEntryId);
-        if (!scorer) return prev;
+        const scorer =
+          "queueEntryId" in input
+            ? prev.players.find((p) => p.queueEntryId === input.queueEntryId)
+            : undefined;
+        const team = "team" in input ? input.team : scorer?.team;
+        if (!team) return prev;
         const optimisticEvent: EventData = {
           id: `optimistic-${Date.now()}`,
-          queueEntryId,
-          displayName: scorer.displayName,
-          team: scorer.team,
+          queueEntryId: scorer?.queueEntryId ?? null,
+          displayName: scorer?.displayName ?? null,
+          team,
           points: 1,
           createdAt: new Date().toISOString(),
         };
@@ -103,12 +109,12 @@ export function useScoreMutation(code: string, gameId: string) {
           ...prev,
           game: {
             ...prev.game,
-            scoreA: prev.game.scoreA + (scorer.team === "team_a" ? 1 : 0),
-            scoreB: prev.game.scoreB + (scorer.team === "team_b" ? 1 : 0),
+            scoreA: prev.game.scoreA + (team === "team_a" ? 1 : 0),
+            scoreB: prev.game.scoreB + (team === "team_b" ? 1 : 0),
             status: prev.game.status === "pending" ? "active" : prev.game.status,
           },
           players: prev.players.map((p) =>
-            p.queueEntryId === queueEntryId ? { ...p, points: p.points + 1 } : p,
+            scorer && p.queueEntryId === scorer.queueEntryId ? { ...p, points: p.points + 1 } : p,
           ),
           recentEvents: [optimisticEvent, ...prev.recentEvents].slice(0, 10),
         };
@@ -145,7 +151,7 @@ export function useUndoScoreMutation(code: string, gameId: string) {
             scoreB: Math.max(0, prev.game.scoreB - (last.team === "team_b" ? last.points : 0)),
           },
           players: prev.players.map((p) =>
-            p.queueEntryId === last.queueEntryId
+            last.queueEntryId !== null && p.queueEntryId === last.queueEntryId
               ? { ...p, points: Math.max(0, p.points - last.points) }
               : p,
           ),

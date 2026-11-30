@@ -56,6 +56,7 @@ export default function CourtAssignPage() {
   const userId = sessionQuery.data ?? null;
   const isHost = !!userId && !!run && userId === run.hostId;
   const isQueueMode = run?.runMode !== "score_only";
+  const isScoreOnly = run?.runMode === "score_only";
   const court = courtsQuery.data?.courts.find((c) => c.id === courtId);
   const courtNumber = court?.number ?? null;
 
@@ -86,6 +87,10 @@ export default function CourtAssignPage() {
   useEffect(() => {
     void import("drag-drop-touch");
   }, []);
+
+  useEffect(() => {
+    if (isScoreOnly) router.replace(`/runs/${code}/lobby`);
+  }, [isScoreOnly, code, router]);
 
   useEffect(() => {
     if (!flash) return;

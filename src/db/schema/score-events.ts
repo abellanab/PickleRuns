@@ -9,8 +9,8 @@ export const scoreEvents = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     gameId: uuid("game_id").notNull().references(() => games.id, { onDelete: "cascade" }),
-    // RESTRICT — scoring history is permanent
-    queueEntryId: uuid("queue_entry_id").notNull().references(() => queueEntries.id, { onDelete: "restrict" }),
+    // RESTRICT — scoring history is permanent. NULL in score_only runs, which score by side.
+    queueEntryId: uuid("queue_entry_id").references(() => queueEntries.id, { onDelete: "restrict" }),
     team: gameTeam("team").notNull(),
     points: integer("points").notNull().default(1),
     // NULL = active point, non-null = undone

@@ -5,3 +5,9 @@ export const scorePointSchema = z.object({
 });
 
 export type ScorePointInput = z.infer<typeof scorePointSchema>;
+
+export const scoreSidePointSchema = z.object({
+  team: z.enum(["team_a", "team_b"]),
+});
+
+export type ScoreSidePointInput = z.infer<typeof scoreSidePointSchema>;
