@@ -60,6 +60,14 @@ export function useUploadAvatarMutation() {
   });
 }
 
+export function useDeleteAccountMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiDelete<{ deleted: true }>("/api/users/me", { confirm: "DELETE" }),
+    onSuccess: () => queryClient.clear(),
+  });
+}
+
 export function useRemoveAvatarMutation() {
   const queryClient = useQueryClient();
   return useMutation({

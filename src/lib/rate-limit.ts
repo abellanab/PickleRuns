@@ -15,6 +15,8 @@ export const RATE_LIMITS = {
   score: { limit: 600, window: "1 m" },
   queueReorder: { limit: 120, window: "1 m" },
   runLookup: { limit: 600, window: "1 m" },
+  passwordReset: { limit: 5, window: "1 h" },
+  accountDelete: { limit: 3, window: "1 h" },
 } as const;
 
 export type RateLimitPolicy = keyof typeof RATE_LIMITS;
@@ -22,13 +24,18 @@ export type RateLimitPolicy = keyof typeof RATE_LIMITS;
 interface RateLimitOptions {
   userId?: string;
   scope?: string;
+  // Overrides the IP / userId identifier, e.g. to limit per email address.
+  key?: string;
 }
+
+// Server actions have no Request, only the headers() store.
+type HeadersCarrier = { headers: Pick<Headers, "get"> };
 
 let redis: Redis | undefined;
 let warnedDisabled = false;
 const limiters = new Map<RateLimitPolicy, Ratelimit>();
 
-function clientIp(req: Request): string {
+function clientIp(req: HeadersCarrier): string {
   const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   if (forwarded) return forwarded;
   return req.headers.get("x-real-ip")?.trim() || "unknown";
@@ -63,7 +70,7 @@ function getLimiter(policy: RateLimitPolicy): Ratelimit | null {
 
 // Fails open: any Upstash problem allows the request rather than breaking the app.
 export async function rateLimit(
-  req: Request,
+  req: HeadersCarrier,
   policy: RateLimitPolicy,
   opts: RateLimitOptions = {},
 ): Promise<NextResponse | null> {
@@ -71,7 +78,7 @@ export async function rateLimit(
     const limiter = getLimiter(policy);
     if (!limiter) return null;
 
-    const identifier = `${opts.userId ?? clientIp(req)}${opts.scope ? `:${opts.scope}` : ""}`;
+    const identifier = `${opts.key ?? opts.userId ?? clientIp(req)}${opts.scope ? `:${opts.scope}` : ""}`;
     const result = await limiter.limit(identifier);
     if (result.success) return null;
 

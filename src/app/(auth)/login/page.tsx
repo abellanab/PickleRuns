@@ -99,9 +99,17 @@ function LoginForm() {
             </div>
 
             <div className="flex flex-col gap-1.5 animate-fade-up" style={{ animationDelay: "0.18s" }}>
-              <label className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted pl-[2px]">
-                Password
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted pl-[2px]">
+                  Password
+                </label>
+                <Link
+                  href="/forgot-password"
+                  className="-my-[15px] h-11 pl-3 flex items-center font-body text-[13px] font-semibold text-text-secondary underline underline-offset-2 decoration-border transition-colors hover:text-text-primary"
+                >
+                  Forgot password?
+                </Link>
+              </div>
               <div className="relative">
                 <input
                   name="password"

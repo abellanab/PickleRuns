@@ -36,8 +36,17 @@ export {
 
 export {
   updateProfileSchema,
+  deleteAccountSchema,
   type UpdateProfileInput,
+  type DeleteAccountInput,
 } from "./profile.validator";
+
+export {
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  type ForgotPasswordInput,
+  type ResetPasswordInput,
+} from "./auth.validator";
 
 export {
   createCourtSchema,

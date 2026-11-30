@@ -6,6 +6,7 @@ import { Clock, Check } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Topbar } from "@/components/ui/topbar";
 import HostRequestSheet from "@/components/ui/HostRequestSheet";
+import DeleteAccountDialog from "@/components/ui/DeleteAccountDialog";
 import { useHostStatus } from "@/hooks/use-host-request";
 import {
   useProfile,
@@ -35,6 +36,7 @@ const SECONDARY_BUTTON_CLASS =
 export default function AccountClient({ initialUser }: AccountClientProps) {
   const router = useRouter();
   const [showSheet, setShowSheet] = useState(false);
+  const [showDelete, setShowDelete] = useState(false);
   const { data: hostStatus, isError, refetch } = useHostStatus();
   const { data: profile } = useProfile();
 
@@ -272,6 +274,22 @@ export default function AccountClient({ initialUser }: AccountClientProps) {
         >
           Sign out
         </button>
+
+        <div className="flex flex-col gap-2.5 animate-fade-up lg:col-start-2" style={{ animationDelay: "0.2s" }}>
+          <span className={LABEL_CLASS}>Danger zone</span>
+          <div className="flex flex-col gap-3 px-[18px] py-4 rounded-md border border-danger/40 bg-bg-surface">
+            <span className="font-body text-[14px] text-text-secondary leading-[1.5]">
+              Permanently delete your account and every run you hosted.
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowDelete(true)}
+              className="w-full h-12 flex items-center justify-center rounded-md border border-danger/40 bg-danger/[0.06] text-[#ff6060] font-display text-[13px] font-black tracking-[0.08em] uppercase transition-all hover:bg-danger/[0.12]"
+            >
+              Delete account
+            </button>
+          </div>
+        </div>
       </div>
       </div>
 
@@ -280,6 +298,7 @@ export default function AccountClient({ initialUser }: AccountClientProps) {
         onClose={() => setShowSheet(false)}
         defaultName={displayName}
       />
+      <DeleteAccountDialog open={showDelete} onClose={() => setShowDelete(false)} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { db } from "@/db";
-import { users, queueEntries, runs } from "@/db/schema";
-import { and, eq, inArray } from "drizzle-orm";
+import { users, queueEntries, runs, games, gamePlayers, scoreEvents, courts } from "@/db/schema";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 export class ProfileNotFoundError extends Error {
   constructor() {
@@ -80,4 +80,39 @@ export async function getPaymentQrForRun(runId: string): Promise<string | null> 
     .where(eq(runs.id, runId))
     .limit(1);
   return row?.paymentQrUrl ?? null;
+}
+
+// Erases the account and everything the user hosted. game_players and score_events reference
+// queue_entries with ON DELETE RESTRICT, so rows go child-first; the cascade from auth.users only
+// covers public.users, host_requests and Supabase's own tables.
+export async function deleteAccount(userId: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    const hosted = await tx.select({ id: runs.id }).from(runs).where(eq(runs.hostId, userId));
+    const runIds = hosted.map((r) => r.id).sort();
+
+    // Same keys and acquisition order as createGame/joinQueue so live scoring and queue joins
+    // on these runs finish (or wait) before the rows disappear.
+    for (const runId of runIds) {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${runId}))`);
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${runId}), 2)`);
+    }
+
+    if (runIds.length > 0) {
+      const gameIds = tx.select({ id: games.id }).from(games).where(inArray(games.runId, runIds));
+      await tx.delete(scoreEvents).where(inArray(scoreEvents.gameId, gameIds));
+      await tx.delete(gamePlayers).where(inArray(gamePlayers.gameId, gameIds));
+      await tx.delete(games).where(inArray(games.runId, runIds));
+      await tx.delete(queueEntries).where(inArray(queueEntries.runId, runIds));
+      await tx.delete(courts).where(inArray(courts.runId, runIds));
+      await tx.delete(runs).where(inArray(runs.id, runIds));
+    }
+
+    // invites are keyed by email, not user id, so they need the address before auth.users goes.
+    await tx.execute(
+      sql`DELETE FROM public.invites WHERE lower(email) = (SELECT lower(email) FROM auth.users WHERE id = ${userId})`,
+    );
+    // Cascades to public.users (and host_requests) and, via SET NULL, detaches the user's
+    // queue entries in other hosts' runs.
+    await tx.execute(sql`DELETE FROM auth.users WHERE id = ${userId}`);
+  });
 }
