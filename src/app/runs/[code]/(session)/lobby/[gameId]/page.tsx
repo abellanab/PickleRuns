@@ -6,6 +6,7 @@ import { GameBreakdown, winnerText } from "@/components/ui/game-breakdown";
 import { TeamMatchup } from "@/components/ui/team-panel";
 import { useGameDetails } from "@/hooks/use-game";
 import { useRun } from "@/hooks/use-run";
+import { cn } from "@/lib/utils";
 
 export default function PastGamePage() {
   const { code, gameId } = useParams<{ code: string; gameId: string }>();
@@ -26,6 +27,7 @@ export default function PastGamePage() {
   const totalPoints = game ? game.scoreA + game.scoreB : 0;
   const topScorer = players[0] ?? null;
   const isQueueOnly = run?.runMode === "queue_only";
+  const isScoreOnly = run?.runMode === "score_only";
   const sideOf = (team: "team_a" | "team_b") =>
     players
       .filter((p) => p.team === team)
@@ -50,7 +52,13 @@ export default function PastGamePage() {
             {detailsQuery.isError ? "Couldn't load game." : "Loading…"}
           </div>
         ) : (
-          <div className="contents md:block md:w-full md:max-w-[720px] md:mx-auto md:px-6 lg:max-w-[1100px] lg:grid lg:grid-cols-2 lg:gap-x-8 lg:content-start lg:items-start lg:px-8 xl:max-w-[1200px] xl:px-10 3xl:max-w-[1400px]">
+          <div
+            className={cn(
+              "contents md:block md:w-full md:max-w-[720px] md:mx-auto md:px-6 lg:px-8 xl:px-10",
+              !isScoreOnly &&
+                "lg:max-w-[1100px] lg:grid lg:grid-cols-2 lg:gap-x-8 lg:content-start lg:items-start xl:max-w-[1200px] 3xl:max-w-[1400px]",
+            )}
+          >
             <div className="contents lg:flex lg:flex-col lg:min-w-0">
             {/* HEADER — game number + winner */}
             <div
@@ -123,6 +131,7 @@ export default function PastGamePage() {
             </div>
 
             {/* STAT STRIP — total points + top scorer */}
+            {!isScoreOnly && (
             <div
               className="flex items-center justify-center gap-4 mt-2.5 mx-5 animate-fade-up md:mx-0 md:mt-4"
               style={{ animationDelay: "0.12s" }}
@@ -139,12 +148,13 @@ export default function PastGamePage() {
                 </span>
               </div>
             </div>
+            )}
             </>
             )}
 
             </div>
 
-            {!isQueueOnly && (
+            {!isQueueOnly && !isScoreOnly && (
               <div className="animate-fade-up lg:min-w-0" style={{ animationDelay: "0.16s" }}>
                 <GameBreakdown
                   players={players}

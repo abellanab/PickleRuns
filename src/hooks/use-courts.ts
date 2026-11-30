@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/client";
-import type { GameData } from "@/hooks/use-game";
+import type { GameData, ScoreInput } from "@/hooks/use-game";
 import type { CourtColor } from "@/lib/court-colors";
 
 export type CourtPlayer = {
@@ -136,13 +136,20 @@ export function useCourtScoreMutation(code: string, gameId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ["court-score", code, gameId],
-    mutationFn: (input: { queueEntryId: string }) =>
+    mutationFn: (input: ScoreInput) =>
       apiPost<CourtScoreResult>(`/api/runs/${code}/games/${gameId}/score`, input),
-    onMutate: async ({ queueEntryId }) => {
+    onMutate: async (input) => {
       await queryClient.cancelQueries({ queryKey: ["courts", code] });
       const overview = queryClient.getQueryData<CourtsOverview>(["courts", code]);
       const game = overview?.courts.find((c) => c.game?.id === gameId)?.game;
-      const side = game?.sideA.some((p) => p.entryId === queueEntryId) ? "a" : "b";
+      const side =
+        "team" in input
+          ? input.team === "team_a"
+            ? "a"
+            : "b"
+          : game?.sideA.some((p) => p.entryId === input.queueEntryId)
+            ? "a"
+            : "b";
       queryClient.setQueryData<CourtsOverview>(["courts", code], (prev) =>
         patchCourtGame(prev, gameId, (g) => ({
           ...g,

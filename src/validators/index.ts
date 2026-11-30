@@ -21,7 +21,9 @@ export {
 
 export {
   scorePointSchema,
+  scoreSidePointSchema,
   type ScorePointInput,
+  type ScoreSidePointInput,
 } from "./score.validator";
 
 export {

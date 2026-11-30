@@ -6,6 +6,7 @@ import { ChevronRight } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { HostTag } from "@/components/ui/host-tag";
 import { Button } from "@/components/ui/button";
+import { ScoreBoard } from "@/components/ui/score-board";
 import { TeamMatchup } from "@/components/ui/team-panel";
 import type { CourtLastGame, CourtPlayer, CourtState, FillProposal } from "@/hooks/use-courts";
 import { courtColorStyle } from "@/lib/court-colors";
@@ -17,6 +18,7 @@ interface CourtCardProps {
   code: string;
   court: CourtState;
   runMode: RunWire["runMode"];
+  winByTwo: boolean;
   isHost: boolean;
   canRemove: boolean;
   proposal: FillProposal | null;
@@ -30,6 +32,7 @@ interface CourtCardProps {
   scoreError: string | null;
   undoPending: boolean;
   onScorePlayer: (entryId: string) => void;
+  onScoreSide: (team: Winner) => void;
   onUndo: () => void;
   onEndTap: () => void;
   onPickWinner: (winner: Winner) => void;
@@ -52,6 +55,7 @@ export function CourtCard({
   code,
   court,
   runMode,
+  winByTwo,
   isHost,
   canRemove,
   proposal,
@@ -65,6 +69,7 @@ export function CourtCard({
   scoreError,
   undoPending,
   onScorePlayer,
+  onScoreSide,
   onUndo,
   onEndTap,
   onPickWinner,
@@ -77,7 +82,8 @@ export function CourtCard({
   const game = court.game;
   const title = court.name ?? `Court ${court.number}`;
   const showScore = runMode !== "queue_only";
-  const isQueueMode = runMode !== "score_only";
+  const isScoreOnly = runMode === "score_only";
+  const isQueueMode = !isScoreOnly;
   const canTapScore = isHost && showScore;
   const assignHref = `/runs/${code}/courts/${court.id}/assign`;
   const selectingWinner = isHost && askWinner && !showScore;
@@ -97,7 +103,9 @@ export function CourtCard({
       <div className="px-4 pt-3.5 pb-4 flex flex-col gap-3">
         {game ? (
           <>
-            <LiveArea href={showScore ? `/runs/${code}/game?gameId=${game.id}&from=lobby` : null}>
+            <LiveArea
+              href={showScore && !isScoreOnly ? `/runs/${code}/game?gameId=${game.id}&from=lobby` : null}
+            >
               <div className="flex items-center justify-between">
                 <span className={labelClass}>{title}</span>
                 <span className="flex items-center gap-1.5 font-display text-[11px] font-bold tracking-[0.1em] uppercase text-[#3ddc84]">
@@ -105,7 +113,15 @@ export function CourtCard({
                   Live
                 </span>
               </div>
-              {showScore ? (
+              {isScoreOnly ? (
+                <ScoreBoard
+                  scoreA={game.scoreA}
+                  scoreB={game.scoreB}
+                  scoreGoal={game.scoreGoal}
+                  winByTwo={winByTwo}
+                  onScore={canTapScore && !askWinner ? onScoreSide : undefined}
+                />
+              ) : showScore ? (
                 <div className="flex flex-col items-center gap-1">
                   <div className="grid w-full grid-cols-[1fr_auto_1fr] items-end gap-2">
                     <div className="flex min-w-0 flex-col items-center gap-1">
@@ -137,7 +153,7 @@ export function CourtCard({
                   disabled={endPending}
                 />
               )}
-              {showScore && (
+              {showScore && !isScoreOnly && (
                 <span className="flex items-center justify-center gap-0.5 font-display text-[12px] font-extrabold tracking-[0.12em] uppercase text-accent">
                   Watch live
                   <ChevronRight className="w-4 h-4" aria-hidden="true" />
@@ -145,7 +161,7 @@ export function CourtCard({
               )}
             </LiveArea>
 
-            {canTapScore && !askWinner && (
+            {canTapScore && !askWinner && !isScoreOnly && (
               <div className="grid grid-cols-2 gap-2">
                 <ScoreColumn label="Side A" players={game.sideA} onScore={onScorePlayer} />
                 <ScoreColumn label="Side B" players={game.sideB} onScore={onScorePlayer} />
@@ -241,7 +257,7 @@ export function CourtCard({
               </span>
             </div>
             {court.lastGame ? (
-              <LastMatch last={court.lastGame} showScore={showScore} />
+              <LastMatch last={court.lastGame} showScore={showScore} scoreOnly={isScoreOnly} />
             ) : (
               <span className="font-body text-[13px] text-text-muted">No match in progress</span>
             )}
@@ -256,10 +272,16 @@ export function CourtCard({
               />
             )}
 
-            {isHost && !isQueueMode && (
-              <Link href={assignHref} className={primaryLinkClass}>
-                Set up match
-              </Link>
+            {isHost && isScoreOnly && (
+              <Button
+                variant="primary"
+                size="lg"
+                onClick={onStart}
+                disabled={startPending}
+                className="w-full min-h-[48px]"
+              >
+                {startPending ? "Starting…" : "Start match"}
+              </Button>
             )}
 
             {startError && <p className={errorClass}>{startError}</p>}
@@ -411,7 +433,15 @@ function FillOffer({
   );
 }
 
-function LastMatch({ last, showScore }: { last: CourtLastGame; showScore: boolean }) {
+function LastMatch({
+  last,
+  showScore,
+  scoreOnly,
+}: {
+  last: CourtLastGame;
+  showScore: boolean;
+  scoreOnly: boolean;
+}) {
   const winners = last.winner === "team_a" ? last.sideA : last.winner === "team_b" ? last.sideB : null;
   const losers = last.winner === "team_a" ? last.sideB : last.winner === "team_b" ? last.sideA : null;
   if (!showScore && winners && losers) {
@@ -433,10 +463,12 @@ function LastMatch({ last, showScore }: { last: CourtLastGame; showScore: boolea
     <div className="flex flex-col gap-0.5">
       <span className="font-display text-[12px] font-bold text-text-secondary">
         Last match: {winnerLabel}
-        {showScore ? ` ${last.scoreA}–${last.scoreB}` : ""}
+        {showScore && !scoreOnly ? ` ${last.scoreA}–${last.scoreB}` : ""}
       </span>
       <span className="font-body text-[12px] text-text-muted md:break-words">
-        {names(last.sideA)} vs {names(last.sideB)}
+        {scoreOnly
+          ? `Side A ${last.scoreA}–${last.scoreB} Side B`
+          : `${names(last.sideA)} vs ${names(last.sideB)}`}
       </span>
     </div>
   );

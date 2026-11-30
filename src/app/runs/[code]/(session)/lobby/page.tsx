@@ -12,6 +12,7 @@ import { QueuePanel } from "@/components/ui/queue-panel";
 import { SessionTopbar } from "@/components/ui/session-topbar";
 import { ApiError } from "@/lib/api/client";
 import { COURT_COLORS, type CourtColor } from "@/lib/court-colors";
+import { cn } from "@/lib/utils";
 import { useRunRealtime } from "@/hooks/use-run-realtime";
 import {
   useAddCourtMutation,
@@ -146,7 +147,15 @@ export default function LobbyPage() {
     !courtsLoading &&
     !courtsQuery.isError;
 
-  const hostJoin = useHostJoinAsPlayer(code, canManageRun);
+  const hostJoin = useHostJoinAsPlayer(code, canManageRun && isQueueMode);
+  const courtsGridClass = cn(
+    "px-5 mt-4 flex flex-col gap-3 animate-fade-up md:px-0 md:grid md:gap-4",
+    run?.runMode === "score_only"
+      ? courts.length === 1
+        ? "md:grid-cols-1 md:max-w-[720px] md:mx-auto xl:max-w-[880px] 3xl:max-w-[1100px]"
+        : "md:grid-cols-[repeat(auto-fill,minmax(360px,1fr))] 3xl:gap-6"
+      : "md:grid-cols-[repeat(auto-fill,minmax(300px,1fr))] 2xl:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]",
+  );
 
   useRunRealtime(run?.id ?? null, code);
 
@@ -234,12 +243,16 @@ export default function LobbyPage() {
               </div>
               <span className="font-display text-[13px] font-semibold tracking-[0.02em] text-text-secondary mt-1 block">
                 {runStatsQuery.data.gameCount} {runStatsQuery.data.gameCount === 1 ? "game" : "games"}
-                {" · "}
-                {runStatsQuery.data.playerCount} {runStatsQuery.data.playerCount === 1 ? "player" : "players"}
+                {isQueueMode && (
+                  <>
+                    {" · "}
+                    {runStatsQuery.data.playerCount} {runStatsQuery.data.playerCount === 1 ? "player" : "players"}
+                  </>
+                )}
               </span>
 
               {/* Top scorers leaderboard */}
-              {runStatsQuery.data.topScorers.length > 0 ? (
+              {!isQueueMode ? null : runStatsQuery.data.topScorers.length > 0 ? (
                 <div className="mt-3.5 pt-3.5 border-t border-border">
                   <div className="flex items-center justify-between">
                     <span className="font-display text-[10px] font-bold tracking-[0.14em] uppercase text-accent">
@@ -284,10 +297,7 @@ export default function LobbyPage() {
 
         {/* COURTS */}
         {!loading && run && run.status !== "completed" && (
-          <div
-            className="px-5 mt-4 flex flex-col gap-3 animate-fade-up md:px-0 md:grid md:grid-cols-[repeat(auto-fill,minmax(300px,1fr))] md:gap-4 2xl:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]"
-            style={{ animationDelay: "0.06s" }}
-          >
+          <div className={courtsGridClass} style={{ animationDelay: "0.06s" }}>
             {courtsLoading && (
               <>
                 <div className="h-[140px] rounded-lg bg-bg-surface animate-pulse" />
@@ -424,6 +434,10 @@ function CourtSlot({ code, court, run, isHost, canRemove }: CourtSlotProps) {
   }
 
   function handleStart() {
+    if (run.runMode === "score_only") {
+      startMutation.mutate({ courtId: court.id, sideA: [], sideB: [] });
+      return;
+    }
     if (!proposal) return;
     startMutation.mutate({
       courtId: court.id,
@@ -449,6 +463,7 @@ function CourtSlot({ code, court, run, isHost, canRemove }: CourtSlotProps) {
       code={code}
       court={court}
       runMode={run.runMode}
+      winByTwo={run.winByTwo}
       isHost={isHost}
       canRemove={canRemove}
       proposal={proposal}
@@ -462,6 +477,7 @@ function CourtSlot({ code, court, run, isHost, canRemove }: CourtSlotProps) {
       scoreError={scoreError}
       undoPending={undoMutation.isPending}
       onScorePlayer={(queueEntryId) => scoreMutation.mutate({ queueEntryId })}
+      onScoreSide={(team) => scoreMutation.mutate({ team })}
       onUndo={() => undoMutation.mutate()}
       onEndTap={handleEndTap}
       onPickWinner={endMatch}

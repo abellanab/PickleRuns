@@ -128,13 +128,15 @@ export async function createGame(
   if (!run) throw new RunNotFoundError();
   if (run.status === "completed") throw new RunCompletedError();
 
+  const isScoreOnly = run.runMode === "score_only";
   const allEntryIds = [...sideAIds, ...sideBIds];
-  const sizesValid =
-    sideAIds.length >= 1 &&
-    sideAIds.length <= 2 &&
-    sideBIds.length >= 1 &&
-    sideBIds.length <= 2 &&
-    Math.abs(sideAIds.length - sideBIds.length) <= 1;
+  const sizesValid = isScoreOnly
+    ? allEntryIds.length === 0
+    : sideAIds.length >= 1 &&
+      sideAIds.length <= 2 &&
+      sideBIds.length >= 1 &&
+      sideBIds.length <= 2 &&
+      Math.abs(sideAIds.length - sideBIds.length) <= 1;
   if (!sizesValid || new Set(allEntryIds).size !== allEntryIds.length) throw new InvalidRosterError();
 
   try {
@@ -150,14 +152,16 @@ export async function createGame(
         .limit(1);
       if (!court) throw new CourtNotFoundError();
 
-      const valid = await tx
-        .select({ id: queueEntries.id })
-        .from(queueEntries)
-        .where(and(inArray(queueEntries.id, allEntryIds), eq(queueEntries.runId, runId)));
-      if (valid.length !== allEntryIds.length) throw new InvalidEntryIdsError();
+      if (!isScoreOnly) {
+        const valid = await tx
+          .select({ id: queueEntries.id })
+          .from(queueEntries)
+          .where(and(inArray(queueEntries.id, allEntryIds), eq(queueEntries.runId, runId)));
+        if (valid.length !== allEntryIds.length) throw new InvalidEntryIdsError();
 
-      const eligible = new Set((await getEligiblePlayers(runId, tx)).map((p) => p.entryId));
-      if (!allEntryIds.every((id) => eligible.has(id))) throw new PlayerUnavailableError();
+        const eligible = new Set((await getEligiblePlayers(runId, tx)).map((p) => p.entryId));
+        if (!allEntryIds.every((id) => eligible.has(id))) throw new PlayerUnavailableError();
+      }
 
       const [{ maxNum }] = await tx
         .select({ maxNum: sql<number>`COALESCE(MAX(${games.gameNumber}), 0)` })
@@ -176,10 +180,12 @@ export async function createGame(
         })
         .returning();
 
-      await tx.insert(gamePlayers).values([
-        ...sideAIds.map((id) => ({ gameId: game.id, queueEntryId: id, team: "team_a" as const })),
-        ...sideBIds.map((id) => ({ gameId: game.id, queueEntryId: id, team: "team_b" as const })),
-      ]);
+      if (!isScoreOnly) {
+        await tx.insert(gamePlayers).values([
+          ...sideAIds.map((id) => ({ gameId: game.id, queueEntryId: id, team: "team_a" as const })),
+          ...sideBIds.map((id) => ({ gameId: game.id, queueEntryId: id, team: "team_b" as const })),
+        ]);
+      }
 
       return game;
     });
@@ -203,8 +209,8 @@ export type PlayerWithStats = {
 
 export type ScoreEventEntry = {
   id: string;
-  queueEntryId: string;
-  displayName: string;
+  queueEntryId: string | null;
+  displayName: string | null;
   team: "team_a" | "team_b";
   points: number;
   createdAt: string;
@@ -264,7 +270,7 @@ export async function getGameWithDetails(gameId: string): Promise<GameWithDetail
         createdAt: scoreEvents.createdAt,
       })
       .from(scoreEvents)
-      .innerJoin(queueEntries, eq(queueEntries.id, scoreEvents.queueEntryId))
+      .leftJoin(queueEntries, eq(queueEntries.id, scoreEvents.queueEntryId))
       .where(and(eq(scoreEvents.gameId, gameId), isNull(scoreEvents.voidedAt)))
       .orderBy(desc(scoreEvents.createdAt))
       .limit(10),
@@ -293,10 +299,12 @@ export async function getGameWithDetails(gameId: string): Promise<GameWithDetail
 
 // ─── Scoring ──────────────────────────────────────────────────────────────────
 
+export type ScoreTarget = { queueEntryId: string } | { team: "team_a" | "team_b" };
+
 export async function recordScore(
   gameId: string,
   runId: string,
-  queueEntryId: string,
+  target: ScoreTarget,
 ): Promise<{ event: ScoreEvent; game: Game }> {
   return db.transaction(async (tx) => {
     // Row lock so a concurrent endGame (which also locks this row) cannot close
@@ -314,13 +322,20 @@ export async function recordScore(
     const [run] = await tx.select().from(runs).where(eq(runs.id, runId)).limit(1);
     if (!run) throw new RunNotFoundError();
 
-    const [member] = await tx
-      .select({ team: gamePlayers.team })
-      .from(gamePlayers)
-      .where(and(eq(gamePlayers.gameId, gameId), eq(gamePlayers.queueEntryId, queueEntryId)))
-      .limit(1);
-    if (!member) throw new PlayerNotInGameError();
-    const team = member.team;
+    let team: "team_a" | "team_b";
+    let queueEntryId: string | null = null;
+    if ("team" in target) {
+      team = target.team;
+    } else {
+      const [member] = await tx
+        .select({ team: gamePlayers.team })
+        .from(gamePlayers)
+        .where(and(eq(gamePlayers.gameId, gameId), eq(gamePlayers.queueEntryId, target.queueEntryId)))
+        .limit(1);
+      if (!member) throw new PlayerNotInGameError();
+      team = member.team;
+      queueEntryId = target.queueEntryId;
+    }
 
     // Dedup guard — reject an identical score event landing within the window.
     // Safe because the FOR UPDATE lock above serializes scores for this game, so
@@ -331,7 +346,9 @@ export async function recordScore(
       .where(
         and(
           eq(scoreEvents.gameId, gameId),
-          eq(scoreEvents.queueEntryId, queueEntryId),
+          queueEntryId === null
+            ? isNull(scoreEvents.queueEntryId)
+            : eq(scoreEvents.queueEntryId, queueEntryId),
           eq(scoreEvents.team, team),
           isNull(scoreEvents.voidedAt),
           sql`${scoreEvents.createdAt} >= NOW() - (${SCORE_DEDUP_MS} || ' milliseconds')::interval`,
@@ -447,7 +464,7 @@ export async function endGame(
     else if (run.runMode === "queue_only") throw new WinnerRequiredError();
     else if (game.scoreA > game.scoreB) winner = "team_a";
     else if (game.scoreB > game.scoreA) winner = "team_b";
-    else if (run.rotationStyle === "winner_stays") throw new WinnerRequiredError();
+    else if (run.rotationStyle === "winner_stays" && run.runMode !== "score_only") throw new WinnerRequiredError();
 
     const now = new Date();
 

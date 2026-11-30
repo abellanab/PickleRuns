@@ -49,7 +49,7 @@ export default function QueuePage() {
 
   const isHost = !!userId && !!run && userId === run.hostId;
   const canManageRun = isHost && run?.status !== "completed";
-  const hostJoin = useHostJoinAsPlayer(code, canManageRun);
+  const hostJoin = useHostJoinAsPlayer(code, canManageRun && run?.runMode !== "score_only");
 
   const onCourtCount = queue.onCourt.length;
   const waitingCount = queue.waiting.filter((e) => e.status === "waiting").length;

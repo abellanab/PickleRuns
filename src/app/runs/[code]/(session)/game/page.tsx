@@ -6,6 +6,7 @@ import Link from "next/link";
 import { RotateCcw } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { HostTag } from "@/components/ui/host-tag";
+import { ScoreBoard } from "@/components/ui/score-board";
 import { SessionTopbar } from "@/components/ui/session-topbar";
 import { useGameRealtime } from "@/hooks/use-game-realtime";
 import {
@@ -16,7 +17,7 @@ import {
   useUndoScoreMutation,
   type PlayerData,
 } from "@/hooks/use-game";
-import { useCourts } from "@/hooks/use-courts";
+import { isDuplicateScoreError, useCourts } from "@/hooks/use-courts";
 import { courtColorStyle } from "@/lib/court-colors";
 import { cn } from "@/lib/utils";
 import { useRun } from "@/hooks/use-run";
@@ -66,6 +67,7 @@ export default function GamePage() {
   useGameRealtime(run?.id ?? null, code, currentGameId);
 
   const isQueueOnly = run?.runMode === "queue_only";
+  const scoreOnly = run?.runMode === "score_only";
 
   useEffect(() => {
     if (isQueueOnly) router.replace(`/runs/${code}/lobby`);
@@ -107,6 +109,11 @@ export default function GamePage() {
   function score(queueEntryId: string) {
     if (!canScore || submitting) return;
     scoreMutation.mutate({ queueEntryId });
+  }
+
+  function scoreSide(team: Side) {
+    if (!canScore) return;
+    scoreMutation.mutate({ team });
   }
 
   function undo() {
@@ -158,7 +165,7 @@ export default function GamePage() {
   const winByTwo = run?.winByTwo ?? false;
   const scoreGoal = game.scoreGoal;
   const endError = endGameMutation.isError ? endGameMutation.error.message : null;
-  const scoreError = scoreMutation.isError
+  const scoreError = scoreMutation.isError && !isDuplicateScoreError(scoreMutation.error)
     ? scoreMutation.error.message
     : undoMutation.isError
       ? undoMutation.error.message
@@ -166,7 +173,11 @@ export default function GamePage() {
 
   return (
     <div
-      className="flex flex-col h-full overflow-hidden relative lg:grid lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_440px] lg:grid-rows-[auto_auto_minmax(0,1fr)_auto] 3xl:w-full 3xl:max-w-[1760px] 3xl:mx-auto"
+      className={cn(
+        "flex flex-col h-full overflow-hidden relative 3xl:w-full 3xl:max-w-[1760px] 3xl:mx-auto",
+        !scoreOnly &&
+          "lg:grid lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_440px] lg:grid-rows-[auto_auto_minmax(0,1fr)_auto]",
+      )}
       style={currentCourt?.color ? courtColorStyle(currentCourt.color) : undefined}
     >
       <div className="contents lg:block lg:col-span-2 lg:row-start-1">
@@ -231,7 +242,38 @@ export default function GamePage() {
         </div>
       )}
 
-      <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar lg:contents">
+      <div
+        className={cn(
+          "flex-1 min-h-0 overflow-y-auto custom-scrollbar",
+          scoreOnly ? "flex flex-col" : "lg:contents",
+        )}
+      >
+        {scoreOnly ? (
+          <div className="my-auto w-full px-5 py-3 flex flex-col gap-4 md:mx-auto md:max-w-[960px] md:px-6 lg:max-w-[1200px] xl:max-w-[1400px] 3xl:max-w-[1600px]">
+            <ScoreBoard
+              size="page"
+              scoreA={game.scoreA}
+              scoreB={game.scoreB}
+              scoreGoal={scoreGoal}
+              winByTwo={winByTwo}
+              winner={isCompleted ? game.winner : null}
+              onScore={canScore ? scoreSide : undefined}
+              disabled={undoMutation.isPending}
+            />
+            {isCompleted && (
+              <MatchOverCard
+                winner={game.winner}
+                homeHref={homeHref}
+                homeLabel={homeLabel}
+                className="md:mx-auto md:w-full md:max-w-[560px]"
+              />
+            )}
+            {scoreError && (
+              <p className="font-display text-[12px] font-bold text-warning text-center">{scoreError}</p>
+            )}
+          </div>
+        ) : (
+        <>
         <div className="contents lg:flex lg:flex-col lg:col-start-1 lg:row-start-2 lg:row-span-3 lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-border custom-scrollbar">
           <div className={cn("px-5 mt-1 md:px-6 lg:px-8 xl:px-10 lg:mt-auto", !isCompleted && "lg:mb-auto")}>
             <div className="grid grid-cols-[1fr_auto_1fr] items-center py-2 gap-2 md:gap-4">
@@ -256,20 +298,12 @@ export default function GamePage() {
           </div>
 
           {isCompleted && (
-            <div className="mx-5 mt-4 rounded-md border border-border-accent bg-accent-glow px-4 py-4 flex flex-col items-center gap-3 md:mx-auto md:w-[calc(100%-3rem)] md:max-w-[560px] lg:mb-auto lg:mt-6 lg:w-[calc(100%-4rem)] xl:w-[calc(100%-5rem)]">
-              <span className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted">
-                Match over
-              </span>
-              <span className="font-display text-[26px] font-black tracking-[0.02em] uppercase text-accent leading-none md:text-[32px]">
-                {game.winner ? `${SIDE_LABEL[game.winner]} wins` : "Final"}
-              </span>
-              <Link
-                href={homeHref}
-                className="w-full min-h-[48px] rounded-md bg-accent text-bg font-display text-[14px] font-extrabold tracking-[0.1em] uppercase flex items-center justify-center active:scale-[0.98]"
-              >
-                {homeLabel}
-              </Link>
-            </div>
+            <MatchOverCard
+              winner={game.winner}
+              homeHref={homeHref}
+              homeLabel={homeLabel}
+              className="mx-5 mt-4 md:mx-auto md:w-[calc(100%-3rem)] md:max-w-[560px] lg:mb-auto lg:mt-6 lg:w-[calc(100%-4rem)] xl:w-[calc(100%-5rem)]"
+            />
           )}
         </div>
 
@@ -299,25 +333,40 @@ export default function GamePage() {
             </p>
           )}
         </div>
+        </>
+        )}
       </div>
 
       {canScore && (
-        <div className="bottom-bar flex-col !items-stretch gap-2 md:flex-row md:px-6 md:pb-6 lg:flex-col lg:col-start-2 lg:row-start-4 lg:mt-0 lg:px-5 lg:pb-5 xl:px-6">
+        <div
+          className={cn(
+            "bottom-bar flex-col !items-stretch gap-2 md:flex-row md:px-6 md:pb-6",
+            scoreOnly
+              ? "md:mx-auto md:w-full md:max-w-[960px] lg:max-w-[1200px] xl:max-w-[1400px] 3xl:max-w-[1600px]"
+              : "lg:flex-col lg:col-start-2 lg:row-start-4 lg:mt-0 lg:px-5 lg:pb-5 xl:px-6",
+          )}
+        >
           <button
             type="button"
             onClick={undo}
             disabled={submitting || !lastEvent}
-            className="w-full min-h-[48px] px-4 flex items-center justify-center gap-2 rounded-md border border-border bg-bg-surface text-text-secondary font-display text-[13px] font-bold tracking-[0.08em] uppercase active:bg-bg-hover disabled:opacity-40 md:flex-1 md:w-auto lg:flex-none lg:w-full"
+            className={cn(
+              "w-full min-h-[48px] px-4 flex items-center justify-center gap-2 rounded-md border border-border bg-bg-surface text-text-secondary font-display text-[13px] font-bold tracking-[0.08em] uppercase active:bg-bg-hover disabled:opacity-40 md:flex-1 md:w-auto",
+              !scoreOnly && "lg:flex-none lg:w-full",
+            )}
           >
             <RotateCcw className="w-4 h-4 flex-shrink-0" />
             <span className="truncate">
-              {lastEvent ? `Undo · ${lastEvent.displayName}` : "Undo"}
+              {lastEvent ? `Undo · ${lastEvent.displayName ?? SIDE_LABEL[lastEvent.team]}` : "Undo"}
             </span>
           </button>
           <button
             type="button"
             onClick={() => setShowEndSheet(true)}
-            className="w-full min-h-[48px] rounded-md border border-danger bg-danger/[0.08] text-[#ff6060] font-display text-[13px] font-black tracking-[0.1em] uppercase active:bg-danger/[0.16] md:w-[220px] md:flex-shrink-0 lg:w-full"
+            className={cn(
+              "w-full min-h-[48px] rounded-md border border-danger bg-danger/[0.08] text-[#ff6060] font-display text-[13px] font-black tracking-[0.1em] uppercase active:bg-danger/[0.16] md:w-[220px] md:flex-shrink-0",
+              !scoreOnly && "lg:w-full",
+            )}
           >
             End match
           </button>
@@ -388,6 +437,40 @@ export default function GamePage() {
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+function MatchOverCard({
+  winner,
+  homeHref,
+  homeLabel,
+  className,
+}: {
+  winner: Side | null;
+  homeHref: string;
+  homeLabel: string;
+  className: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "rounded-md border border-border-accent bg-accent-glow px-4 py-4 flex flex-col items-center gap-3",
+        className,
+      )}
+    >
+      <span className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted">
+        Match over
+      </span>
+      <span className="font-display text-[26px] font-black tracking-[0.02em] uppercase text-accent leading-none md:text-[32px]">
+        {winner ? `${SIDE_LABEL[winner]} wins` : "Final"}
+      </span>
+      <Link
+        href={homeHref}
+        className="w-full min-h-[48px] rounded-md bg-accent text-bg font-display text-[14px] font-extrabold tracking-[0.1em] uppercase flex items-center justify-center active:scale-[0.98]"
+      >
+        {homeLabel}
+      </Link>
     </div>
   );
 }

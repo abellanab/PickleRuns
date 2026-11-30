@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { courtColorStyle } from "@/lib/court-colors";
-import { useCourts, type CourtGame } from "@/hooks/use-courts";
+import { useCourts, type CourtGame, type CourtState } from "@/hooks/use-courts";
 import { useQueue } from "@/hooks/use-queue";
 import { usePaymentQr } from "@/hooks/use-payment-qr";
 import { useRun } from "@/hooks/use-run";
@@ -16,6 +16,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { HostTag } from "@/components/ui/host-tag";
 import { PaymentQrCard } from "@/components/ui/payment-qr-card";
 import { LiveScoreRow } from "@/components/ui/live-score-row";
+import { ScoreBoard } from "@/components/ui/score-board";
 import { TeamMatchup } from "@/components/ui/team-panel";
 import { getQueueNumber } from "@/components/ui/player-status-banner";
 
@@ -71,6 +72,17 @@ export function PlayerLiveView({
   useEffect(() => {
     if (entryGone) onEntryGone();
   }, [entryGone, onEntryGone]);
+
+  if (run?.runMode === "score_only" && courts) {
+    return (
+      <ScoreOnlyLiveView
+        runCode={runCode}
+        runName={runName}
+        courts={courts}
+        winByTwo={run.winByTwo}
+      />
+    );
+  }
 
   if (!run || !queue || !courts || entryGone) {
     return (
@@ -250,6 +262,70 @@ export function PlayerLiveView({
         <FooterLink href={`/runs/${runCode}/payment`}>
           <Wallet className="w-4 h-4 shrink-0" />
           <span className="truncate">Payment</span>
+        </FooterLink>
+      </div>
+    </div>
+  );
+}
+
+function ScoreOnlyLiveView({
+  runCode,
+  runName,
+  courts,
+  winByTwo,
+}: {
+  runCode: string;
+  runName: string;
+  courts: CourtState[];
+  winByTwo: boolean;
+}) {
+  const live = courts.flatMap((c) => (c.game ? [{ court: c, game: c.game }] : []));
+
+  return (
+    <div className="app-shell px-5 pb-10 md:w-full md:max-w-[1200px] md:px-6 lg:px-8 xl:px-10 2xl:max-w-[1360px] 3xl:max-w-[1560px]">
+      <div className="pt-10 animate-fade-up md:border-b md:border-border md:pb-4 md:pt-8">
+        <span className="font-display text-[11px] font-bold tracking-[0.16em] uppercase text-text-muted md:text-[12px]">
+          {runName}
+        </span>
+      </div>
+
+      <div
+        className={cn(
+          "mt-6 flex flex-col gap-4",
+          live.length === 1
+            ? "md:mx-auto md:w-full md:max-w-[720px] xl:max-w-[880px] 3xl:max-w-[1100px]"
+            : "md:grid md:grid-cols-[repeat(auto-fill,minmax(360px,1fr))]"
+        )}
+      >
+        {live.length === 0 && (
+          <p className="font-body text-[13px] text-text-muted">No match in progress</p>
+        )}
+        {live.map(({ court, game }) => (
+          <div
+            key={game.id}
+            className="rounded-lg border border-border-accent bg-bg-surface px-4 py-3.5 flex flex-col gap-3"
+            style={court.color ? courtColorStyle(court.color) : undefined}
+          >
+            <div className="flex items-center justify-between">
+              <span className={labelClass}>{court.name ?? `Court ${court.number}`}</span>
+              <span className="flex items-center gap-1.5 font-display text-[11px] font-bold tracking-[0.1em] uppercase text-[#3ddc84]">
+                <span className="w-[7px] h-[7px] rounded-full bg-[#3ddc84] animate-live-pulse" />
+                Live
+              </span>
+            </div>
+            <ScoreBoard
+              scoreA={game.scoreA}
+              scoreB={game.scoreB}
+              scoreGoal={game.scoreGoal}
+              winByTwo={winByTwo}
+            />
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-8 flex gap-2.5">
+        <FooterLink href={`/runs/${runCode}/lobby`}>
+          <span className="truncate">All courts</span>
         </FooterLink>
       </div>
     </div>

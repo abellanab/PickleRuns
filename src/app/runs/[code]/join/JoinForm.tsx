@@ -64,8 +64,14 @@ export function JoinPageClient({ runCode, currentUser }: Props) {
             This run has no queue
           </span>
           <span className="font-body text-[13px] text-text-muted">
-            Ask the host to add you.
+            Scores are kept by the host. Follow along live.
           </span>
+          <Link
+            href={`/runs/${runCode}/lobby`}
+            className="mt-4 min-h-[44px] inline-flex items-center font-display text-[13px] font-bold tracking-[0.08em] uppercase text-accent underline underline-offset-2"
+          >
+            Watch live scores
+          </Link>
           <Link
             href="/"
             className="mt-4 min-h-[44px] inline-flex items-center font-display text-[13px] font-bold tracking-[0.08em] uppercase text-accent underline underline-offset-2"
