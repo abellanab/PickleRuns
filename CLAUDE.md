@@ -227,8 +227,11 @@ db (src/db, Drizzle) / Supabase
 ### Testing
 - Vitest, node environment. Tests are colocated as `*.test.ts` next to the source (`src/**/*.test.ts`); import `describe`/`it`/`expect`/`vi` from `"vitest"` (no globals).
 - `npm test` runs the suite once, `npm run test:watch` watches, `npm run typecheck` runs `tsc --noEmit`.
-- CI (`.github/workflows/ci.yml`) runs lint, typecheck, test and build on every PR and on pushes to `main`.
-- Tests never touch the shared Supabase database, Upstash or the network: test pure logic and mock `@/db` / `fetch` where a module imports them. `server-only` is aliased to a stub in `vitest.config.ts`. DB-level tests (triggers, RLS) are a later phase against a separate database.
+- CI (`.github/workflows/ci.yml`) runs lint, typecheck, test and build in the `ci` job and `npm run test:db` in a separate `db` job, on every PR and on pushes to `main`.
+- Unit tests never touch any database, Upstash or the network: test pure logic and mock `@/db` / `fetch` where a module imports them. `server-only` is aliased to a stub in `vitest.config.ts`, which excludes `*.db.test.ts`.
+- `npm run test:db` (`vitest.db.config.ts`, files `src/**/*.db.test.ts`, helpers in `src/test/db/`) runs against a throwaway embedded Postgres (`embedded-postgres`) on 127.0.0.1 with a random port, booted once in `globalSetup` and deleted at the end. It is the only place tests may use a database, and never the shared Supabase one: the harness refuses any non-local URL or one matching `DATABASE_URL`/`DIRECT_URL`, never loads `.env`, and workers get the throwaway URL injected before `@/db` is imported.
+- The test database is `db/baseline/schema.sql` plus every migration not listed in `applied-migrations.json`, applied programmatically, so a new migration is exercised automatically. `src/test/db/supabase-stub.sql` runs first and fakes only the Supabase parts: roles `anon`/`authenticated`/`service_role`, `auth.users` (id, email, raw_user_meta_data) and `auth.uid()`, default grants, the `supabase_realtime` publication, and `realtime.send`, which logs to `public.test_realtime_log` (or raises when `test.realtime_send_fails` is `on`). Regenerate the baseline (`npm run db:baseline:generate`) after migrations are applied in prod to keep the replay short.
+- Each DB test file calls `resetDatabase` in `beforeEach` (truncates all public tables and `auth.users`). Build data with `src/test/db/factory.ts`; use `completeGame` to fire the rotation trigger and `asRole` to run queries as `anon`/`authenticated` for RLS checks.
 
 ### Monitoring
 - `GET /api/health` is public, not rate-limited and `no-store`. It runs `checkDatabase()` (`src/services/health.service.ts`, 2s timeout) and returns 200 `{ status, db, version }` or 503 `UNHEALTHY`. Point an uptime monitor at it.
@@ -377,5 +380,5 @@ Note: Next.js 16 replaces `middleware.ts` with `proxy.ts`. The project is on Nex
 - Do not use calc(50vw - Npx), 100vw-based offsets, or hard-coded 480px for fixed elements; use var(--rail-w)
 - Do not wrap page content in elements with transform/filter/will-change (they break fixed children)
 - Do not add comments explaining what code does — only add comments explaining why when the reason is non-obvious
-- Do not write tests that connect to the shared Supabase database
+- Do not write tests that connect to the shared Supabase database; database tests (`*.db.test.ts`) may only use the throwaway database from `npm run test:db`, and unit tests stay database-free
 - Do not create new files unless the task requires it (a restructuring task is the one exception)
