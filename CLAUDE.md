@@ -250,6 +250,7 @@ db (src/db, Drizzle) / Supabase
 | Player | Guest (optional) | Join queue, view live score |
 | Spectator | Guest | Read-only |
 
+- Hosts are auto-approved: `createHostRequest` / `ensureHostRequest` (`host-request.service.ts`) approve on request, the owner (`HOST_REQUEST_ADMIN_EMAIL`) gets a notification with a signed one-click revoke link (`HOST_REQUEST_DECISION_SECRET`, 7-day expiry), and a revoked (`denied`) user stays denied (`HostRequestDeniedError`, 403 `HOST_REQUEST_DENIED`). The link can only revoke; an open run keeps going, new runs are blocked by `getHostStatus` in `POST /api/runs`. Re-grant with `npm run host:approve`.
 - Middleware (`src/lib/supabase/proxy.ts`) is the auth enforcement layer — redirects unauthenticated users away from `/create-run`, `/history`, `/account`.
 - `(protected)/layout.tsx` renders AppShellFrame (AppRail at md+) — it must not contain auth checks.
 - In API routes, authenticate with `createClient()` from `src/lib/supabase/server` + `auth.getUser()`. Pass the resolved `userId` to the service. The service scopes every query to that `userId` (or to a `runId` that the route has already resolved to be owned by `userId`).
@@ -272,7 +273,7 @@ These are non-negotiable — violations break the app silently.
 - **One open run per host.** `uq_runs_one_open_per_host` (partial unique on `host_id` where status is `lobby`/`active`); a second create surfaces as `HostAlreadyHasActiveRunError`.
 - **Scoring is rally scoring.** Each tap is exactly one `score_events` row with `points = 1` for the tapped player's side; in `score_only` runs the tap is for a side (`{ team }`) and `queue_entry_id` is NULL. Undo sets `voided_at` — never delete. The game ends automatically at `score_goal` (and a lead of 2 when `win_by_two`). `games.winner` is `team_a` | `team_b` | NULL (no tie value). DB values stay `team_a`/`team_b`; the UI says Side A / Side B.
 - **Names are required** for every player (`queue_entries.display_name` is NOT NULL).
-- **Host requests.** `host_requests.display_name` is required; `decided_at` is stamped by trigger `trg_stamp_host_request_decision` when status moves from `pending` to `approved`/`denied`. Do not set it from app code.
+- **Host requests.** `host_requests.display_name` is required; `decided_at` is stamped by trigger `trg_stamp_host_request_decision` when status moves from `pending` to `approved`/`denied`. Do not set it from app code. Requests are auto-approved: insert as `pending`, then update to `approved` in the same transaction (under a per-user advisory lock, since `uq_host_requests_one_pending` stops covering a row once it is approved) so the trigger stamps `decided_at`. A revoke moves `approved` to `denied` and does not re-stamp it. Never insert an `approved` row from app code, and never create a new request for a user who has a `denied` one.
 - **Never hard-delete `queue_entries` with game history.** `game_players` and `score_events` have `ON DELETE RESTRICT` on `queue_entry_id`. Always set `status = 'removed'` instead.
 - **`users.id` mirrors `auth.users.id`.** The row is created by trigger, not by the app. Never insert into `users` manually.
 - **`session_code` is the public identifier for a run.** URLs use `[code]` not `[id]`.

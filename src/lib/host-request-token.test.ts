@@ -47,10 +47,11 @@ describe("signDecisionToken / verifyDecisionToken", () => {
   });
 
   it("embeds a seven day expiry", async () => {
-    const { signDecisionToken } = await loadTokens();
+    const { signDecisionToken, DECISION_TOKEN_TTL_DAYS } = await loadTokens();
     const [payloadB64] = signDecisionToken("req-123").split(".");
     const payload = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf8"));
     expect(payload).toEqual({ id: "req-123", exp: nowSeconds() + WEEK_SECONDS });
+    expect(DECISION_TOKEN_TTL_DAYS * 24 * 60 * 60).toBe(WEEK_SECONDS);
   });
 
   it("stays valid until the expiry second and is rejected after it", async () => {

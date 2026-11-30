@@ -144,7 +144,7 @@ write past RLS, and run inside the caller's transaction (atomic, no gap).
 ### `trg_stamp_host_request_decision` → `stamp_host_request_decision()`
 
 - Fires: `BEFORE UPDATE OF status ON host_requests`.
-- Action: sets `decided_at = now()` when status moves from `pending` to `approved` or `denied`. `host_requests.display_name` is required.
+- Action: sets `decided_at = now()` when status moves from `pending` to `approved` or `denied`. `host_requests.display_name` is required. The app inserts a request as `pending` and approves it in the same transaction so this fires; a later revoke (`approved` to `denied`) does not re-stamp it.
 
 ---
 

@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { getResend } from "@/lib/resend/client";
 import { env } from "@/lib/env";
-import { signDecisionToken } from "@/lib/host-request-token";
+import { DECISION_TOKEN_TTL_DAYS, signDecisionToken } from "@/lib/host-request-token";
 import { WelcomeEmail } from "@/emails/welcome-email";
 import { HostRequestAdminEmail } from "@/emails/host-request-admin-email";
 import { HostApprovedEmail } from "@/emails/host-approved-email";
@@ -43,24 +43,25 @@ export async function sendHostRequestAdminEmail({
   email,
 }: SendHostRequestAdminEmailInput): Promise<void> {
   const token = signDecisionToken(requestId);
-  const base = `${env.APP_URL.replace(/\/+$/, "")}/host-requests/decision?token=${encodeURIComponent(token)}`;
+  const revokeUrl = `${env.APP_URL.replace(/\/+$/, "")}/host-requests/decision?token=${encodeURIComponent(token)}&action=revoke`;
+  const subjectName = displayName.replace(/[\r\n]+/g, " ");
 
   const { error } = await getResend().emails.send({
     from: env.RESEND_FROM_EMAIL,
     to: env.HOST_REQUEST_ADMIN_EMAIL,
-    subject: `Host request from ${displayName}`,
+    subject: `New host: ${subjectName}${email ? ` (${email})` : ""}`,
     react: HostRequestAdminEmail({
       displayName,
       email,
-      approveUrl: `${base}&action=approve`,
-      denyUrl: `${base}&action=deny`,
+      revokeUrl,
+      expiresInDays: DECISION_TOKEN_TTL_DAYS,
     }),
   });
 
   if (error) {
     const from = env.RESEND_FROM_EMAIL;
     const hint = `from: len=${from.length}, has@=${from.includes("@")}, hasAngle=${/[<>]/.test(from)}, quoted=${/["']/.test(from)}`;
-    throw new Error(`Host request admin email failed: ${error.message} (${hint})`);
+    throw new Error(`Host admin notification email failed: ${error.message} (${hint})`);
   }
 }
 
@@ -95,7 +96,7 @@ export async function sendHostDeniedEmail({
   const { error } = await getResend().emails.send({
     from: env.RESEND_FROM_EMAIL,
     to,
-    subject: "An update on your PickleRuns host request",
+    subject: "An update on your PickleRuns host access",
     react: HostDeniedEmail({ displayName }),
   });
 

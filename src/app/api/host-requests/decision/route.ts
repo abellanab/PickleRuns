@@ -1,6 +1,6 @@
-import { decisionTokenQuerySchema, decideHostRequestSchema } from "@/validators";
+import { decisionTokenQuerySchema, revokeHostRequestSchema } from "@/validators";
 import { verifyDecisionToken } from "@/lib/host-request-token";
-import { getDecisionPreview, decideHostRequest } from "@/services/host-request.service";
+import { getDecisionPreview, revokeHostRequest } from "@/services/host-request.service";
 import { apiSuccess, apiError, handleApiError } from "@/lib/api/response";
 import { rateLimit } from "@/lib/rate-limit";
 
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
     return apiError("VALIDATION", "Invalid JSON body", 400);
   }
 
-  const parsed = decideHostRequestSchema.safeParse(body);
+  const parsed = revokeHostRequestSchema.safeParse(body);
   if (!parsed.success) {
     const message = parsed.error.issues[0]?.message ?? "Invalid request";
     return apiError("VALIDATION", message, 400);
@@ -47,7 +47,7 @@ export async function POST(req: Request) {
   if (!requestId) return invalidToken();
 
   try {
-    const result = await decideHostRequest(requestId, parsed.data.decision);
+    const result = await revokeHostRequest(requestId);
     return apiSuccess(result);
   } catch (e) {
     return handleApiError(e);

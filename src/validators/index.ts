@@ -29,9 +29,9 @@ export {
 export {
   createHostRequestSchema,
   decisionTokenQuerySchema,
-  decideHostRequestSchema,
+  revokeHostRequestSchema,
   type CreateHostRequestInput,
-  type DecideHostRequestInput,
+  type RevokeHostRequestInput,
 } from "./host-request.validator";
 
 export {

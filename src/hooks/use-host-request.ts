@@ -23,10 +23,10 @@ export function useRequestHostMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ displayName }: { displayName: string }) =>
-      apiPost<{ status: HostStatus }>("/api/host-requests", { displayName }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["host-status"] });
-    },
+      apiPost<{ status: "approved" }>("/api/host-requests", { displayName }),
+    // Returned so callers that navigate on success (to /create-run, which
+    // redirects non-hosts) see the refreshed status, not the cached "none".
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["host-status"] }),
   });
 }
 
@@ -48,12 +48,9 @@ export function useHostRequestDecisionPreview(token: string | null) {
   });
 }
 
-export function useDecideHostRequest() {
+export function useRevokeHostRequest() {
   return useMutation({
-    mutationFn: ({ token, decision }: { token: string; decision: "approved" | "denied" }) =>
-      apiPost<{ status: "approved" | "denied" }>("/api/host-requests/decision", {
-        token,
-        decision,
-      }),
+    mutationFn: ({ token }: { token: string }) =>
+      apiPost<{ status: "denied" }>("/api/host-requests/decision", { token }),
   });
 }

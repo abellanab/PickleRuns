@@ -34,6 +34,7 @@ import {
   HostNotApprovedError,
   AlreadyHostError,
   HostRequestPendingError,
+  HostRequestDeniedError,
   HostRequestNotFoundError,
   HostRequestAlreadyDecidedError,
 } from "@/services/host-request.service";
@@ -129,6 +130,9 @@ export function handleApiError(err: unknown): NextResponse<ApiResponse<never>> {
   }
   if (err instanceof HostRequestPendingError) {
     return apiError("HOST_REQUEST_PENDING", err.message, 409);
+  }
+  if (err instanceof HostRequestDeniedError) {
+    return apiError("HOST_REQUEST_DENIED", err.message, 403);
   }
   if (err instanceof HostRequestNotFoundError) {
     return apiError("HOST_REQUEST_NOT_FOUND", err.message, 404);

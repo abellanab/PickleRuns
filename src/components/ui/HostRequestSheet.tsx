@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { useRequestHostMutation } from "@/hooks/use-host-request";
 
 export type HostRequestSheetProps = {
@@ -11,13 +12,22 @@ export type HostRequestSheetProps = {
 
 function HostRequestForm({ onClose, defaultName }: Omit<HostRequestSheetProps, "open">) {
   const [hostName, setHostName] = useState(defaultName.slice(0, 50));
+  const router = useRouter();
   const requestHost = useRequestHostMutation();
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const displayName = hostName.trim();
     if (displayName.length === 0 || requestHost.isPending) return;
-    requestHost.mutate({ displayName }, { onSuccess: onClose });
+    requestHost.mutate(
+      { displayName },
+      {
+        onSuccess: () => {
+          onClose();
+          router.push("/create-run");
+        },
+      },
+    );
   }
 
   return (
@@ -31,10 +41,10 @@ function HostRequestForm({ onClose, defaultName }: Omit<HostRequestSheetProps, "
           <div className="flex items-start justify-between gap-3">
             <div className="flex flex-col gap-1.5">
               <span className="font-display text-[16px] font-black tracking-[0.06em] uppercase text-text-primary">
-                Request to Host
+                Become a Host
               </span>
               <span className="font-body text-[13px] text-text-secondary leading-[1.5]">
-                Tell us your name so we know who is asking.
+                Pick the name players will see. You can start hosting right away.
               </span>
             </div>
             <button
@@ -72,7 +82,7 @@ function HostRequestForm({ onClose, defaultName }: Omit<HostRequestSheetProps, "
               disabled={requestHost.isPending || hostName.trim().length === 0}
               className="w-full h-11 flex items-center justify-center rounded-md bg-accent text-bg font-display text-[13px] font-black tracking-[0.08em] uppercase transition-opacity hover:opacity-90 disabled:opacity-50"
             >
-              {requestHost.isPending ? "Sending…" : "Send"}
+              {requestHost.isPending ? "Setting up…" : "Start hosting"}
             </button>
             <button
               type="button"

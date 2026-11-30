@@ -82,14 +82,14 @@ export function AccountMenu({
             </div>
           )}
 
-          {onRequestHost && !isPending && !isApproved && (
+          {onRequestHost && !isPending && !isApproved && !isDenied && (
             <DropdownMenu.Item asChild>
               <button
                 onClick={onRequestHost}
                 className="w-full min-h-11 flex items-center gap-2.5 px-3.5 py-2.5 font-display text-[13px] font-bold tracking-[0.06em] uppercase text-text-secondary hover:bg-bg-hover hover:text-text-primary outline-none cursor-pointer transition-colors"
               >
                 <Sparkles className="w-3.5 h-3.5 flex-shrink-0" />
-                {isDenied ? "Request again" : "Request to host"}
+                Become a host
               </button>
             </DropdownMenu.Item>
           )}

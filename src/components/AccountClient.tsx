@@ -100,7 +100,8 @@ export default function AccountClient({ initialUser }: AccountClientProps) {
 
   const isPending = hostStatus === "pending";
   const isApproved = hostStatus === "approved";
-  const canRequest = !isPending && !isApproved;
+  const isDenied = hostStatus === "denied";
+  const canRequest = !isPending && !isApproved && !isDenied;
 
   return (
     <div className="app-shell app-shell--fluid">
@@ -210,7 +211,7 @@ export default function AccountClient({ initialUser }: AccountClientProps) {
               <div className="flex items-center gap-2.5">
                 <Clock className="w-4 h-4 flex-shrink-0 text-text-muted" />
                 <span className="font-body text-[14px] text-text-secondary leading-[1.5]">
-                  Host request pending — we&apos;ll approve it soon
+                  Host request pending review
                 </span>
               </div>
             )}
@@ -220,7 +221,7 @@ export default function AccountClient({ initialUser }: AccountClientProps) {
                 <div className="flex items-center gap-2.5">
                   <Check className="w-4 h-4 flex-shrink-0 text-accent" />
                   <span className="font-body text-[14px] text-text-secondary leading-[1.5]">
-                    You&apos;re approved to host
+                    You can host runs
                   </span>
                 </div>
                 <button
@@ -233,12 +234,23 @@ export default function AccountClient({ initialUser }: AccountClientProps) {
               </>
             )}
 
+            {isDenied && (
+              <span className="font-body text-[14px] text-text-secondary leading-[1.5]">
+                Host access isn&apos;t available for this account. Contact{" "}
+                <a
+                  href="mailto:support@pickleruns.website"
+                  className="underline underline-offset-2"
+                >
+                  support@pickleruns.website
+                </a>
+                .
+              </span>
+            )}
+
             {canRequest && (
               <>
                 <span className="font-body text-[14px] text-text-secondary leading-[1.5]">
-                  {hostStatus === "denied"
-                    ? "Your last request wasn't approved. You can send a new request."
-                    : "Hosting is approval-gated. Send a quick request and we'll get you set up."}
+                  Hosting is free and instant. Pick a name and start your own run.
                 </span>
                 {isError && (
                   <div className="flex items-center justify-between gap-3">
@@ -259,7 +271,7 @@ export default function AccountClient({ initialUser }: AccountClientProps) {
                   onClick={() => setShowSheet(true)}
                   className="w-full h-12 flex items-center justify-center rounded-md bg-accent text-bg font-display text-[15px] font-extrabold tracking-[0.1em] uppercase transition-all duration-150 hover:-translate-y-px hover:bg-[#d4ff40] active:scale-[0.98]"
                 >
-                  {hostStatus === "denied" ? "Request again" : "Request to host"}
+                  Become a host
                 </button>
               </>
             )}
