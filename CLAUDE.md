@@ -239,6 +239,7 @@ db (src/db, Drizzle) / Supabase
 - In API routes, authenticate with `createClient()` from `src/lib/supabase/server` + `auth.getUser()`. Pass the resolved `userId` to the service. The service scopes every query to that `userId` (or to a `runId` that the route has already resolved to be owned by `userId`).
 - RLS enforces authorization at the DB level as a second line — do not re-implement access checks in services, but do pass `userId` in so the service can scope its queries.
 - Guest mutations (join queue) go through API routes, which write as a role that bypasses RLS. RLS has no client INSERT policy on `queue_entries` and no write policies on `courts`, so run-mode, status and court-cap rules cannot be bypassed from a client.
+- Account deletion (`DELETE /api/users/me`, `deleteAccount` in `profile.service.ts`) erases the host's runs in dependency order (score_events, game_players, games, queue_entries, courts, runs) under the per-run advisory locks, then deletes the `auth.users` row, which cascades to `public.users`. Password reset is Supabase PKCE: `requestPasswordReset` / `updatePassword` in `(auth)/actions.ts`, callback `next=/reset-password`.
 
 ---
 

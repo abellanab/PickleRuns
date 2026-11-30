@@ -68,7 +68,9 @@ export default function PrivacyPage() {
 
       <LegalSection heading="Retention and deletion">
         <p>
-          We keep your data while your account exists. To delete your account and data, email{" "}
+          We keep your data while your account exists. You can delete your account at any time from Account settings.
+          Deleting it permanently erases your profile, profile photo, payment QR, and every run you hosted, including
+          its games, scores, and player names. If you cannot sign in, email{" "}
           <a href={`mailto:${CONTACT_EMAIL}`} className="text-accent underline underline-offset-4">
             {CONTACT_EMAIL}
           </a>{" "}

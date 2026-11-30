@@ -41,8 +41,8 @@ export function apiPatch<T>(url: string, body?: unknown): Promise<T> {
   return request<T>("PATCH", url, body);
 }
 
-export function apiDelete<T>(url: string): Promise<T> {
-  return request<T>("DELETE", url);
+export function apiDelete<T>(url: string, body?: unknown): Promise<T> {
+  return request<T>("DELETE", url, body);
 }
 
 export async function apiPostForm<T>(url: string, formData: FormData): Promise<T> {

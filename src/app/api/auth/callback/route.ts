@@ -57,5 +57,8 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.redirect(`${origin}/login?error=callback_error`);
+  // A failed recovery exchange (expired, used, or opened in another browser) lands on the reset
+  // page, which shows the "link expired" state when there is no session.
+  const failurePath = safeNext === "/reset-password" ? safeNext : "/login?error=callback_error";
+  return NextResponse.redirect(`${origin}${failurePath}`);
 }
