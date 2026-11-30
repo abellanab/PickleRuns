@@ -9,13 +9,13 @@ export function AuthShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="app-shell app-shell--fluid px-5 overflow-y-auto md:overflow-visible md:px-0 md:grid md:grid-cols-[minmax(0,42fr)_minmax(0,58fr)] md:grid-rows-[auto_1fr] xl:grid-cols-2">
+    <div className="app-shell app-shell--fluid animate-page-enter px-5 overflow-y-auto md:overflow-visible md:px-0 md:grid md:grid-cols-[minmax(0,42fr)_minmax(0,58fr)] md:grid-rows-[auto_1fr] xl:grid-cols-2">
       <AuthBrandPanel />
       <div className="pt-4 flex items-center md:col-start-2 md:row-start-1 md:px-10 md:pt-8 xl:px-16">
         <Link
           href={backHref}
           aria-label="Back"
-          className="w-9 h-9 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-all hover:border-accent-dim hover:text-accent hover:bg-accent-glow"
+          className="w-9 h-9 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-[transform,color,background-color,border-color,box-shadow,opacity] hover:border-accent-dim hover:text-accent hover:bg-accent-glow active:scale-[0.97]"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
             <polyline points="15 18 9 12 15 6" />

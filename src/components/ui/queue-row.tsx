@@ -78,8 +78,8 @@ export function QueueRow({
           : undefined
       }
       onDrop={canDrag ? (e) => onDrop(e, entry.id) : undefined}
-      className={`bg-bg-surface border border-border rounded-md px-3 flex items-center transition-[opacity,transform] ${compact ? "py-2 gap-2 min-h-[56px]" : "py-2.5 gap-2 md:py-2 md:gap-3 md:min-h-[60px]"} ${entry.status === "marked_out" ? "opacity-45" : ""} ${canDrag ? "select-none [-webkit-touch-callout:none]" : ""} ${isDragging ? "opacity-40 scale-[0.97]" : ""} ${dropIndicator}`}
-      style={resultHighlightStyle(entry.lastResult)}
+      className={`bg-bg-surface border border-border rounded-md px-3 flex items-center animate-row-in transition-[opacity,transform,background-color,border-color,box-shadow] ${compact ? "py-2 gap-2 min-h-[56px]" : "py-2.5 gap-2 md:py-2 md:gap-3 md:min-h-[60px]"} ${entry.status === "marked_out" ? "opacity-45" : ""} ${canDrag ? "select-none [-webkit-touch-callout:none]" : ""} ${isDragging ? "opacity-40 scale-[0.97]" : ""} ${dropIndicator}`}
+      style={{ ...resultHighlightStyle(entry.lastResult), animationDelay: `${Math.min(index, 6) * 30}ms` }}
     >
       <span
         className={`font-display text-[13px] font-extrabold w-5 text-center flex-shrink-0 md:w-6 ${entry.status === "marked_out" ? "text-text-muted" : "text-accent-dim"}`}
@@ -103,7 +103,7 @@ export function QueueRow({
         <button
           type="button"
           onClick={() => onReinstate(entry.id)}
-          className="w-7 h-7 md:w-11 md:h-11 flex items-center justify-center rounded-sm border border-border bg-bg-hover text-text-muted transition-colors hover:border-accent hover:text-accent"
+          className="w-7 h-7 md:w-11 md:h-11 flex items-center justify-center rounded-sm border border-border bg-bg-hover text-text-muted transition-[color,background-color,border-color,transform] hover:border-accent hover:text-accent active:scale-[0.97]"
         >
           <RotateCcw className="w-3.5 h-3.5" />
         </button>
@@ -112,7 +112,7 @@ export function QueueRow({
         <button
           type="button"
           onClick={(e) => onOpenMenu(e, entry)}
-          className="w-7 h-7 md:w-11 md:h-11 flex items-center justify-center rounded-sm border border-border bg-bg-hover text-text-muted transition-colors hover:border-text-muted hover:text-text-primary"
+          className="w-7 h-7 md:w-11 md:h-11 flex items-center justify-center rounded-sm border border-border bg-bg-hover text-text-muted transition-[color,background-color,border-color,transform] hover:border-text-muted hover:text-text-primary active:scale-[0.97]"
         >
           <MoreVertical className="w-3.5 h-3.5" />
         </button>

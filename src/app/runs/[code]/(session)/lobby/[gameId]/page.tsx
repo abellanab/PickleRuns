@@ -1,6 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
+import { ScoreNumber } from "@/components/ui/score-number";
 import { SessionTopbar } from "@/components/ui/session-topbar";
 import { GameBreakdown, winnerText } from "@/components/ui/game-breakdown";
 import { TeamMatchup } from "@/components/ui/team-panel";
@@ -98,12 +99,11 @@ export default function PastGamePage() {
                   <span className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted">
                     Side A
                   </span>
-                  <span
+                  <ScoreNumber
+                    value={game!.scoreA}
                     className="font-display font-black leading-[0.88] tracking-[-0.02em] text-text-primary select-none md:!text-[length:112px] 2xl:!text-[length:128px]"
                     style={{ fontSize: "clamp(52px, 14vw, 72px)" }}
-                  >
-                    {game!.scoreA}
-                  </span>
+                  />
                 </div>
                 <span className="font-display text-[22px] font-black text-text-muted tracking-[-0.04em] pb-2.5">
                   —
@@ -112,12 +112,11 @@ export default function PastGamePage() {
                   <span className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted">
                     Side B
                   </span>
-                  <span
+                  <ScoreNumber
+                    value={game!.scoreB}
                     className="font-display font-black leading-[0.88] tracking-[-0.02em] text-text-primary select-none md:!text-[length:112px] 2xl:!text-[length:128px]"
                     style={{ fontSize: "clamp(52px, 14vw, 72px)" }}
-                  >
-                    {game!.scoreB}
-                  </span>
+                  />
                 </div>
               </div>
               <div className="border-t border-border px-4 py-2.5 flex items-center justify-center gap-2">

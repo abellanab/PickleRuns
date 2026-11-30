@@ -66,7 +66,7 @@ export default function JoinByCodeForm() {
         className={cn(
           "h-14 flex-shrink-0 rounded-md border px-6",
           "font-display text-[15px] font-extrabold uppercase tracking-[0.1em]",
-          "flex items-center transition-all duration-150",
+          "flex items-center transition-[transform,color,background-color,border-color,box-shadow,opacity]",
           codeReady
             ? "border-accent bg-accent text-bg hover:-translate-y-px shadow-[0_0_24px_-6px_rgba(198, 255, 26,0.5)]"
             : "border-border bg-bg-surface text-text-secondary hover:border-text-muted hover:text-text-primary",

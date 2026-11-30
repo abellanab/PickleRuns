@@ -123,7 +123,7 @@ export default function HomeClient({ initialUser }: HomeClientProps) {
   const initials = signedIn ? deriveInitials(initialUser.metadata, initialUser.email) : "";
 
   return (
-    <div className="relative z-[1] min-h-[100dvh] w-full">
+    <div className="relative z-[1] min-h-[100dvh] w-full animate-fade-in">
 
       {/* ───────── HEADER ───────── */}
       <header className="sticky top-0 z-50 border-b border-border/70 bg-bg/80 backdrop-blur-md">
@@ -160,7 +160,7 @@ export default function HomeClient({ initialUser }: HomeClientProps) {
             ) : (
               <Link
                 href="/signup"
-                className="rounded-md bg-accent px-5 py-2.5 font-display text-[13px] font-extrabold uppercase tracking-[0.08em] text-bg transition-all hover:-translate-y-px hover:shadow-[0_0_24px_-6px_rgba(198, 255, 26,0.5)]"
+                className="rounded-md bg-accent px-5 py-2.5 font-display text-[13px] font-extrabold uppercase tracking-[0.08em] text-bg transition-[transform,color,background-color,border-color,box-shadow,opacity] hover:-translate-y-px hover:shadow-[0_0_24px_-6px_rgba(198, 255, 26,0.5)]"
               >
                 Get started
               </Link>
@@ -351,7 +351,7 @@ export default function HomeClient({ initialUser }: HomeClientProps) {
                   className={cn(
                     "flex h-14 w-full items-center justify-center gap-2.5 rounded-md bg-bg text-accent sm:w-auto sm:min-w-[15rem] sm:self-start",
                     "font-display text-[16px] font-extrabold uppercase tracking-[0.1em]",
-                    "transition-all duration-150 hover:-translate-y-px active:scale-[0.98]",
+                    "transition-[transform,color,background-color,border-color,box-shadow,opacity] hover:-translate-y-px active:scale-[0.98]",
                   )}
                 >
                   Become a Host
@@ -377,7 +377,7 @@ export default function HomeClient({ initialUser }: HomeClientProps) {
                 className={cn(
                   "mt-6 flex h-14 items-center justify-center gap-2.5 rounded-md border border-border-accent text-accent md:mt-auto",
                   "font-display text-[15px] font-extrabold uppercase tracking-[0.1em]",
-                  "transition-all duration-150 hover:bg-accent-glow hover:-translate-y-px active:scale-[0.98]",
+                  "transition-[transform,color,background-color,border-color,box-shadow,opacity] hover:bg-accent-glow hover:-translate-y-px active:scale-[0.98]",
                 )}
               >
                 <Mail className="h-4 w-4" />

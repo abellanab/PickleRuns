@@ -36,7 +36,7 @@ export function PlayerCard({
   const baseClasses = cn(
     "bg-bg-surface border border-border rounded-md",
     "flex items-center gap-2.5",
-    "transition-all duration-120",
+    "transition-[transform,background-color,border-color,opacity] duration-fast ease-out-soft active:scale-[0.98]",
     "relative overflow-hidden",
     "-webkit-tap-highlight-transparent",
     {
@@ -169,7 +169,7 @@ export function PlayerCard({
             e.stopPropagation();
             onMore();
           }}
-          className="w-6 h-6 rounded-sm border border-border bg-bg-hover text-text-muted flex items-center justify-center cursor-pointer transition-all duration-120 hover:border-text-muted hover:text-text-secondary"
+          className="w-6 h-6 rounded-sm border border-border bg-bg-hover text-text-muted flex items-center justify-center cursor-pointer transition-[color,border-color,transform] duration-fast ease-out-soft active:scale-95 hover:border-text-muted hover:text-text-secondary"
         >
           <svg
             viewBox="0 0 24 24"
@@ -192,7 +192,7 @@ export function PlayerCard({
             e.stopPropagation();
             onRemove();
           }}
-          className="w-7 h-7 rounded-sm border border-border bg-bg-hover text-text-muted flex items-center justify-center cursor-pointer transition-all duration-120 hover:border-text-muted hover:text-text-secondary"
+          className="w-7 h-7 rounded-sm border border-border bg-bg-hover text-text-muted flex items-center justify-center cursor-pointer transition-[color,border-color,transform] duration-fast ease-out-soft active:scale-95 hover:border-text-muted hover:text-text-secondary"
         >
           <svg
             viewBox="0 0 24 24"
@@ -216,7 +216,7 @@ export function PlayerCard({
             e.stopPropagation();
             onMore();
           }}
-          className="w-7.5 h-7.5 rounded-sm border border-border bg-bg-hover text-text-muted flex items-center justify-center cursor-pointer transition-all duration-120 hover:border-text-muted hover:text-text-secondary"
+          className="w-7.5 h-7.5 rounded-sm border border-border bg-bg-hover text-text-muted flex items-center justify-center cursor-pointer transition-[color,border-color,transform] duration-fast ease-out-soft active:scale-95 hover:border-text-muted hover:text-text-secondary"
         >
           <svg
             viewBox="0 0 24 24"

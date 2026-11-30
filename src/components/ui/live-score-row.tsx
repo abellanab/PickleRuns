@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
 import { HostTag } from "@/components/ui/host-tag";
+import { ScoreNumber } from "@/components/ui/score-number";
 import type { CourtGame, CourtPlayer } from "@/hooks/use-courts";
 
 interface LiveScoreRowProps {
@@ -14,7 +15,7 @@ export function LiveScoreRow({ courtNumber, game, href, showScores }: LiveScoreR
   return (
     <Link
       href={href}
-      className="block min-h-[44px] rounded-md border border-border bg-bg-surface px-3.5 py-3 active:bg-bg-hover"
+      className="block min-h-[44px] rounded-md border border-border bg-bg-surface px-3.5 py-3 transition-[background-color,transform] duration-fast ease-out-soft active:scale-[0.98] active:bg-bg-hover md:hover:bg-bg-hover"
     >
       <span className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-accent">
         Court {courtNumber}
@@ -56,9 +57,10 @@ function SideLine({
         </div>
       </div>
       {score !== null && (
-        <span className="font-display text-[22px] font-black leading-none text-accent tabular-nums flex-shrink-0">
-          {score}
-        </span>
+        <ScoreNumber
+          value={score}
+          className="font-display text-[22px] font-black leading-none text-accent tabular-nums flex-shrink-0"
+        />
       )}
     </div>
   );

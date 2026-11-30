@@ -242,7 +242,7 @@ export function PlayerLiveView({
             </div>
             <Link
               href={`/runs/${runCode}/payment`}
-              className="min-h-[44px] rounded-md border border-border bg-bg-raised text-text-secondary font-display text-[12px] font-bold tracking-[0.08em] uppercase flex items-center justify-center active:bg-bg-hover"
+              className="min-h-[44px] rounded-md border border-border bg-bg-raised text-text-secondary font-display text-[12px] font-bold tracking-[0.08em] uppercase flex items-center justify-center active:bg-bg-hover transition-transform active:scale-[0.97]"
             >
               Open payment page
             </Link>
@@ -436,7 +436,7 @@ function FooterLink({ href, children }: { href: string; children: React.ReactNod
   return (
     <Link
       href={href}
-      className="min-h-[44px] min-w-0 flex-1 px-2 rounded-md border border-border bg-bg-surface text-text-secondary font-display text-[13px] font-bold tracking-[0.08em] uppercase flex items-center justify-center gap-1.5 active:bg-bg-hover"
+      className="min-h-[44px] min-w-0 flex-1 px-2 rounded-md border border-border bg-bg-surface text-text-secondary font-display text-[13px] font-bold tracking-[0.08em] uppercase flex items-center justify-center gap-1.5 active:bg-bg-hover transition-transform active:scale-[0.97]"
     >
       {children}
     </Link>

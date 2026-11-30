@@ -411,7 +411,7 @@ export default function CourtAssignPage() {
                     type="button"
                     onClick={() => onTapPool(e.id)}
                     className={cn(
-                      "min-h-[48px] min-w-0 flex-1 rounded-md border px-3 flex items-center gap-3 text-left transition-colors active:scale-[0.99] 2xl:min-h-[52px]",
+                      "min-h-[48px] min-w-0 flex-1 rounded-md border px-3 flex items-center gap-3 text-left transition-[color,background-color,border-color,transform] active:scale-[0.99] 2xl:min-h-[52px]",
                       isSelected
                         ? "border-border-accent bg-accent-glow text-accent"
                         : "border-border bg-bg-surface text-text-primary",
@@ -467,7 +467,7 @@ export default function CourtAssignPage() {
             </Button>
           </div>
           {addError && (
-            <p className="font-display text-[12px] font-bold tracking-[0.04em] text-warning">
+            <p className="font-display text-[12px] font-bold tracking-[0.04em] text-warning animate-fade-in">
               {addError}
             </p>
           )}
@@ -477,7 +477,7 @@ export default function CourtAssignPage() {
 
       <div className="px-4 py-4 border-t border-border flex flex-col gap-2 md:sticky md:bottom-0 md:z-10 md:bg-bg md:px-6 lg:col-start-1 lg:row-start-3 lg:px-8 xl:px-10">
         {formError && (
-          <p className="font-display text-[12px] font-bold tracking-[0.04em] text-warning text-center lg:w-full lg:max-w-[860px] lg:self-center">
+          <p className="font-display text-[12px] font-bold tracking-[0.04em] text-warning text-center animate-fade-in lg:w-full lg:max-w-[860px] lg:self-center">
             {formError}
           </p>
         )}
@@ -561,7 +561,7 @@ function SideCard({
               disabled={entryId === null && !armed}
               aria-label={`Side ${side} slot ${i + 1}: ${slotName}`}
               className={cn(
-                "min-h-[56px] w-full rounded-md border px-3 flex items-center text-left transition-colors active:scale-[0.98] disabled:pointer-events-none md:min-h-[64px]",
+                "min-h-[56px] w-full rounded-md border px-3 flex items-center text-left transition-[color,background-color,border-color,transform] active:scale-[0.98] disabled:pointer-events-none md:min-h-[64px]",
                 isOver
                   ? "border-border-accent bg-accent-glow"
                   : isSelected

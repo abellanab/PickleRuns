@@ -73,12 +73,12 @@ function Banner({
 }) {
   return (
     <div
-      className={`rounded-md border px-3.5 py-3 flex flex-col gap-1 md:min-w-0 ${
+      className={`rounded-md border px-3.5 py-3 flex flex-col gap-1 animate-fade-in transition-colors duration-base md:min-w-0 ${
         accent ? "border-border-accent bg-accent-glow" : "border-border bg-bg-surface"
       }`}
     >
       <span
-        className={`font-display text-[16px] font-black tracking-[0.04em] uppercase leading-tight ${
+        className={`font-display text-[16px] font-black tracking-[0.04em] uppercase leading-tight transition-colors duration-base ${
           accent ? "text-accent" : "text-text-primary"
         }`}
       >

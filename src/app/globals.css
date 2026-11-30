@@ -44,6 +44,13 @@
     /* Side-rail layout tokens (consumed only by md+ rules) */
     --rail-w: 0px;
     --topbar-h: 65px;
+
+    /* Motion */
+    --motion-fast: 120ms;
+    --motion-base: 180ms;
+    --motion-slow: 250ms;
+    --motion-ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+    --motion-ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   @media (min-width: 768px) {
@@ -118,7 +125,7 @@
     flex-shrink: 0;
     position: relative;
     z-index: 50;
-    animation: fade-up 0.3s 0.00s ease-out both;
+    animation: fade-up 0.3s 0.00s ease-out backwards;
   }
 
   @media (min-width: 768px) {
@@ -191,7 +198,7 @@
     border-top: 1px solid var(--border);
     margin-top: 12px;
     flex-shrink: 0;
-    animation: fade-up 0.3s 0.10s ease-out both;
+    animation: fade-up 0.3s 0.10s ease-out backwards;
   }
 
   /* Custom scrollbar */
@@ -210,12 +217,12 @@
 @layer utilities {
   @keyframes fade-up {
     from { opacity: 0; transform: translateY(8px); }
-    to   { opacity: 1; transform: translateY(0); }
+    to   { opacity: 1; transform: none; }
   }
 
   @keyframes slide-up {
     from { transform: translateY(100%); }
-    to   { transform: translateY(0); }
+    to   { transform: none; }
   }
 
   .animate-slide-up {
@@ -245,5 +252,19 @@
     .animate-float-soft {
       animation: none;
     }
+  }
+}
+
+/* Last in the file so it wins over every utility. Animations still fire animationend, which Radix needs to unmount. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
   }
 }

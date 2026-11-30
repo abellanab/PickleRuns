@@ -27,7 +27,7 @@ function LoginForm() {
       <div className="pt-4 flex items-center md:col-start-2 md:row-start-1 md:px-10 md:pt-8 xl:px-16">
         <Link
           href="/"
-          className="w-9 h-9 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-all hover:border-accent-dim hover:text-accent hover:bg-accent-glow"
+          className="w-9 h-9 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-[transform,color,background-color,border-color,box-shadow,opacity] hover:border-accent-dim hover:text-accent hover:bg-accent-glow active:scale-[0.97]"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
             <polyline points="15 18 9 12 15 6" />
@@ -90,7 +90,7 @@ function LoginForm() {
                   "w-full h-13 bg-bg-surface border border-border rounded-md",
                   "px-3.5",
                   "font-body text-[15px] text-text-primary",
-                  "outline-none transition-all duration-150",
+                  "outline-none transition-[transform,color,background-color,border-color,box-shadow,opacity]",
                   "placeholder:text-text-muted",
                   "focus:border-border-accent focus:bg-bg-hover"
                 )}
@@ -120,7 +120,7 @@ function LoginForm() {
                     "w-full h-13 bg-bg-surface border border-border rounded-md",
                     "px-3.5 pr-11",
                     "font-body text-[15px] text-text-primary",
-                    "outline-none transition-all duration-150",
+                    "outline-none transition-[transform,color,background-color,border-color,box-shadow,opacity]",
                     "placeholder:text-text-muted",
                     "focus:border-border-accent focus:bg-bg-hover"
                   )}

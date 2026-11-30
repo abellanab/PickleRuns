@@ -13,7 +13,7 @@ const INPUT_CLASS = cn(
   "w-full h-13 bg-bg-surface border border-border rounded-md",
   "px-3.5",
   "font-body text-[15px] text-text-primary",
-  "outline-none transition-all duration-150",
+  "outline-none transition-[transform,color,background-color,border-color,box-shadow,opacity]",
   "placeholder:text-text-muted",
   "focus:border-border-accent focus:bg-bg-hover"
 );
@@ -116,7 +116,7 @@ function ExpiredNotice() {
       </p>
       <Link
         href="/forgot-password"
-        className="w-full h-14 flex items-center justify-center rounded-md bg-accent text-bg font-display text-[15px] font-extrabold tracking-[0.1em] uppercase transition-all duration-150 hover:-translate-y-px hover:bg-[#d4ff40] active:scale-[0.98] animate-fade-up"
+        className="w-full h-14 flex items-center justify-center rounded-md bg-accent text-bg font-display text-[15px] font-extrabold tracking-[0.1em] uppercase transition-[transform,color,background-color,border-color,box-shadow,opacity] hover:-translate-y-px hover:bg-[#d4ff40] active:scale-[0.98] animate-fade-up"
       >
         Request a new link
       </Link>

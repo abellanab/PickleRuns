@@ -165,7 +165,7 @@ export default function PaymentPage() {
                   type="button"
                   onClick={() => handleTap(entry)}
                   title={entry.paid ? "Double-click to unmark" : undefined}
-                  className={`w-full rounded-md px-3.5 py-3 md:min-h-[56px] flex items-center gap-3 transition-all active:scale-[0.98] border touch-manipulation ${
+                  className={`w-full rounded-md px-3.5 py-3 md:min-h-[56px] flex items-center gap-3 transition-[transform,color,background-color,border-color,box-shadow,opacity] active:scale-[0.98] border touch-manipulation ${
                     entry.paid
                       ? "bg-success-glow border-success-border"
                       : "bg-bg-surface border-border md:hover:bg-bg-hover"
@@ -214,7 +214,7 @@ export default function PaymentPage() {
 }
 
 const qrButtonClass =
-  "min-h-[48px] rounded-md border border-border bg-bg-surface text-text-primary font-display text-[13px] font-bold tracking-[0.08em] uppercase px-4 active:bg-bg-hover disabled:opacity-50";
+  "min-h-[48px] rounded-md border border-border bg-bg-surface text-text-primary font-display text-[13px] font-bold tracking-[0.08em] uppercase px-4 transition-[transform,background-color] active:scale-[0.97] active:bg-bg-hover disabled:opacity-50";
 
 function qrErrorMessage(err: unknown): string {
   if (err instanceof ApiError && (err.code === "INVALID_PAYMENT_QR" || err.code === "HOST_NOT_APPROVED")) {
@@ -332,7 +332,7 @@ function HostPaymentQrCard({ code, url }: { code: string; url: string | null }) 
         </p>
       )}
       {error && (
-        <p role="alert" className="font-body text-[12px] text-danger self-start">
+        <p role="alert" className="font-body text-[12px] text-danger self-start animate-fade-in">
           {error}
         </p>
       )}

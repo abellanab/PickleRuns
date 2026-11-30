@@ -1,5 +1,6 @@
 "use client";
 
+import { ScoreNumber } from "@/components/ui/score-number";
 import { cn } from "@/lib/utils";
 
 type Side = "team_a" | "team_b";
@@ -56,15 +57,14 @@ export function ScoreBoard({
               <span className="font-display text-[12px] font-bold tracking-[0.14em] uppercase text-text-muted md:text-[14px]">
                 {label}
               </span>
-              <span
+              <ScoreNumber
+                value={scores[team]}
                 className={cn(
-                  "font-display font-black tabular-nums leading-none select-none whitespace-nowrap",
+                  "font-display font-black tabular-nums leading-none select-none whitespace-nowrap transition-colors duration-base",
                   won ? "text-accent" : "text-text-primary",
                 )}
                 style={{ fontSize: "min(var(--sb-size), 38cqw)" }}
-              >
-                {scores[team]}
-              </span>
+              />
               {onScore && (
                 <span className="font-display text-[12px] font-extrabold tracking-[0.12em] uppercase text-accent">
                   Tap +1
@@ -73,7 +73,7 @@ export function ScoreBoard({
             </>
           );
           const panelClass = cn(
-            "min-w-0 rounded-lg border bg-bg-hover px-1 py-3 flex flex-col items-center justify-center gap-1",
+            "min-w-0 rounded-lg border bg-bg-hover px-1 py-3 flex flex-col items-center justify-center gap-1 transition-colors duration-base",
             PANEL_HEIGHT[size],
             won ? "border-border-accent" : "border-border",
           );
@@ -94,7 +94,7 @@ export function ScoreBoard({
               aria-label={`Add a point to ${label}`}
               className={cn(
                 panelClass,
-                "border-border-accent touch-manipulation motion-safe:transition motion-safe:duration-100 active:scale-[0.97] active:bg-accent-glow active:ring-2 active:ring-accent disabled:opacity-60",
+                "border-border-accent touch-manipulation motion-safe:transition motion-safe:duration-fast active:scale-[0.97] active:bg-accent-glow active:ring-2 active:ring-accent disabled:opacity-60",
               )}
               style={{ WebkitTapHighlightColor: "transparent" }}
             >

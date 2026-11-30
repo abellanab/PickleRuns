@@ -13,8 +13,8 @@ type OnCourtRowProps = {
 export function OnCourtRow({ entry, index, compact = false }: OnCourtRowProps) {
   return (
     <div
-      className="bg-bg-surface border border-border-accent bg-[rgba(198, 255, 26,0.04)] rounded-md px-3 py-2.5 flex items-center gap-2.5 md:border-0 md:bg-bg-hover md:min-h-[44px]"
-      style={entry.courtColor ? courtColorStyle(entry.courtColor) : undefined}
+      className="bg-bg-surface border border-border-accent bg-[rgba(198, 255, 26,0.04)] rounded-md px-3 py-2.5 flex items-center gap-2.5 animate-row-in md:border-0 md:bg-bg-hover md:min-h-[44px]"
+      style={{ ...(entry.courtColor ? courtColorStyle(entry.courtColor) : undefined), animationDelay: `${Math.min(index, 6) * 30}ms` }}
     >
       <span className="font-display text-[13px] font-extrabold text-accent-dim w-5 text-center flex-shrink-0">
         {index + 1}

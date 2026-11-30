@@ -230,7 +230,7 @@ function ResultsContent() {
             <button
               type="button"
               onClick={() => setUpNextExpanded((v) => !v)}
-              className="w-full bg-bg-surface border border-border rounded-md px-3.5 py-2.5 min-h-[44px] text-left transition-colors active:bg-bg-hover lg:hidden"
+              className="w-full bg-bg-surface border border-border rounded-md px-3.5 py-2.5 min-h-[44px] text-left transition-[transform,background-color] active:scale-[0.99] active:bg-bg-hover lg:hidden"
             >
               {upNextExpanded ? (
                 <div className="flex flex-col gap-1">
@@ -288,14 +288,14 @@ function ResultsContent() {
             type="button"
             onClick={() => router.push(`/runs/${code}/lobby`)}
             title="Lobby"
-            className="w-[52px] h-[52px] flex-shrink-0 flex items-center justify-center rounded-md border border-border bg-bg-surface text-text-secondary transition-all hover:border-text-muted hover:text-text-primary active:scale-[0.97]"
+            className="w-[52px] h-[52px] flex-shrink-0 flex items-center justify-center rounded-md border border-border bg-bg-surface text-text-secondary transition-[transform,color,background-color,border-color,box-shadow,opacity] hover:border-text-muted hover:text-text-primary active:scale-[0.97]"
           >
             <Home className="w-4 h-4" />
           </button>
           <button
             type="button"
             onClick={handleNextGame}
-            className="flex-1 h-[52px] md:flex-none md:w-[320px] md:ml-auto rounded-md bg-accent text-bg font-display text-[16px] font-extrabold tracking-[0.1em] uppercase flex items-center justify-center transition-opacity hover:opacity-90 active:scale-[0.98]"
+            className="flex-1 h-[52px] md:flex-none md:w-[320px] md:ml-auto rounded-md bg-accent text-bg font-display text-[16px] font-extrabold tracking-[0.1em] uppercase flex items-center justify-center transition-[opacity,transform] hover:opacity-90 active:scale-[0.98]"
           >
             Next Game
           </button>

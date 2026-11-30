@@ -41,7 +41,7 @@ export function PaymentQrCard({ url, caption, compact = false }: PaymentQrCardPr
           aria-modal="true"
           aria-label="Payment QR code"
           onClick={() => setOpen(false)}
-          className="fixed inset-0 z-50 bg-black/85 flex flex-col items-center justify-center gap-4 p-5"
+          className="fixed inset-0 z-50 bg-black/85 flex flex-col items-center justify-center gap-4 p-5 animate-fade-in"
         >
           <div
             className="bg-white rounded-md p-3 flex items-center justify-center"
@@ -57,7 +57,7 @@ export function PaymentQrCard({ url, caption, compact = false }: PaymentQrCardPr
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="min-h-[44px] min-w-[120px] px-6 rounded-md border border-border bg-bg-surface text-text-primary font-display text-[13px] font-bold tracking-[0.08em] uppercase active:bg-bg-hover"
+            className="min-h-[44px] min-w-[120px] px-6 rounded-md border border-border bg-bg-surface text-text-primary font-display text-[13px] font-bold tracking-[0.08em] uppercase transition-[transform,background-color] active:scale-[0.97] active:bg-bg-hover"
           >
             Close
           </button>

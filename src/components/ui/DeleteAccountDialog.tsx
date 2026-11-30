@@ -49,7 +49,7 @@ function DeleteAccountForm({ onClose }: Pick<DeleteAccountDialogProps, "onClose"
 
   return (
     <>
-      <div className="fixed inset-0 z-[110] bg-black/70 backdrop-blur-sm" onClick={busy ? undefined : onClose} />
+      <div className="fixed inset-0 z-[110] bg-black/70 backdrop-blur-sm animate-fade-in" onClick={busy ? undefined : onClose} />
       <div className="fixed inset-0 z-[111] flex items-center justify-center px-5">
         <form
           role="dialog"
@@ -57,7 +57,7 @@ function DeleteAccountForm({ onClose }: Pick<DeleteAccountDialogProps, "onClose"
           aria-labelledby={titleId}
           aria-describedby={descId}
           onSubmit={handleSubmit}
-          className="w-full max-w-[360px] md:max-w-[440px] max-h-[90dvh] overflow-y-auto bg-bg-raised border border-border rounded-xl p-6 flex flex-col gap-5 animate-slide-up"
+          className="w-full max-w-[360px] md:max-w-[440px] max-h-[90dvh] overflow-y-auto bg-bg-raised border border-border rounded-xl p-6 flex flex-col gap-5 animate-scale-in"
         >
           <div className="flex flex-col gap-3">
             <span
@@ -97,7 +97,7 @@ function DeleteAccountForm({ onClose }: Pick<DeleteAccountDialogProps, "onClose"
               className="w-full h-12 px-3.5 rounded-md border border-border bg-bg-surface font-body text-[15px] text-text-primary outline-none focus:border-danger disabled:opacity-60"
             />
             {deleteAccount.isError && (
-              <span role="alert" className="font-body text-[13px] text-[#ff6060]">
+              <span role="alert" className="font-body text-[13px] text-[#ff6060] animate-fade-in">
                 {deleteAccount.error.message}
               </span>
             )}
@@ -107,7 +107,7 @@ function DeleteAccountForm({ onClose }: Pick<DeleteAccountDialogProps, "onClose"
             <button
               type="submit"
               disabled={!canConfirm}
-              className="w-full h-12 flex items-center justify-center rounded-md bg-danger text-white font-display text-[13px] font-black tracking-[0.08em] uppercase transition-opacity hover:opacity-90 disabled:opacity-40"
+              className="w-full h-12 flex items-center justify-center rounded-md bg-danger text-white font-display text-[13px] font-black tracking-[0.08em] uppercase transition-[opacity,transform] hover:opacity-90 disabled:opacity-40 active:scale-[0.97]"
             >
               {busy ? "Deleting…" : "Delete my account"}
             </button>
@@ -115,7 +115,7 @@ function DeleteAccountForm({ onClose }: Pick<DeleteAccountDialogProps, "onClose"
               type="button"
               onClick={onClose}
               disabled={busy}
-              className="w-full h-12 flex items-center justify-center rounded-md border border-border bg-bg-surface text-text-secondary font-display text-[13px] font-bold tracking-[0.08em] uppercase transition-colors hover:bg-bg-hover hover:text-text-primary disabled:opacity-50"
+              className="w-full h-12 flex items-center justify-center rounded-md border border-border bg-bg-surface text-text-secondary font-display text-[13px] font-bold tracking-[0.08em] uppercase transition-[color,background-color,border-color,transform] hover:bg-bg-hover hover:text-text-primary disabled:opacity-50 active:scale-[0.97]"
             >
               Cancel
             </button>

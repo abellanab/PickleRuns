@@ -184,7 +184,7 @@ export default function DashboardClient({ initialUser }: DashboardClientProps) {
           {activeRun && (
             <button
               onClick={() => router.push(`/runs/${activeRun.sessionCode}/lobby`)}
-              className="w-full flex flex-col gap-3 px-[18px] py-4 rounded-md border border-border-accent border-l-[3px] border-l-accent bg-accent/[0.04] hover:bg-accent/[0.08] transition-colors text-left animate-fade-up"
+              className="w-full flex flex-col gap-3 px-[18px] py-4 rounded-md border border-border-accent border-l-[3px] border-l-accent bg-accent/[0.04] hover:bg-accent/[0.08] transition-[transform,background-color] active:scale-[0.98] text-left animate-fade-up"
               style={{ animationDelay: "0.1s" }}
             >
               <div className="flex items-center justify-between">
@@ -243,7 +243,7 @@ export default function DashboardClient({ initialUser }: DashboardClientProps) {
                   "bg-accent text-bg",
                   "font-display text-[17px] font-extrabold tracking-[0.1em] uppercase",
                   "flex items-center justify-center gap-2",
-                  "transition-all duration-150 hover:-translate-y-px hover:bg-[#d4ff40] active:scale-[0.98]"
+                  "transition-[transform,color,background-color,border-color,box-shadow,opacity] hover:-translate-y-px hover:bg-[#d4ff40] active:scale-[0.98]"
                 )}
                 style={{ animationDelay: "0.22s" }}
               >
@@ -270,7 +270,7 @@ export default function DashboardClient({ initialUser }: DashboardClientProps) {
 
           {isPending && (
             <div
-              className="w-full h-14 rounded-md border border-border bg-bg-surface flex items-center justify-center gap-2 animate-fade-up"
+              className="w-full h-14 rounded-md border border-border bg-bg-surface flex items-center justify-center gap-2 animate-fade-up transition-transform active:scale-[0.97]"
               style={{ animationDelay: "0.22s" }}
             >
               <Clock className="w-4 h-4 text-text-muted" />
@@ -283,7 +283,7 @@ export default function DashboardClient({ initialUser }: DashboardClientProps) {
           {completedCount > 0 && (
             <button
               onClick={() => router.push("/history")}
-              className="w-full flex md:hidden items-center justify-between px-[18px] py-3 rounded-md border border-border bg-bg-surface hover:bg-bg-hover transition-colors text-left animate-fade-up"
+              className="w-full flex md:hidden items-center justify-between px-[18px] py-3 rounded-md border border-border bg-bg-surface hover:bg-bg-hover transition-[transform,background-color] active:scale-[0.98] text-left animate-fade-up"
               style={{ animationDelay: "0.26s" }}
             >
               <div className="flex flex-col gap-[5px]">
@@ -317,13 +317,13 @@ export default function DashboardClient({ initialUser }: DashboardClientProps) {
               <div className="flex flex-col gap-2.5">
                 <button
                   onClick={openHostModal}
-                  className="w-full h-12 flex items-center justify-center rounded-md bg-accent text-bg font-display text-[15px] font-extrabold tracking-[0.1em] uppercase transition-all duration-150 hover:-translate-y-px hover:bg-[#d4ff40] active:scale-[0.98]"
+                  className="w-full h-12 flex items-center justify-center rounded-md bg-accent text-bg font-display text-[15px] font-extrabold tracking-[0.1em] uppercase transition-[transform,color,background-color,border-color,box-shadow,opacity] hover:-translate-y-px hover:bg-[#d4ff40] active:scale-[0.98]"
                 >
                   Become a Host
                 </button>
                 <button
                   onClick={handleDismissHostPrompt}
-                  className="w-full h-11 flex items-center justify-center rounded-md border border-border bg-bg-surface text-text-secondary font-display text-[13px] font-bold tracking-[0.08em] uppercase transition-colors hover:bg-bg-hover hover:text-text-primary"
+                  className="w-full h-11 flex items-center justify-center rounded-md border border-border bg-bg-surface text-text-secondary font-display text-[13px] font-bold tracking-[0.08em] uppercase transition-[color,background-color,border-color,transform] hover:bg-bg-hover hover:text-text-primary active:scale-[0.97]"
                 >
                   Not now
                 </button>
@@ -436,7 +436,7 @@ export default function DashboardClient({ initialUser }: DashboardClientProps) {
                   <li key={run.id} className="min-w-0">
                     <Link
                       href={`/runs/${run.sessionCode}/lobby`}
-                      className="flex min-h-[64px] items-center gap-3 px-4 py-3 rounded-md border border-border bg-bg-surface hover:bg-bg-hover transition-colors"
+                      className="flex min-h-[64px] items-center gap-3 px-4 py-3 rounded-md border border-border bg-bg-surface hover:bg-bg-hover transition-[transform,background-color] active:scale-[0.98] md:hover:-translate-y-px"
                     >
                       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                         <span className="font-display text-[17px] font-extrabold tracking-[0.02em] uppercase text-text-primary leading-none truncate">
@@ -459,7 +459,7 @@ export default function DashboardClient({ initialUser }: DashboardClientProps) {
             </ul>
             <Link
               href="/history"
-              className="h-12 flex items-center justify-center rounded-md border border-border bg-bg-surface text-text-secondary font-display text-[13px] font-bold tracking-[0.08em] uppercase transition-colors hover:bg-bg-hover hover:text-text-primary"
+              className="h-12 flex items-center justify-center rounded-md border border-border bg-bg-surface text-text-secondary font-display text-[13px] font-bold tracking-[0.08em] uppercase transition-[color,background-color,border-color,transform] hover:bg-bg-hover hover:text-text-primary active:scale-[0.97]"
             >
               View all history
             </Link>
@@ -472,11 +472,11 @@ export default function DashboardClient({ initialUser }: DashboardClientProps) {
       {showConflictModal && activeRun && (
         <>
           <div
-            className="fixed inset-0 z-[110] bg-black/70 backdrop-blur-sm"
+            className="fixed inset-0 z-[110] bg-black/70 backdrop-blur-sm animate-fade-in"
             onClick={() => setShowConflictModal(false)}
           />
           <div className="fixed inset-0 z-[111] flex items-center justify-center px-5">
-            <div className="w-full max-w-[320px] md:max-w-[400px] bg-bg-raised border border-border rounded-xl p-6 flex flex-col gap-5 animate-slide-up">
+            <div className="w-full max-w-[320px] md:max-w-[400px] bg-bg-raised border border-border rounded-xl p-6 flex flex-col gap-5 animate-scale-in">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex flex-col gap-1.5">
                   <span className="font-display text-[16px] font-black tracking-[0.06em] uppercase text-text-primary">
@@ -501,7 +501,7 @@ export default function DashboardClient({ initialUser }: DashboardClientProps) {
                 <button
                   type="button"
                   onClick={() => router.push(`/runs/${activeRun.sessionCode}/lobby`)}
-                  className="w-full h-11 flex items-center justify-center rounded-md bg-accent text-bg font-display text-[13px] font-black tracking-[0.08em] uppercase transition-opacity hover:opacity-90"
+                  className="w-full h-11 flex items-center justify-center rounded-md bg-accent text-bg font-display text-[13px] font-black tracking-[0.08em] uppercase transition-[opacity,transform] hover:opacity-90 active:scale-[0.97]"
                 >
                   Continue Run
                 </button>
@@ -509,7 +509,7 @@ export default function DashboardClient({ initialUser }: DashboardClientProps) {
                   type="button"
                   onClick={handleCloseAndStart}
                   disabled={closeRun.isPending}
-                  className="w-full h-11 flex items-center justify-center rounded-md border border-danger/40 bg-danger/[0.06] text-[#ff6060] font-display text-[13px] font-black tracking-[0.08em] uppercase transition-all hover:bg-danger/[0.12] disabled:opacity-50"
+                  className="w-full h-11 flex items-center justify-center rounded-md border border-danger/40 bg-danger/[0.06] text-[#ff6060] font-display text-[13px] font-black tracking-[0.08em] uppercase transition-[transform,color,background-color,border-color,box-shadow,opacity] hover:bg-danger/[0.12] disabled:opacity-50 active:scale-[0.97]"
                 >
                   {closeRun.isPending ? "Closing..." : "Close & Start New"}
                 </button>

@@ -77,9 +77,9 @@ type AddPlayerModalProps = {
 function AddPlayerModal({ name, error, adding, onNameChange, onClose, onSubmit }: AddPlayerModalProps) {
   return (
     <>
-      <div className="fixed inset-0 z-[98] bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="fixed inset-0 z-[98] bg-black/60 backdrop-blur-sm animate-fade-in" onClick={onClose} />
       <div className="fixed inset-0 z-[99] flex items-center justify-center px-5">
-        <div className="bg-bg-raised border border-border rounded-xl px-5 pt-5 pb-5 w-full max-w-[440px] animate-fade-up">
+        <div className="bg-bg-raised border border-border rounded-xl px-5 pt-5 pb-5 w-full max-w-[440px] animate-scale-in">
           <div className="flex items-center justify-between mb-5">
             <span className="font-display text-[16px] font-black tracking-[0.06em] uppercase text-text-primary">
               Add Player
@@ -127,7 +127,7 @@ function AddPlayerModal({ name, error, adding, onNameChange, onClose, onSubmit }
             type="button"
             onClick={onSubmit}
             disabled={adding || !name.trim()}
-            className="w-full h-12 rounded-md bg-accent text-bg font-display text-[15px] font-extrabold tracking-[0.1em] uppercase flex items-center justify-center gap-2 transition-colors hover:bg-[#d4ff40] active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
+            className="w-full h-12 rounded-md bg-accent text-bg font-display text-[15px] font-extrabold tracking-[0.1em] uppercase flex items-center justify-center gap-2 transition-[color,background-color,border-color,transform] hover:bg-[#d4ff40] active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
           >
             <Plus className="w-4 h-4" strokeWidth={2.5} />
             Add to Queue
@@ -154,7 +154,7 @@ function QueueContextMenu({ menu, onClose, onStatus }: QueueContextMenuProps) {
     <>
       <div className="fixed inset-0 z-[99]" onClick={onClose} />
       <div
-        className="fixed z-[100] bg-bg-raised border border-border rounded-md p-1.5 min-w-[160px] shadow-[0_8px_32px_rgba(0,0,0,0.5)] animate-slide-in"
+        className={`fixed z-[100] bg-bg-raised border border-border rounded-md p-1.5 min-w-[160px] shadow-[0_8px_32px_rgba(0,0,0,0.5)] animate-scale-in ${menu.bottom !== undefined ? "origin-bottom-right" : "origin-top-right"}`}
         style={{ top: menu.top, bottom: menu.bottom, right: menu.right }}
       >
         {menu.status === "waiting" ? (
@@ -418,7 +418,7 @@ export function QueueBoard({ code, variant, addFormOpen, onAddFormOpenChange }: 
                     <button
                       type="button"
                       onClick={() => onAddFormOpenChange(true)}
-                      className="flex min-h-11 items-center gap-1.5 px-3 rounded-md bg-accent text-bg font-display text-[12px] font-extrabold tracking-[0.1em] uppercase transition-colors hover:bg-[#d4ff40] active:scale-[0.98]"
+                      className="flex min-h-11 items-center gap-1.5 px-3 rounded-md bg-accent text-bg font-display text-[12px] font-extrabold tracking-[0.1em] uppercase transition-[color,background-color,border-color,transform] hover:bg-[#d4ff40] active:scale-[0.98]"
                     >
                       <Plus className="w-4 h-4" strokeWidth={2.5} />
                       Add player
@@ -430,7 +430,7 @@ export function QueueBoard({ code, variant, addFormOpen, onAddFormOpenChange }: 
                 </div>
               </div>
               {reorderMutation.isError && (
-                <p className="pb-2 font-display text-[12px] font-bold text-warning">
+                <p className="pb-2 font-display text-[12px] font-bold text-warning animate-fade-in">
                   {reorderMutation.error.message}
                 </p>
               )}
@@ -520,7 +520,7 @@ export function QueueBoard({ code, variant, addFormOpen, onAddFormOpenChange }: 
                 <button
                   type="button"
                   onClick={() => onAddFormOpenChange(true)}
-                  className="hidden lg:flex min-h-11 items-center gap-1.5 px-3 rounded-md bg-accent text-bg font-display text-[12px] font-extrabold tracking-[0.1em] uppercase transition-colors hover:bg-[#d4ff40] active:scale-[0.98]"
+                  className="hidden lg:flex min-h-11 items-center gap-1.5 px-3 rounded-md bg-accent text-bg font-display text-[12px] font-extrabold tracking-[0.1em] uppercase transition-[color,background-color,border-color,transform] hover:bg-[#d4ff40] active:scale-[0.98]"
                 >
                   <Plus className="w-4 h-4" strokeWidth={2.5} />
                   Add player
@@ -532,7 +532,7 @@ export function QueueBoard({ code, variant, addFormOpen, onAddFormOpenChange }: 
             </div>
           </div>
           {reorderMutation.isError && (
-            <p className="px-5 pb-2 font-display text-[12px] font-bold text-warning md:px-0 lg:max-w-[720px]">
+            <p className="px-5 pb-2 font-display text-[12px] font-bold text-warning animate-fade-in md:px-0 lg:max-w-[720px]">
               {reorderMutation.error.message}
             </p>
           )}
@@ -566,7 +566,7 @@ export function QueueBoard({ code, variant, addFormOpen, onAddFormOpenChange }: 
         <button
           type="button"
           onClick={() => onAddFormOpenChange(true)}
-          className="md:hidden fixed bottom-[74px] right-[max(16px,calc(50vw-224px))] z-[90] w-14 h-14 rounded-full bg-accent text-bg flex items-center justify-center shadow-[0_4px_24px_rgba(198, 255, 26,0.35)] transition-transform hover:scale-105 active:scale-95"
+          className="md:hidden fixed bottom-[74px] right-[max(16px,calc(50vw-224px))] z-[90] w-14 h-14 rounded-full bg-accent text-bg flex items-center justify-center animate-scale-in shadow-[0_4px_24px_rgba(198, 255, 26,0.35)] transition-transform hover:scale-105 active:scale-95"
         >
           <Plus className="w-6 h-6" strokeWidth={2.5} />
         </button>

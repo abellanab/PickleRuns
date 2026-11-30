@@ -7,6 +7,7 @@ import { RotateCcw } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { HostTag } from "@/components/ui/host-tag";
 import { ScoreBoard } from "@/components/ui/score-board";
+import { ScoreNumber } from "@/components/ui/score-number";
 import { SessionTopbar } from "@/components/ui/session-topbar";
 import { useGameRealtime } from "@/hooks/use-game-realtime";
 import {
@@ -150,7 +151,7 @@ export default function GamePage() {
           </span>
           <Link
             href={homeHref}
-            className="min-h-[48px] px-6 flex items-center justify-center bg-accent text-bg font-display font-black tracking-[0.1em] uppercase text-[14px] rounded-md active:scale-[0.98]"
+            className="min-h-[48px] px-6 flex items-center justify-center bg-accent text-bg font-display font-black tracking-[0.1em] uppercase text-[14px] rounded-md active:scale-[0.98] transition-transform"
           >
             {homeLabel}
           </Link>
@@ -203,7 +204,7 @@ export default function GamePage() {
             const live = court.game;
             const active = !!live && live.id === game.id;
             const base =
-              "snap-center flex-shrink-0 min-h-[44px] px-4 rounded-md border flex items-center gap-2 font-display text-[12px] font-extrabold tracking-[0.08em] uppercase whitespace-nowrap";
+              "snap-center flex-shrink-0 min-h-[44px] px-4 rounded-md border flex items-center gap-2 font-display text-[12px] font-extrabold tracking-[0.08em] uppercase whitespace-nowrap transition-[transform,background-color,border-color,color] duration-fast ease-out-soft";
             const label = court.name ?? `Court ${court.number}`;
             if (!live) {
               return (
@@ -269,7 +270,7 @@ export default function GamePage() {
               />
             )}
             {scoreError && (
-              <p className="font-display text-[12px] font-bold text-warning text-center">{scoreError}</p>
+              <p className="font-display text-[12px] font-bold text-warning text-center animate-fade-in">{scoreError}</p>
             )}
           </div>
         ) : (
@@ -328,7 +329,7 @@ export default function GamePage() {
           </div>
 
           {scoreError && (
-            <p className="px-5 pb-3 font-display text-[12px] font-bold text-warning text-center md:px-6 lg:px-0">
+            <p className="px-5 pb-3 font-display text-[12px] font-bold text-warning text-center animate-fade-in md:px-6 lg:px-0">
               {scoreError}
             </p>
           )}
@@ -364,7 +365,7 @@ export default function GamePage() {
             type="button"
             onClick={() => setShowEndSheet(true)}
             className={cn(
-              "w-full min-h-[48px] rounded-md border border-danger bg-danger/[0.08] text-[#ff6060] font-display text-[13px] font-black tracking-[0.1em] uppercase active:bg-danger/[0.16] md:w-[220px] md:flex-shrink-0",
+              "w-full min-h-[48px] rounded-md border border-danger bg-danger/[0.08] text-[#ff6060] font-display text-[13px] font-black tracking-[0.1em] uppercase transition-[background-color,transform] duration-fast active:scale-[0.97] active:bg-danger/[0.16] md:w-[220px] md:flex-shrink-0",
               !scoreOnly && "lg:w-full",
             )}
           >
@@ -376,11 +377,11 @@ export default function GamePage() {
       {showEndSheet && canScore && (
         <>
           <div
-            className="fixed inset-0 z-[110] bg-black/70 backdrop-blur-sm"
+            className="fixed inset-0 z-[110] bg-black/70 backdrop-blur-sm animate-fade-in"
             onClick={() => setShowEndSheet(false)}
           />
           <div className="fixed inset-0 z-[111] flex items-center justify-center px-5">
-            <div className="w-full max-w-[320px] bg-bg-raised border border-border rounded-xl p-6 flex flex-col gap-5 animate-slide-up">
+            <div className="w-full max-w-[320px] bg-bg-raised border border-border rounded-xl p-6 flex flex-col gap-5 animate-scale-in">
               <div className="flex flex-col gap-1.5">
                 <span className="font-display text-[16px] font-black tracking-[0.06em] uppercase text-text-primary">
                   {isLevel ? "Who won?" : "End this match?"}
@@ -403,7 +404,7 @@ export default function GamePage() {
                       type="button"
                       onClick={() => endMatch(side)}
                       disabled={endGameMutation.isPending}
-                      className="min-h-[56px] rounded-md border border-border-accent bg-accent-glow text-accent font-display text-[14px] font-black tracking-[0.08em] uppercase active:scale-[0.97] disabled:opacity-40"
+                      className="min-h-[56px] rounded-md border border-border-accent bg-accent-glow text-accent font-display text-[14px] font-black tracking-[0.08em] uppercase transition-transform duration-fast active:scale-[0.97] disabled:opacity-40"
                     >
                       {SIDE_LABEL[side]}
                     </button>
@@ -414,14 +415,14 @@ export default function GamePage() {
                   type="button"
                   onClick={() => endMatch(leader)}
                   disabled={endGameMutation.isPending}
-                  className="min-h-[48px] rounded-md border border-danger bg-danger/[0.08] text-[#ff6060] font-display text-[13px] font-black tracking-[0.1em] uppercase active:bg-danger/[0.16] disabled:opacity-40"
+                  className="min-h-[48px] rounded-md border border-danger bg-danger/[0.08] text-[#ff6060] font-display text-[13px] font-black tracking-[0.1em] uppercase transition-[background-color,transform] duration-fast active:scale-[0.97] active:bg-danger/[0.16] disabled:opacity-40"
                 >
                   {endGameMutation.isPending ? "Ending…" : "End match"}
                 </button>
               )}
 
               {endError && (
-                <p className="font-display text-[12px] font-bold text-warning text-center">
+                <p className="font-display text-[12px] font-bold text-warning text-center animate-fade-in">
                   {endError}
                 </p>
               )}
@@ -429,7 +430,7 @@ export default function GamePage() {
               <button
                 type="button"
                 onClick={() => setShowEndSheet(false)}
-                className="min-h-[44px] rounded-md border border-border bg-bg-surface text-text-secondary font-display text-[13px] font-bold tracking-[0.08em] uppercase active:bg-bg-hover"
+                className="min-h-[44px] rounded-md border border-border bg-bg-surface text-text-secondary font-display text-[13px] font-bold tracking-[0.08em] uppercase transition-[background-color,transform] duration-fast active:scale-[0.97] active:bg-bg-hover"
               >
                 Cancel
               </button>
@@ -455,7 +456,7 @@ function MatchOverCard({
   return (
     <div
       className={cn(
-        "rounded-md border border-border-accent bg-accent-glow px-4 py-4 flex flex-col items-center gap-3",
+        "rounded-md border border-border-accent bg-accent-glow px-4 py-4 flex flex-col items-center gap-3 animate-scale-in",
         className,
       )}
     >
@@ -467,7 +468,7 @@ function MatchOverCard({
       </span>
       <Link
         href={homeHref}
-        className="w-full min-h-[48px] rounded-md bg-accent text-bg font-display text-[14px] font-extrabold tracking-[0.1em] uppercase flex items-center justify-center active:scale-[0.98]"
+        className="w-full min-h-[48px] rounded-md bg-accent text-bg font-display text-[14px] font-extrabold tracking-[0.1em] uppercase flex items-center justify-center transition-transform duration-fast ease-out-soft active:scale-[0.97]"
       >
         {homeLabel}
       </Link>
@@ -481,14 +482,13 @@ function ScoreColumn({ label, value, won }: { label: string; value: number; won:
       <span className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted md:text-[13px] xl:text-[14px]">
         {label}
       </span>
-      <span
-        className={`font-display font-black leading-[0.88] tracking-[-0.02em] select-none tabular-nums md:!text-[length:clamp(110px,min(calc((100vw_-_var(--rail-w))*0.24),28vh),220px)] lg:!text-[length:clamp(120px,min(calc((100vw_-_var(--rail-w)_-_400px)*0.34),34vh),360px)] xl:!text-[length:clamp(120px,min(calc((100vw_-_var(--rail-w)_-_440px)*0.34),34vh),360px)] 3xl:!text-[length:clamp(180px,min(calc((100vw_-_var(--rail-w)_-_440px)*0.34),40vh),480px)] ${
+      <ScoreNumber
+        value={value}
+        className={`font-display font-black leading-[0.88] tracking-[-0.02em] select-none tabular-nums transition-colors duration-base md:!text-[length:clamp(110px,min(calc((100vw_-_var(--rail-w))*0.24),28vh),220px)] lg:!text-[length:clamp(120px,min(calc((100vw_-_var(--rail-w)_-_400px)*0.34),34vh),360px)] xl:!text-[length:clamp(120px,min(calc((100vw_-_var(--rail-w)_-_440px)*0.34),34vh),360px)] 3xl:!text-[length:clamp(180px,min(calc((100vw_-_var(--rail-w)_-_440px)*0.34),40vh),480px)] ${
           won ? "text-accent" : "text-text-primary"
         }`}
         style={{ fontSize: "clamp(80px, 24vw, 150px)" }}
-      >
-        {value}
-      </span>
+      />
     </div>
   );
 }
@@ -528,9 +528,10 @@ function SidePanel({
               {player.isHost && <HostTag />}
             </span>
             <span className="flex items-baseline gap-1.5 flex-shrink-0">
-              <span className="font-display text-[24px] font-black leading-none text-accent tabular-nums 3xl:text-[28px]">
-                {player.points}
-              </span>
+              <ScoreNumber
+                value={player.points}
+                className="font-display text-[24px] font-black leading-none text-accent tabular-nums 3xl:text-[28px]"
+              />
               <span className="font-display text-[10px] font-semibold tracking-[0.12em] uppercase text-text-muted">
                 pts
               </span>
@@ -545,7 +546,7 @@ function SidePanel({
             type="button"
             onClick={() => onScore(player.queueEntryId)}
             disabled={disabled}
-            className={`${base} border-border-accent transition-transform duration-[80ms] active:scale-[0.97] active:bg-accent-glow disabled:opacity-60`}
+            className={`${base} border-border-accent transition-[transform,background-color] [transition-duration:80ms] active:scale-[0.97] active:bg-accent-glow disabled:opacity-60`}
             style={{ WebkitTapHighlightColor: "transparent" }}
           >
             {content}

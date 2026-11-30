@@ -89,7 +89,7 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
             <button
               type="button"
               onClick={() => setShowShare(true)}
-              className="hidden md:flex h-9 items-center justify-center gap-2 px-3 rounded-sm border border-border bg-bg-surface text-text-secondary transition-colors hover:border-text-muted hover:text-text-primary"
+              className="hidden md:flex h-9 items-center justify-center gap-2 px-3 rounded-sm border border-border bg-bg-surface text-text-secondary transition-[color,background-color,border-color,transform] hover:border-text-muted hover:text-text-primary active:scale-[0.97]"
             >
               <Share2 className="w-4 h-4" />
               <span className="font-display text-[12px] font-bold tracking-[0.08em] uppercase">Share</span>
@@ -100,7 +100,7 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
               <button
                 type="button"
                 onClick={() => setShowMenu((v) => !v)}
-                className="w-9 h-9 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-colors hover:border-text-muted hover:text-text-primary"
+                className="w-9 h-9 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-[color,background-color,border-color,transform] hover:border-text-muted hover:text-text-primary active:scale-[0.97]"
               >
                 <MoreVertical className="w-4 h-4" />
               </button>
@@ -110,7 +110,7 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
                     className="fixed inset-0 z-[200]"
                     onClick={() => setShowMenu(false)}
                   />
-                  <div className="absolute right-0 top-full mt-1.5 z-[201] bg-bg-raised border border-border rounded-lg overflow-hidden shadow-lg min-w-[160px]">
+                  <div className="absolute right-0 top-full mt-1.5 z-[201] bg-bg-raised border border-border rounded-lg overflow-hidden shadow-lg min-w-[160px] origin-top-right animate-scale-in">
                     {!isCompleted && (
                       <button
                         type="button"
@@ -156,7 +156,7 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
               <button
                 type="button"
                 onClick={() => setShowShare(true)}
-                className="w-9 h-9 md:w-auto md:px-3 md:gap-2 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-colors hover:border-text-muted hover:text-text-primary"
+                className="w-9 h-9 md:w-auto md:px-3 md:gap-2 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-[color,background-color,border-color,transform] hover:border-text-muted hover:text-text-primary active:scale-[0.97]"
               >
                 <Share2 className="w-4 h-4" />
                 <span className="hidden md:inline font-display text-[12px] font-bold tracking-[0.08em] uppercase">Share</span>
@@ -166,7 +166,7 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
           {exitHref && (
             <Link
               href={exitHref}
-              className="md:hidden w-9 h-9 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-colors hover:border-text-muted hover:text-text-primary"
+              className="md:hidden w-9 h-9 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-[color,background-color,border-color,transform] hover:border-text-muted hover:text-text-primary active:scale-[0.97]"
             >
               <X className="w-4 h-4" />
             </Link>
@@ -175,7 +175,7 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
             <Link
               href={backHref}
               className={cn(
-                "w-9 h-9 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-colors hover:border-text-muted hover:text-text-primary",
+                "w-9 h-9 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-[color,background-color,border-color,transform] active:scale-[0.97] hover:border-text-muted hover:text-text-primary",
                 !keepBackAtMd && "md:hidden"
               )}
             >
@@ -188,11 +188,11 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
       {showShare && run && (
         <>
           <div
-            className="fixed inset-0 z-[110] bg-black/70 backdrop-blur-sm"
+            className="fixed inset-0 z-[110] bg-black/70 backdrop-blur-sm animate-fade-in"
             onClick={() => setShowShare(false)}
           />
           <div className="fixed inset-0 z-[111] flex items-center justify-center px-5">
-            <div className="w-full max-w-[340px] bg-bg-raised border border-border rounded-xl p-6 flex flex-col items-center gap-5 animate-slide-in">
+            <div className="w-full max-w-[340px] bg-bg-raised border border-border rounded-xl p-6 flex flex-col items-center gap-5 animate-scale-in">
 
               <div className="w-full flex items-center justify-between">
                 <span className="font-display text-[14px] font-black tracking-[0.08em] uppercase text-text-primary">
@@ -201,7 +201,7 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
                 <button
                   type="button"
                   onClick={() => setShowShare(false)}
-                  className="w-7 h-7 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-muted transition-colors hover:border-text-muted hover:text-text-primary"
+                  className="w-7 h-7 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-muted transition-[color,background-color,border-color,transform] hover:border-text-muted hover:text-text-primary active:scale-[0.97]"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -252,11 +252,11 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
       {showEndRunConfirm && (
         <>
           <div
-            className="fixed inset-0 z-[110] bg-black/70 backdrop-blur-sm"
+            className="fixed inset-0 z-[110] bg-black/70 backdrop-blur-sm animate-fade-in"
             onClick={() => setShowEndRunConfirm(false)}
           />
           <div className="fixed inset-0 z-[111] flex items-center justify-center px-5">
-            <div className="w-full max-w-[320px] bg-bg-raised border border-border rounded-xl p-6 flex flex-col gap-5 animate-slide-up">
+            <div className="w-full max-w-[320px] bg-bg-raised border border-border rounded-xl p-6 flex flex-col gap-5 animate-scale-in">
               <div className="flex flex-col gap-1.5">
                 <span className="font-display text-[16px] font-black tracking-[0.06em] uppercase text-text-primary">
                   End this run?
@@ -265,7 +265,7 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
                   This closes the run for everyone. This can&apos;t be undone.
                 </span>
                 {liveGameWarning && (
-                  <span className="font-body text-[13px] text-[#ff6060] leading-[1.5] font-semibold">
+                  <span className="font-body text-[13px] text-[#ff6060] leading-[1.5] font-semibold animate-fade-in">
                     A game is still live — it will be ended too.
                   </span>
                 )}
@@ -282,7 +282,7 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
                   type="button"
                   onClick={handleEndRun}
                   disabled={endingRun}
-                  className="flex-1 h-11 rounded-md border border-danger bg-danger/[0.08] text-[#ff6060] font-display text-[13px] font-black tracking-[0.1em] uppercase transition-all hover:bg-danger/[0.16] disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="flex-1 h-11 rounded-md border border-danger bg-danger/[0.08] text-[#ff6060] font-display text-[13px] font-black tracking-[0.1em] uppercase transition-[transform,color,background-color,border-color,box-shadow,opacity] hover:bg-danger/[0.16] disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {endingRun ? "Ending…" : "End Run"}
                 </button>

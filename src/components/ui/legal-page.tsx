@@ -32,7 +32,7 @@ export function LegalPage({ title, lastUpdated, otherHref, otherLabel, children 
   const headings = collectHeadings(children);
 
   return (
-    <div className="min-h-screen bg-bg">
+    <div className="min-h-screen bg-bg animate-page-enter">
       <header className="border-b border-border bg-bg-raised">
         <div className="mx-auto flex max-w-3xl items-center px-5 lg:max-w-5xl lg:px-8">
           <Link

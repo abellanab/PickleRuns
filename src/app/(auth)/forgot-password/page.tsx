@@ -44,7 +44,7 @@ export default function ForgotPasswordPage() {
                 "w-full h-13 bg-bg-surface border border-border rounded-md",
                 "px-3.5",
                 "font-body text-[15px] text-text-primary",
-                "outline-none transition-all duration-150",
+                "outline-none transition-[transform,color,background-color,border-color,box-shadow,opacity]",
                 "placeholder:text-text-muted",
                 "focus:border-border-accent focus:bg-bg-hover"
               )}
