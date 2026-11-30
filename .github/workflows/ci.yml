@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run lint
+
+      - run: npm run typecheck
+
+      - run: npm test
+
+      # Placeholders only: the build must never see real credentials. The DB client
+      # reads DATABASE_URL at import, so route modules need a well-formed URL even
+      # though nothing connects during the build.
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: dummy-publishable-key
+          SUPABASE_SERVICE_ROLE_KEY: dummy-service-role-key
+          DATABASE_URL: postgresql://postgres:dummy@localhost:5432/postgres
+          DIRECT_URL: postgresql://postgres:dummy@localhost:5432/postgres
+          RESEND_API_KEY: dummy-resend-key
+          RESEND_FROM_EMAIL: PickleRuns <noreply@example.com>
+          HOST_REQUEST_ADMIN_EMAIL: admin@example.com
+          HOST_REQUEST_DECISION_SECRET: dummy-decision-secret-at-least-32-characters
+          APP_URL: https://example.com

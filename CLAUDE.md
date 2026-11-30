@@ -224,6 +224,12 @@ db (src/db, Drizzle) / Supabase
 - `lib/supabase/` — browser client, server client, middleware session refresh. Used by routes, middleware, and the auth actions.
 - `lib/utils.ts` — pure utility functions (`cn`, `generateRunCode`, `deriveInitials`).
 
+### Testing
+- Vitest, node environment. Tests are colocated as `*.test.ts` next to the source (`src/**/*.test.ts`); import `describe`/`it`/`expect`/`vi` from `"vitest"` (no globals).
+- `npm test` runs the suite once, `npm run test:watch` watches, `npm run typecheck` runs `tsc --noEmit`.
+- CI (`.github/workflows/ci.yml`) runs lint, typecheck, test and build on every PR and on pushes to `main`.
+- Tests never touch the shared Supabase database, Upstash or the network: test pure logic and mock `@/db` / `fetch` where a module imports them. `server-only` is aliased to a stub in `vitest.config.ts`. DB-level tests (triggers, RLS) are a later phase against a separate database.
+
 ---
 
 ## Auth Model
@@ -364,4 +370,5 @@ Note: Next.js 16 replaces `middleware.ts` with `proxy.ts`. The project is on Nex
 - Do not use calc(50vw - Npx), 100vw-based offsets, or hard-coded 480px for fixed elements; use var(--rail-w)
 - Do not wrap page content in elements with transform/filter/will-change (they break fixed children)
 - Do not add comments explaining what code does — only add comments explaining why when the reason is non-obvious
+- Do not write tests that connect to the shared Supabase database
 - Do not create new files unless the task requires it (a restructuring task is the one exception)
