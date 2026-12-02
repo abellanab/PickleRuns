@@ -135,7 +135,10 @@ export default function LobbyPage() {
   const canManageRun = isHost && run?.status !== "completed";
   const completedGames = games.filter((g) => g.status === "completed");
   const courts = [...(courtsQuery.data?.courts ?? [])].sort((a, b) => a.number - b.number);
-  const nextUp = courtsQuery.data?.nextUp ?? [];
+  // While a court is idle its fill proposal claims the head of the queue, so the
+  // server's leftover group is the queue tail, not who is really next.
+  const allCourtsBusy = courts.length > 0 && courts.every((c) => c.game !== null);
+  const nextUp = allCourtsBusy ? (courtsQuery.data?.nextUp ?? []) : [];
   const isQueueMode = !!run && run.runMode !== "score_only";
   const hasLiveGame = courts.some((c) => c.game !== null);
   const waitingCount = queueQuery.data?.waiting.filter((e) => e.status === "waiting").length ?? 0;
@@ -144,6 +147,7 @@ export default function LobbyPage() {
     !!run &&
     run.status !== "completed" &&
     isQueueMode &&
+    allCourtsBusy &&
     !courtsLoading &&
     !courtsQuery.isError;
 
