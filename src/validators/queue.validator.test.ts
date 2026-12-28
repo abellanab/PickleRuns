@@ -20,6 +20,12 @@ describe("joinRunSchema", () => {
     expect(joinRunSchema.parse({ displayName: "Sam", mode }).mode).toBe(mode);
   });
 
+  it.each(["self_join", "host_add", "host_self"])("blocks keyboard mash for %s", (mode) => {
+    const result = joinRunSchema.safeParse({ displayName: "ASKJDHAWDAWD", mode });
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.issues[0].message).toContain("name or nickname");
+  });
+
   it("rejects an unknown mode", () => {
     expect(joinRunSchema.safeParse({ displayName: "Sam", mode: "spectator" }).success).toBe(false);
   });
