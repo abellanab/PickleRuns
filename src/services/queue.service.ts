@@ -105,6 +105,7 @@ export async function joinQueue(
   runId: string,
   displayName: string,
   userId?: string | null,
+  previousEntryId?: string,
 ) {
   return db.transaction(async (tx) => {
     // Per-run advisory lock (two-int4 space — distinct from the game-creation lock)
@@ -113,10 +114,22 @@ export async function joinQueue(
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${runId}), 2)`);
 
     await assertRunOpen(tx, runId);
+    // Retry or another tab in the same browser. A removed entry frees the slot.
+    if (previousEntryId) {
+      const [current] = await tx
+        .select()
+        .from(queueEntries)
+        .where(and(
+          eq(queueEntries.runId, runId),
+          eq(queueEntries.id, previousEntryId),
+          ne(queueEntries.status, "removed"),
+        ));
+      if (current) return { entry: current, position: current.position, resumed: true };
+    }
     await assertQueueHasRoom(tx, runId);
     await assertQueueNameAvailable(tx, runId, displayName);
 
-    // A second person joining on a signed-in phone is a guest: the account already has its place.
+    // A different browser may share an account. Only the first place links to that account.
     const linkedUserId = userId && !(await findActiveEntry(tx, runId, userId)) ? userId : null;
 
     const [{ maxPos }] = await tx

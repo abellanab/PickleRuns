@@ -91,8 +91,16 @@ export function useAddQueueEntryMutation(
 ) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (displayName: string) =>
-      apiPost<{ id: string; position: number; displayName: string }>(`/api/runs/${code}/queue`, { displayName, mode }),
+    mutationFn: (displayName: string) => {
+      const submit = () => apiPost<{ id: string; position: number; displayName: string }>(
+        `/api/runs/${code}/queue`, { displayName, mode },
+      );
+      // Serialize the first submission across tabs so the next request already
+      // carries the cookie set by the first one.
+      return mode === "self_join" && navigator.locks
+        ? navigator.locks.request(`pickleruns:join:${code.replace("-", "").toUpperCase()}`, submit)
+        : submit();
+    },
     onSuccess: () => {
       if (mode === "self_join") queryClient.invalidateQueries({ queryKey: ["runs"] });
       queryClient.invalidateQueries({ queryKey: ["queue", code] });

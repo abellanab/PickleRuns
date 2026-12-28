@@ -218,8 +218,8 @@ db (src/db, Drizzle) / Supabase
 ### Rate limiting
 - Policies live in `src/lib/rate-limit.ts` (`RATE_LIMITS`, Upstash sliding window). Routes call `rateLimit(req, "<policy>", { userId?, scope? })` first and return its 429 when non-null.
 - It fails open: missing Upstash env vars or Redis errors/timeouts allow the request.
-- Only abusable writes and public token endpoints are limited; hot reads and polls are not. The one exception is `GET /api/runs/[code]`, which has a generous per-IP `runLookup` limit as a guard against code enumeration.
-- Queue joins (`POST /api/runs/[code]/queue`) are intentionally unlimited: court wifi puts many legitimate players behind one IP.
+- Only abusable writes and public token endpoints are limited; hot reads and polls are not. Initial `GET /api/runs/[code]` lookups use the per-browser `runLookup` policy (60/minute). Refreshes supply the known run UUID and must match both UUID and code.
+- Queue joins (`POST /api/runs/[code]/queue`) do not share an IP limit because many players use court Wi-Fi. Use the random HTTP-only browser cookie for both lookups and self-join spam protection (`guestJoin`, 10 attempts/minute per browser per run). Self-joins resume one active place per browser per run using an entry cookie and a browser lock across tabs. Host additions are independent. Removal releases the place.
 - Feedback uses two policies: `feedback` per user or IP, and `feedbackEmail`, one global budget (`key: "global"`) for owner notifications because the mail plan's daily quota is shared with account emails. Over that budget the feedback is still saved, only the email is skipped.
 - A new abusable endpoint must add a policy there.
 
