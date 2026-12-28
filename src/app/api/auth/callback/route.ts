@@ -1,4 +1,6 @@
-import { createClient } from "@/lib/supabase/server";
+import { createAuthClient } from "@/lib/supabase/server";
+import { createHostRequestSchema } from "@/validators";
+import { safeNextPath } from "@/lib/safe-next";
 import { welcomeUserOnce } from "@/services/email.service";
 import { ensureHostRequest } from "@/services/host-request.service";
 import { NextResponse } from "next/server";
@@ -20,16 +22,12 @@ export async function GET(request: Request) {
   const limited = await rateLimit(request, "token");
   if (limited) return NextResponse.redirect(`${origin}/login?error=callback_error`);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/dashboard";
 
-  // Open-redirect guard: only follow same-origin paths. A leading "//" would
-  // be parsed by the browser as a different host (e.g. //evil.com → evil.com),
-  // so it has to be rejected alongside full URLs.
-  const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+  const safeNext = safeNextPath(searchParams.get("next"));
 
   if (code) {
-    const supabase = await createClient();
-    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    const auth = await createAuthClient();
+    const { data, error } = await auth.exchangeCodeForSession(code);
     if (!error) {
       const user = data.user;
       if (user?.email) {
@@ -48,7 +46,8 @@ export async function GET(request: Request) {
       if (user?.user_metadata?.hostIntent) {
         try {
           const hostName = (resolveDisplayName(user.user_metadata, user.email) || "Host").slice(0, 50);
-          await ensureHostRequest(user.id, hostName, user.email ?? null);
+          const parsed = createHostRequestSchema.safeParse({ displayName: hostName });
+          if (parsed.success) await ensureHostRequest(user.id, parsed.data.displayName, user.email ?? null);
         } catch (err) {
           console.error("Host request auto-create failed", err);
         }

@@ -11,11 +11,11 @@ import { useQueue } from "@/hooks/use-queue";
 import { usePaymentQr } from "@/hooks/use-payment-qr";
 import { useRun } from "@/hooks/use-run";
 import { useRunRealtime } from "@/hooks/use-run-realtime";
-import { useSessionUser } from "@/hooks/use-session";
 import { Avatar } from "@/components/ui/avatar";
 import { HostTag } from "@/components/ui/host-tag";
 import { PaymentQrCard } from "@/components/ui/payment-qr-card";
 import { LiveScoreRow } from "@/components/ui/live-score-row";
+import { RunNotice } from "@/components/ui/run-notice";
 import { ScoreBoard } from "@/components/ui/score-board";
 import { TeamMatchup } from "@/components/ui/team-panel";
 import { getQueueNumber } from "@/components/ui/player-status-banner";
@@ -26,6 +26,7 @@ interface PlayerLiveViewProps {
   entryId: string;
   displayName: string | null;
   onEntryGone: () => void;
+  onJoinAsSomeoneElse: () => void;
 }
 
 const labelClass =
@@ -37,15 +38,15 @@ export function PlayerLiveView({
   entryId,
   displayName,
   onEntryGone,
+  onJoinAsSomeoneElse,
 }: PlayerLiveViewProps) {
   const router = useRouter();
   const runQuery = useRun(runCode);
   const queueQuery = useQueue(runCode);
   const courtsQuery = useCourts(runCode);
   const run = runQuery.data;
-  const sessionQuery = useSessionUser();
   const paymentQrUrl = usePaymentQr(runCode).data?.paymentQrUrl ?? null;
-  useRunRealtime(run?.id ?? null, runCode);
+  const lagging = useRunRealtime(run?.id ?? null, runCode);
 
   const queue = queueQuery.data;
   const courts = courtsQuery.data?.courts;
@@ -80,6 +81,7 @@ export function PlayerLiveView({
         runName={runName}
         courts={courts}
         winByTwo={run.winByTwo}
+        lagging={lagging}
       />
     );
   }
@@ -100,7 +102,6 @@ export function PlayerLiveView({
   const waitingEntries = queue.waiting.filter((e) => e.status !== "removed");
   const showScores = run.runMode !== "queue_only";
   const showQueue = run.runMode !== "score_only";
-  const isHost = !!sessionQuery.data && sessionQuery.data === run.hostId;
   const myEntry = myCourtEntry ?? myWaiting;
   const name = displayName ?? myCourtEntry?.displayName ?? myWaiting?.displayName ?? null;
 
@@ -118,13 +119,16 @@ export function PlayerLiveView({
       )}
       style={myCourtEntry?.courtColor ? courtColorStyle(myCourtEntry.courtColor) : undefined}
     >
-      <div className="pt-10 flex items-center justify-between animate-fade-up md:col-span-full md:row-start-1 md:gap-4 md:border-b md:border-border md:pb-4 md:pt-8">
-        <span className="font-display text-[11px] font-bold tracking-[0.16em] uppercase text-text-muted md:min-w-0 md:truncate md:text-[12px]">
-          {runName}
-        </span>
-        <span className="font-display text-[11px] font-bold tracking-[0.16em] uppercase text-accent md:flex-shrink-0 md:text-[12px]">
-          You&apos;re in
-        </span>
+      <div className="contents md:block md:col-span-full md:row-start-1">
+        <div className="pt-10 flex items-center justify-between animate-fade-up md:gap-4 md:border-b md:border-border md:pb-4 md:pt-8">
+          <span className="font-display text-[11px] font-bold tracking-[0.16em] uppercase text-text-muted md:min-w-0 md:truncate md:text-[12px]">
+            {runName}
+          </span>
+          <span className="font-display text-[11px] font-bold tracking-[0.16em] uppercase text-accent md:flex-shrink-0 md:text-[12px]">
+            You&apos;re in
+          </span>
+        </div>
+        <RunNotice lagging={lagging} className="-mx-5 md:-mx-6" />
       </div>
 
       {myCourtEntry ? (
@@ -141,12 +145,24 @@ export function PlayerLiveView({
       )}
 
       {name && (
-        <div className="w-full border-t border-border pt-4 flex items-center justify-center gap-2 md:col-start-1 md:min-w-0">
-          <span className={labelClass}>Playing as</span>
-          <span className="font-display text-[13px] font-black tracking-[0.08em] uppercase text-text-primary md:min-w-0 md:truncate">
-            {name}
-          </span>
-          {myEntry?.isHost && <HostTag />}
+        <div className="contents md:block md:col-start-1 md:min-w-0">
+          <div className="w-full border-t border-border pt-4 flex items-center justify-center gap-2 md:min-w-0">
+            <span className={labelClass}>Playing as</span>
+            <span className="font-display text-[13px] font-black tracking-[0.08em] uppercase text-text-primary md:min-w-0 md:truncate">
+              {name}
+            </span>
+            {myEntry?.isHost && <HostTag />}
+          </div>
+          {run.status !== "completed" && (
+            <button
+              type="button"
+              onClick={onJoinAsSomeoneElse}
+              className="mx-auto min-h-[44px] max-w-full px-3 flex items-center justify-center font-body text-[13px] text-text-muted underline underline-offset-2 decoration-border active:text-text-primary"
+            >
+              <span className="min-w-0 truncate">Not {name}?</span>
+              <span className="flex-shrink-0">&nbsp;Join as someone else</span>
+            </button>
+          )}
         </div>
       )}
 
@@ -230,7 +246,7 @@ export function PlayerLiveView({
         </div>
       )}
 
-      {paymentQrUrl && !isHost && (
+      {paymentQrUrl && !run.isHost && (
         <section className="mt-8 rounded-md border border-border bg-bg-surface p-3 flex items-center gap-3 md:col-start-1 md:min-w-0">
           <PaymentQrCard url={paymentQrUrl} compact />
           <div className="min-w-0 flex-1 flex flex-col gap-1.5">
@@ -273,11 +289,13 @@ function ScoreOnlyLiveView({
   runName,
   courts,
   winByTwo,
+  lagging,
 }: {
   runCode: string;
   runName: string;
   courts: CourtState[];
   winByTwo: boolean;
+  lagging: boolean;
 }) {
   const live = courts.flatMap((c) => (c.game ? [{ court: c, game: c.game }] : []));
 
@@ -288,6 +306,7 @@ function ScoreOnlyLiveView({
           {runName}
         </span>
       </div>
+      <RunNotice lagging={lagging} className="-mx-5 md:-mx-6" />
 
       <div
         className={cn(

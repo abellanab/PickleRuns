@@ -1,3 +1,4 @@
+import { readJson } from "@/lib/api/request";
 import { createClient } from "@/lib/supabase/server";
 import { getHostStatus } from "@/services/host-request.service";
 import {
@@ -59,10 +60,11 @@ export async function PATCH(req: Request): Promise<Response> {
     const limited = await rateLimit(req, "profileWrite", { userId: user.id });
     if (limited) return limited;
 
-    const body: unknown = await req.json().catch(() => null);
+    const body: unknown = await readJson(req);
     const result = updateProfileSchema.safeParse(body);
     if (!result.success) {
-      return apiError("VALIDATION", "Invalid request payload", 400, result.error.flatten());
+      const details = result.error.flatten();
+      return apiError("VALIDATION", details.fieldErrors.displayName?.[0] ?? "Invalid request payload", 400, details);
     }
 
     return apiSuccess(await updateDisplayName(user.id, result.data.displayName));
@@ -82,7 +84,7 @@ export async function DELETE(req: Request): Promise<Response> {
     const limited = await rateLimit(req, "accountDelete", { userId: user.id });
     if (limited) return limited;
 
-    const body: unknown = await req.json().catch(() => null);
+    const body: unknown = await readJson(req);
     const result = deleteAccountSchema.safeParse(body);
     if (!result.success) {
       return apiError("VALIDATION", "Type DELETE to confirm", 400, result.error.flatten());

@@ -10,7 +10,6 @@ import {
   InvalidRosterError,
   PlayerNotInGameError,
   PlayerUnavailableError,
-  RunCompletedError,
   WinnerRequiredError,
 } from "@/services/game.service";
 import {
@@ -24,6 +23,7 @@ import {
   HostAlreadyHasActiveRunError,
   RunModeNotSupportedError,
   RunNotFoundError,
+  RunCompletedError,
 } from "@/services/run.service";
 import {
   InviteExpiredError,
@@ -41,6 +41,7 @@ import {
 import {
   AlreadyInQueueError,
   QueueFullError,
+  QueueNameTakenError,
   QueueOrderStaleError,
 } from "@/services/queue.service";
 import { ProfileNotFoundError } from "@/services/profile.service";
@@ -128,6 +129,7 @@ describe("handleApiError", () => {
       409,
     ],
     ["AlreadyInQueueError", () => new AlreadyInQueueError(), "ALREADY_IN_QUEUE", 409],
+    ["QueueNameTakenError", () => new QueueNameTakenError(), "NAME_TAKEN", 409],
     ["QueueOrderStaleError", () => new QueueOrderStaleError(), "QUEUE_ORDER_STALE", 409],
     ["QueueFullError (active)", () => new QueueFullError("active"), "QUEUE_FULL", 409],
     ["QueueFullError (total)", () => new QueueFullError("total"), "QUEUE_FULL", 409],

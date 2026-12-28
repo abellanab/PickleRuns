@@ -1,4 +1,6 @@
-import { createClient } from "@/lib/supabase/server";
+import { createAuthClient } from "@/lib/supabase/server";
+import { createHostRequestSchema } from "@/validators";
+import { safeNextPath } from "@/lib/safe-next";
 import { welcomeUserOnce } from "@/services/email.service";
 import { ensureHostRequest } from "@/services/host-request.service";
 import type { EmailOtpType } from "@supabase/supabase-js";
@@ -15,14 +17,12 @@ export async function GET(request: Request) {
   if (limited) return NextResponse.redirect(`${origin}/login?error=confirm_error`);
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;
-  const next = searchParams.get("next") ?? "/dashboard";
 
-  // Open-redirect guard: only follow same-origin paths.
-  const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+  const safeNext = safeNextPath(searchParams.get("next"));
 
   if (tokenHash && type) {
-    const supabase = await createClient();
-    const { data, error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
+    const auth = await createAuthClient();
+    const { data, error } = await auth.verifyOtp({ type, token_hash: tokenHash });
     if (!error) {
       const user = data.user;
       if (user?.email) {
@@ -42,7 +42,8 @@ export async function GET(request: Request) {
         try {
           const metaName = ((user.user_metadata?.displayName as string | undefined) ?? "").trim();
           const hostName = (metaName || (user.email ?? "").split("@")[0] || "Host").slice(0, 50);
-          await ensureHostRequest(user.id, hostName, user.email ?? null);
+          const parsed = createHostRequestSchema.safeParse({ displayName: hostName });
+          if (parsed.success) await ensureHostRequest(user.id, parsed.data.displayName, user.email ?? null);
         } catch (err) {
           console.error("Host request auto-create failed", err);
         }

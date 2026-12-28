@@ -29,7 +29,7 @@ describe("joinRunSchema", () => {
   });
 
   it("rejects names longer than 50 characters", () => {
-    expect(joinRunSchema.safeParse({ displayName: "a".repeat(50) }).success).toBe(true);
+    expect(joinRunSchema.safeParse({ displayName: "Maria Teresa Isabella Alexandra Gabriela Valentina" }).success).toBe(true);
     expect(joinRunSchema.safeParse({ displayName: "a".repeat(51) }).success).toBe(false);
   });
 

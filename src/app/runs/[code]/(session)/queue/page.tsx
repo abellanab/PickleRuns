@@ -1,33 +1,30 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { QueueBoard } from "@/components/ui/queue-board";
+import { RunLoadError } from "@/components/ui/run-load-error";
+import { RunNotice } from "@/components/ui/run-notice";
 import { SessionTopbar } from "@/components/ui/session-topbar";
 import { useIsMdUp } from "@/hooks/use-is-md-up";
 import { useQueuePanelStore } from "@/stores/queue-panel.store";
-import { useQueueRealtime } from "@/hooks/use-queue-realtime";
+import { useRunRealtime } from "@/hooks/use-run-realtime";
 import { useHostJoinAsPlayer, useQueue, type QueueData } from "@/hooks/use-queue";
 import { useRun } from "@/hooks/use-run";
-import { useSessionUser } from "@/hooks/use-session";
 
 const EMPTY_QUEUE: QueueData = { onCourt: [], waiting: [] };
 
 export default function QueuePage() {
   const { code } = useParams<{ code: string }>();
-  const queryClient = useQueryClient();
 
   const runQuery = useRun(code);
   const queueQuery = useQueue(code);
-  const sessionQuery = useSessionUser();
 
   const run = runQuery.data ?? null;
   const queue = queueQuery.data ?? EMPTY_QUEUE;
-  const userId = sessionQuery.data ?? null;
-  const loading = runQuery.isPending || queueQuery.isPending || sessionQuery.isPending;
+  const loading = runQuery.isPending || queueQuery.isPending;
 
   const [showAddForm, setShowAddForm] = useState(false);
 
@@ -41,19 +38,26 @@ export default function QueuePage() {
     router.replace(`/runs/${code}/lobby`);
   }, [mdUp, router, code]);
 
-  const invalidateQueue = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ["queue", code] });
-  }, [queryClient, code]);
+  const lagging = useRunRealtime(run?.id ?? null, code);
 
-  useQueueRealtime(run?.id ?? null, invalidateQueue);
-
-  const isHost = !!userId && !!run && userId === run.hostId;
+  const isHost = run?.isHost ?? false;
   const canManageRun = isHost && run?.status !== "completed";
   const hostJoin = useHostJoinAsPlayer(code, canManageRun && run?.runMode !== "score_only");
 
   const onCourtCount = queue.onCourt.length;
   const waitingCount = queue.waiting.filter((e) => e.status === "waiting").length;
   const totalCount = onCourtCount + queue.waiting.length;
+
+  const failedQuery = runQuery.isError && !run ? runQuery
+    : queueQuery.isError && !queueQuery.data ? queueQuery : null;
+  if (failedQuery) {
+    return (
+      <>
+        <SessionTopbar run={null} loading={false} />
+        <RunLoadError error={failedQuery.error} retrying={failedQuery.isFetching} onRetry={() => void failedQuery.refetch()} />
+      </>
+    );
+  }
 
   if (run?.runMode === "score_only") {
     return (
@@ -88,6 +92,8 @@ export default function QueuePage() {
           </div>
         ) : undefined}
       />
+
+      <RunNotice lagging={lagging} />
 
       {/* STATS STRIP */}
       {!loading && (

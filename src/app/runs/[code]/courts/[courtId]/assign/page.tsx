@@ -3,17 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import type { DragEvent } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { GripVertical, Shuffle } from "lucide-react";
+import { Shuffle } from "lucide-react";
 import { Topbar } from "@/components/ui/topbar";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import { courtColorStyle } from "@/lib/court-colors";
+import { enableTouchDrag } from "@/lib/enable-touch-drag";
 import { useCourts, useFillProposal } from "@/hooks/use-courts";
 import { useStartMatchMutation } from "@/hooks/use-game";
 import { useAddQueueEntryMutation, useQueue } from "@/hooks/use-queue";
 import { useRun } from "@/hooks/use-run";
-import { useSessionUser } from "@/hooks/use-session";
 import {
   MAX_PER_SIDE,
   useCourtAssignmentStore,
@@ -48,13 +48,11 @@ export default function CourtAssignPage() {
   const router = useRouter();
 
   const runQuery = useRun(code);
-  const sessionQuery = useSessionUser();
   const queueQuery = useQueue(code);
   const courtsQuery = useCourts(code);
 
   const run = runQuery.data ?? null;
-  const userId = sessionQuery.data ?? null;
-  const isHost = !!userId && !!run && userId === run.hostId;
+  const isHost = run?.isHost ?? false;
   const isQueueMode = run?.runMode !== "score_only";
   const isScoreOnly = run?.runMode === "score_only";
   const court = courtsQuery.data?.courts.find((c) => c.id === courtId);
@@ -85,7 +83,7 @@ export default function CourtAssignPage() {
   const suppressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    void import("drag-drop-touch");
+    void enableTouchDrag();
   }, []);
 
   useEffect(() => {
@@ -233,7 +231,7 @@ export default function CourtAssignPage() {
     }
   }
 
-  const loading = runQuery.isPending || sessionQuery.isPending || queueQuery.isPending;
+  const loading = runQuery.isPending || queueQuery.isPending;
 
   if (loading) {
     return (
@@ -349,7 +347,7 @@ export default function CourtAssignPage() {
             Scramble
           </Button>
           <p className="font-body text-[12px] text-text-muted text-center md:text-left md:text-[13px]">
-            Tap players, or drag by the ⋮⋮ handle
+            Tap players, or press and hold to drag
           </p>
         </div>
 
@@ -402,10 +400,10 @@ export default function CourtAssignPage() {
               return (
                 <div
                   key={e.id}
-                  className={cn(
-                    "flex items-stretch gap-1 transition-[opacity,transform]",
-                    draggingId === e.id && DRAGGING,
-                  )}
+                  draggable
+                  onDragStart={(ev) => handleDragStart(ev, e.id)}
+                  onDragEnd={handleDragEnd}
+                  className={cn("flex items-stretch", DRAGGABLE, draggingId === e.id && DRAGGING)}
                 >
                   <button
                     type="button"
@@ -424,22 +422,6 @@ export default function CourtAssignPage() {
                       {e.gamesPlayed} {e.gamesPlayed === 1 ? "game" : "games"}
                     </span>
                   </button>
-                  <div
-                    draggable
-                    aria-hidden="true"
-                    onDragStart={(ev) => {
-                      const row = ev.currentTarget.parentElement;
-                      if (row) ev.dataTransfer.setDragImage(row, 24, 24);
-                      handleDragStart(ev, e.id);
-                    }}
-                    onDragEnd={handleDragEnd}
-                    className={cn(
-                      DRAGGABLE,
-                      "w-[44px] min-h-[48px] flex-shrink-0 rounded-md flex items-center justify-center text-text-muted cursor-grab active:text-text-primary",
-                    )}
-                  >
-                    <GripVertical className="h-5 w-5" />
-                  </div>
                 </div>
               );
             })

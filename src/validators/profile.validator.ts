@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { nameText } from "@/validators/text";
 
 export const updateProfileSchema = z.object({
-  displayName: z.string().trim().min(1).max(50),
+  displayName: nameText(50),
 });
 
 export const deleteAccountSchema = z.object({

@@ -15,7 +15,7 @@ import {
   useUploadAvatarMutation,
 } from "@/hooks/use-profile";
 import { cropToSquareWebp } from "@/lib/image";
-import { signOut } from "@/app/(auth)/actions";
+import { signOutAndLeave } from "@/hooks/use-session";
 
 type InitialUser = {
   id: string;
@@ -181,7 +181,7 @@ export default function AccountClient({ initialUser }: AccountClientProps) {
                 }}
                 maxLength={50}
                 autoComplete="name"
-                className="w-full h-12 px-3.5 rounded-md border border-border bg-bg-surface font-body text-[15px] text-text-primary outline-none focus:border-border-accent focus:bg-bg-hover"
+                className="w-full h-12 px-3.5 rounded-md border border-border bg-bg-surface font-body text-[16px] md:text-[15px] text-text-primary outline-none focus:border-border-accent focus:bg-bg-hover"
               />
               <button
                 type="submit"
@@ -280,7 +280,7 @@ export default function AccountClient({ initialUser }: AccountClientProps) {
 
         <button
           type="button"
-          onClick={() => signOut()}
+          onClick={() => void signOutAndLeave()}
           className="w-full h-12 flex items-center justify-center rounded-md border border-danger/40 bg-danger/[0.06] text-[#ff6060] font-display text-[13px] font-black tracking-[0.08em] uppercase transition-[transform,color,background-color,border-color,box-shadow,opacity] hover:bg-danger/[0.12] animate-fade-up lg:col-start-2 active:scale-[0.97]"
           style={{ animationDelay: "0.16s" }}
         >

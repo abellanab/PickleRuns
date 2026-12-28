@@ -3,12 +3,13 @@
 import { Suspense, useActionState, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { GoogleSignInButton } from "@/components/ui/GoogleSignInButton";
 import { AuthBrandPanel } from "@/components/ui/auth-brand-panel";
-import { signUp } from "@/app/(auth)/actions";
+import { signUp, type AuthFormState } from "@/app/(auth)/actions";
 
 function SignupChrome({ children }: { children: React.ReactNode }) {
   return (
@@ -17,6 +18,7 @@ function SignupChrome({ children }: { children: React.ReactNode }) {
       <div className="pt-4 flex items-center md:col-start-2 md:row-start-1 md:px-10 md:pt-8 xl:px-16">
         <Link
           href="/login"
+          aria-label="Back to sign in"
           className="w-9 h-9 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-[transform,color,background-color,border-color,box-shadow,opacity] hover:border-accent-dim hover:text-accent hover:bg-accent-glow active:scale-[0.97]"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
@@ -47,8 +49,13 @@ export default function SignupPage() {
 }
 
 function SignupForm() {
+  const queryClient = useQueryClient();
   const [state, formAction, isPending] = useActionState(
-    async (_prev: { error: string } | null, formData: FormData) => signUp(_prev, formData),
+    async (prev: AuthFormState, formData: FormData) => {
+      // Signing up is a soft navigation, so what a guest or a previous person loaded would survive it.
+      queryClient.clear();
+      return signUp(prev, formData);
+    },
     null,
   );
   const [showPassword, setShowPassword] = useState(false);
@@ -83,15 +90,17 @@ function SignupForm() {
           <form action={formAction} className="flex flex-col gap-4">
             <input type="hidden" name="intent" value={intent} />
             <div className="flex flex-col gap-1.5 animate-fade-up" style={{ animationDelay: "0.14s" }}>
-              <label className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted pl-[2px]">
+              <label htmlFor="signup-name" className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted pl-[2px]">
                 Display Name
               </label>
               <input
+                id="signup-name"
                 name="displayName"
                 type="text"
                 autoComplete="nickname"
                 required
                 maxLength={32}
+                defaultValue={state?.displayName}
                 className={cn(
                   "w-full h-13 bg-bg-surface border border-border rounded-md",
                   "px-3.5",
@@ -105,18 +114,20 @@ function SignupForm() {
             </div>
 
             <div className="flex flex-col gap-1.5 animate-fade-up" style={{ animationDelay: "0.18s" }}>
-              <label className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted pl-[2px]">
+              <label htmlFor="signup-email" className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted pl-[2px]">
                 Email
               </label>
               <input
+                id="signup-email"
                 name="email"
                 type="email"
                 autoComplete="email"
                 required
+                defaultValue={state?.email}
                 className={cn(
                   "w-full h-13 bg-bg-surface border border-border rounded-md",
                   "px-3.5",
-                  "font-body text-[15px] text-text-primary",
+                  "font-body text-[16px] md:text-[15px] text-text-primary",
                   "outline-none transition-[transform,color,background-color,border-color,box-shadow,opacity]",
                   "placeholder:text-text-muted",
                   "focus:border-border-accent focus:bg-bg-hover"
@@ -126,11 +137,12 @@ function SignupForm() {
             </div>
 
             <div className="flex flex-col gap-1.5 animate-fade-up" style={{ animationDelay: "0.22s" }}>
-              <label className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted pl-[2px]">
+              <label htmlFor="signup-password" className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted pl-[2px]">
                 Password
               </label>
               <div className="relative">
                 <input
+                  id="signup-password"
                   name="password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="new-password"
@@ -139,7 +151,7 @@ function SignupForm() {
                   className={cn(
                     "w-full h-13 bg-bg-surface border border-border rounded-md",
                     "px-3.5 pr-11",
-                    "font-body text-[15px] text-text-primary",
+                    "font-body text-[16px] md:text-[15px] text-text-primary",
                     "outline-none transition-[transform,color,background-color,border-color,box-shadow,opacity]",
                     "placeholder:text-text-muted",
                     "focus:border-border-accent focus:bg-bg-hover"
@@ -148,8 +160,8 @@ function SignupForm() {
                 />
                 <button
                   type="button"
-                  tabIndex={-1}
                   onClick={() => setShowPassword(v => !v)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-secondary transition-colors"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -158,7 +170,7 @@ function SignupForm() {
             </div>
 
             {state?.error && (
-              <p className="font-body text-[13px] text-danger animate-slide-in">
+              <p role="alert" className="font-body text-[13px] text-danger leading-[1.5] animate-slide-in">
                 {state.error}
               </p>
             )}

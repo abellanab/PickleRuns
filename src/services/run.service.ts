@@ -1,6 +1,7 @@
 import { db } from "@/db";
 import { runs, courts, games, queueEntries, scoreEvents, gamePlayers } from "@/db/schema";
-import { eq, count, desc, inArray, and, or, sql, isNull } from "drizzle-orm";
+import { eq, asc, count, desc, inArray, and, or, sql, isNull } from "drizzle-orm";
+import { generateRunCode, normalizeRunCode } from "@/lib/utils";
 import type { CreateRunInput } from "@/validators";
 import type { Run } from "@/types/db";
 
@@ -11,6 +12,23 @@ export class RunNotFoundError extends Error {
     super("Run not found");
     this.name = "RunNotFoundError";
   }
+}
+
+// A completed run is terminal: no new games, points, courts or queue changes. Maps to 409.
+export class RunCompletedError extends Error {
+  constructor() {
+    super("This run has ended");
+    this.name = "RunCompletedError";
+  }
+}
+
+// Call it after taking one of the run's locks. closeRun holds them all until it commits, so an open
+// status read under a lock stays true for the rest of the transaction.
+export async function assertRunOpen(tx: Pick<typeof db, "select">, runId: string): Promise<Run> {
+  const [run] = await tx.select().from(runs).where(eq(runs.id, runId)).limit(1);
+  if (!run) throw new RunNotFoundError();
+  if (run.status === "completed") throw new RunCompletedError();
+  return run;
 }
 
 export class HostAlreadyHasActiveRunError extends Error {
@@ -40,6 +58,8 @@ export function assertRunModeAllows(
 }
 
 const ONE_OPEN_RUN_CONSTRAINT = "uq_runs_one_open_per_host";
+const SESSION_CODE_CONSTRAINT = "uq_runs_session_code";
+const MAX_CODE_ATTEMPTS = 5;
 
 export function isUniqueViolationOn(err: unknown, constraint: string): boolean {
   let current: unknown = err;
@@ -61,9 +81,17 @@ export async function getRunByCode(code: string) {
   const [run] = await db
     .select()
     .from(runs)
-    .where(eq(runs.sessionCode, code))
+    .where(eq(runs.sessionCode, normalizeRunCode(code)))
     .limit(1);
   return run ?? null;
+}
+
+// Runs are readable by anyone with the code, so the host's account id stays on the server.
+export function toRunView<T extends { hostId: string }>(
+  { hostId, ...run }: T,
+  viewerId: string | null,
+): Omit<T, "hostId"> & { isHost: boolean } {
+  return { ...run, isHost: viewerId === hostId };
 }
 
 export async function getRunsForUser(userId: string) {
@@ -110,6 +138,18 @@ export async function getActiveRunByHostId(hostId: string): Promise<Run | null> 
 export async function createRun(
   input: CreateRunInput & { hostId: string }
 ): Promise<Run> {
+  let sessionCode = input.sessionCode;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await insertRun({ ...input, sessionCode });
+    } catch (err) {
+      if (!isUniqueViolationOn(err, SESSION_CODE_CONSTRAINT) || attempt >= MAX_CODE_ATTEMPTS) throw err;
+      sessionCode = generateRunCode();
+    }
+  }
+}
+
+async function insertRun(input: CreateRunInput & { hostId: string }): Promise<Run> {
   const { hostId, name, location, runMode, rotationStyle, courtCount, scoreGoal, winByTwo, sessionCode, courtColors } = input;
   try {
     return await db.transaction(async (tx) => {
@@ -135,13 +175,41 @@ export async function createRun(
 }
 
 export async function closeRun(runId: string): Promise<Run> {
-  const [updated] = await db
-    .update(runs)
-    .set({ status: "completed" })
-    .where(eq(runs.id, runId))
-    .returning();
-  if (!updated) throw new RunNotFoundError();
-  return updated;
+  return db.transaction(async (tx) => {
+    // Lock order for every transaction on a run: run key, then game rows, then queue key. Taking
+    // them in another order can deadlock against a point or a match ending at the same moment.
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${runId}))`);
+
+    const [run] = await tx.select().from(runs).where(eq(runs.id, runId)).limit(1);
+    if (!run) throw new RunNotFoundError();
+    if (run.status === "completed") return run;
+
+    const openGames = await tx
+      .select()
+      .from(games)
+      .where(and(eq(games.runId, runId), inArray(games.status, ["pending", "active"])))
+      .orderBy(asc(games.id))
+      .for("update");
+    for (const game of openGames) {
+      const undecided = run.runMode === "queue_only" || game.scoreA === game.scoreB;
+      await tx
+        .update(games)
+        .set({
+          status: "completed",
+          winner: undecided ? null : game.scoreA > game.scoreB ? "team_a" : "team_b",
+          endedAt: new Date(),
+        })
+        .where(eq(games.id, game.id));
+    }
+
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${runId}), 2)`);
+    const [updated] = await tx
+      .update(runs)
+      .set({ status: "completed" })
+      .where(eq(runs.id, runId))
+      .returning();
+    return updated;
+  });
 }
 
 // Run-level totals for the "Run ended" summary block. Read-only, scoped to

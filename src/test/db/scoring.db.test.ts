@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db";
 import { scoreEvents } from "@/db/schema";
@@ -191,6 +192,52 @@ describe("recordScore", () => {
     await endGame(game.id, run.id);
 
     await expect(recordScore(game.id, run.id, { team: "team_a" })).rejects.toBeInstanceOf(GameCompletedError);
+  });
+});
+
+describe("recordScore with an event id", () => {
+  it("counts a tap that is sent twice once, and returns the same point", async () => {
+    const { run, game } = await setup({ runMode: "score_only" }, false);
+    const eventId = randomUUID();
+
+    const first = await recordScore(game.id, run.id, { team: "team_a" }, eventId);
+    const again = await recordScore(game.id, run.id, { team: "team_a" }, eventId);
+
+    expect(again.event.id).toBe(first.event.id);
+    expect(again.game.scoreA).toBe(1);
+    expect((await getGame(game.id)).scoreA).toBe(1);
+  });
+
+  it("counts quick taps with different ids, however close together they arrive", async () => {
+    const { run, game } = await setup({ runMode: "score_only" }, false);
+
+    await Promise.all(
+      Array.from({ length: 6 }, () => recordScore(game.id, run.id, { team: "team_a" }, randomUUID())),
+    );
+
+    expect((await getGame(game.id)).scoreA).toBe(6);
+  });
+
+  it("answers a resend of the winning point instead of refusing it", async () => {
+    const { run, game } = await setup({ runMode: "score_only" }, false);
+    await addPoints(game.id, "team_a", 10);
+    const eventId = randomUUID();
+    await recordScore(game.id, run.id, { team: "team_a" }, eventId);
+
+    const again = await recordScore(game.id, run.id, { team: "team_a" }, eventId);
+
+    expect(again.game).toMatchObject({ status: "completed", winner: "team_a", scoreA: 11 });
+  });
+
+  it("refuses an id that was used in another game", async () => {
+    const { run, courts, game } = await setup({ runMode: "score_only", courtCount: 2 }, false);
+    const other = await startGame(run, courts[1], [], []);
+    const eventId = randomUUID();
+    await recordScore(other.id, run.id, { team: "team_a" }, eventId);
+
+    await expect(recordScore(game.id, run.id, { team: "team_a" }, eventId)).rejects.toBeInstanceOf(
+      DuplicateScoreError,
+    );
   });
 });
 

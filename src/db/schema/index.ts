@@ -8,4 +8,5 @@ export * from "./queue-entries";
 export * from "./games";
 export * from "./game-players";
 export * from "./score-events";
+export * from "./feedback";
 export * from "./relations";

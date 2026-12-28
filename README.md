@@ -187,7 +187,7 @@ db (src/db, Drizzle) / Supabase
 
 - API data → TanStack Query (`src/hooks`). Invalidate on Realtime events; never mirror into `useState` or Zustand.
 - UI-only state → Zustand (`src/stores`). Drafts, toasts, drag previews — never API payloads.
-- Auth context for the current session → `useSessionUser` hook (TanStack Query, `staleTime: Infinity`).
+- Auth context for the current session → `useSessionUser` hook (reads the session cookie on every mount, never cached for good).
 
 ## Schema Highlights
 
@@ -209,9 +209,9 @@ These invariants are enforced in the database and must be respected by applicati
    npm install
    ```
 
-2. Copy `.env.example` to `.env` and fill in your Supabase credentials (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `DIRECT_URL`) and, only if you need transactional email, your Resend credentials (`RESEND_API_KEY`, `RESEND_FROM_EMAIL`) — missing Resend vars no longer break DB routes
+2. Copy `.env.example` to `.env` and fill in the Supabase values (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `DATABASE_URL`, `DIRECT_URL`). Everything else is optional for local work: without the Resend, Upstash and Sentry values the app runs, but sends no email, applies no rate limits and reports no errors
 
-3. Apply the database migrations
+3. For an empty database, apply the baseline first (see [Migrations](#migrations)). Then apply the database migrations
    ```bash
    npm run db:migrate
    ```
@@ -222,6 +222,24 @@ These invariants are enforced in the database and must be respected by applicati
    ```
 
 App runs at [localhost:3000](http://localhost:3000).
+
+## Public launch checklist
+
+1. Check the target project and back up the database. For an existing project, run this read-only check before applying the court migration. Resolve any rows before continuing.
+
+   ```sql
+   SELECT g.id, g.run_id, g.court_id, c.run_id AS court_run_id
+   FROM public.games g JOIN public.courts c ON c.id = g.court_id
+   WHERE g.run_id <> c.run_id;
+   ```
+
+2. Apply pending migrations to the intended database before deploying this revision. Verify the migrations from `1798353000000` through `1798353300000` for feedback, client write policies, live updates and court ownership. Both feedback and account deletion require the feedback table. Use the baseline instructions below for a new project.
+3. Check the production settings against [the environment template](.env.example). Use the transaction pooler for app traffic. Configure the public origin, Supabase callback URLs, custom SMTP and its sending quota, server-only secret key and Auth IP forwarding, public Realtime channels, storage buckets, Upstash and owner notifications. Verify that the advertised support mailbox receives mail.
+4. Run `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:db` and `npm run build`. Review outstanding production dependency advisories with `npm audit --omit=dev`.
+5. After deployment, check `/api/health` and use two phones on court Wi-Fi for a practice run. Verify email confirmation, password recovery, Google sign-in if enabled, host access after signing out and switching accounts, and guest access via the shared link.
+6. Add at least four players. Start a match, score and undo a point, and check the second phone updates without a refresh. Finish a match and verify rotation. Test the payment QR image on the guest phone, mark and unmark a payment, end the practice run and open History. Send feedback and confirm it appears in the owner's inbox or the feedback table.
+
+The queue allows 64 active entries per run, including players marked out. A winning point automatically ends the game and rotates the queue. Undo works only while the match is open.
 
 ## Migrations
 

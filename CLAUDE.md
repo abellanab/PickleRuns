@@ -79,6 +79,7 @@ app/
 │       └── lobby/[gameId]/         Single game detail
 └── api/                            All HTTP endpoints — thin: auth + Zod + delegate
     ├── auth/                       callback (PKCE) + confirm (token-hash)
+    ├── feedback/                   POST visitor feedback (auth optional)
     ├── host-requests/
     ├── invites/[token]/
     ├── runs/
@@ -102,15 +103,19 @@ components/
 
 hooks/                              Client-side React hooks (use-*.ts)
                                     use-courts (courts overview, fill proposal, add/remove court)
-                                    use-run-realtime (single per-run Realtime channel)
+                                    use-run-realtime (the only live-update hook; returns true while updates are down)
+                                    use-online (navigator.onLine)
 stores/                             Zustand stores — UI-only state ONLY (never API data)
                                     Naming: <thing>.store.ts
+                                    feedback.store.ts (feedback dialog open flag + unsent draft)
                                     court-assignment.store.ts (draft for the court assign screen)
 lib/
 ├── api/
 │   ├── client.ts                   apiGet/apiPost/apiPatch/apiDelete — ApiResponse unwrap
+│   ├── request.ts                  readJson (malformed body → 400) · isUuid (malformed id → 404)
 │   └── response.ts                 apiSuccess · apiError · handleApiError
 ├── env.ts                          Zod-validated env vars (server only, lazy)
+├── feedback-page.ts                toFeedbackPage — pure; strips run codes and query strings from a path
 ├── queue-pairs.ts                  pickNextGroup — pure; keeps pairs that just played together as partners
 ├── query/                          QueryClient setup (wired in app/layout.tsx)
 ├── supabase/
@@ -120,7 +125,7 @@ lib/
 └── utils.ts                        Pure utility functions (cn, etc.)
 
 services/                           Business logic + DB access (*.service.ts)
-                                    run · game · queue · court (courts overview, add/remove, fill proposal) · host-request · invite · email
+                                    run · game · queue · court (courts overview, add/remove, fill proposal) · feedback · host-request · invite · email
 validators/                         Zod schemas (*.validator.ts) — input source of truth
 types/
 ├── api.ts                          ApiResponse<T> envelope
@@ -138,6 +143,7 @@ db/
     ├── games.ts                    games table
     ├── game-players.ts             gamePlayers table
     ├── score-events.ts             scoreEvents table
+    ├── feedback.ts                 feedback table
     └── relations.ts                ALL relations() declarations (avoids cross-table cycles)
 ```
 
@@ -176,6 +182,7 @@ db (src/db, Drizzle) / Supabase
 ### API routes (`app/api/<things>/route.ts`)
 - Authenticate via `createClient()` from `src/lib/supabase/server` + `auth.getUser()`. Pass the resolved `userId` into the service.
 - Validate request body and query params with Zod — `safeParse` only, never `parse`.
+- Read bodies with `readJson(req)` and check path ids with `isUuid` (`src/lib/api/request.ts`), inside a `try` that ends in `handleApiError`. Never call `req.json()` directly.
 - Call a service function with the validated input plus `userId`.
 - Return `apiSuccess(data, status?)` on success or `apiError(code, message, status?)` / `handleApiError(err)` on failure.
 - Every route returns the `ApiResponse<T>` envelope defined in `src/types/api.ts`.
@@ -196,7 +203,7 @@ db (src/db, Drizzle) / Supabase
 ### Validators (`src/validators/<thing>.validator.ts`)
 - Zod is the source of truth. Export the schema and the inferred type: `export type CreateRunInput = z.infer<typeof createRunSchema>`.
 - Enum values in Zod schemas must match the Drizzle enum values exactly.
-- One file per resource.
+- One file per resource. Use `nameText(max)` from `src/validators/text.ts` for names and nicknames. It normalizes whitespace, allows letters and common name punctuation, and screens for filler, profanity and slurs. Run titles use `titleText(max)` to allow numbers and symbols. Other free text uses `hasNoNul`.
 
 ### Hooks (`src/hooks/use-<thing>.ts`)
 - Client-side only (`"use client"` context). Use TanStack Query (`useQuery` / `useMutation`) wrapping the api client from `src/lib/api/client.ts`.
@@ -212,15 +219,19 @@ db (src/db, Drizzle) / Supabase
 - Policies live in `src/lib/rate-limit.ts` (`RATE_LIMITS`, Upstash sliding window). Routes call `rateLimit(req, "<policy>", { userId?, scope? })` first and return its 429 when non-null.
 - It fails open: missing Upstash env vars or Redis errors/timeouts allow the request.
 - Only abusable writes and public token endpoints are limited; hot reads and polls are not. The one exception is `GET /api/runs/[code]`, which has a generous per-IP `runLookup` limit as a guard against code enumeration.
+- Queue joins (`POST /api/runs/[code]/queue`) are intentionally unlimited: court wifi puts many legitimate players behind one IP.
+- Feedback uses two policies: `feedback` per user or IP, and `feedbackEmail`, one global budget (`key: "global"`) for owner notifications because the mail plan's daily quota is shared with account emails. Over that budget the feedback is still saved, only the email is skipped.
 - A new abusable endpoint must add a policy there.
 
 ### Server state vs client state
 - API data → TanStack Query (`src/hooks`). Invalidate on Realtime events; never set `useState` to hold a server payload.
 - UI-only state → Zustand (`src/stores`).
-- Auth context for the current session → `useSessionUser` hook (TanStack Query, `staleTime: Infinity`).
+- Auth context for the current session → `useSessionUser` hook (`staleTime: 0`; it reads a cookie). Never cache it longer: the next person on the device would get the previous person's role. Login and signup clear the query cache before the action, and every sign-out goes through `signOutAndLeave` (full page load).
+- Sign-in, sign-up, email-link and token-refresh calls use `createAuthClient()` / `forwardedAuth` (`src/lib/supabase/`), which forwards the visitor's address with `SUPABASE_SECRET_KEY` so Supabase limits count per visitor. That client is auth-only: never run data or storage calls with it.
+- Every redirect target from user input goes through `safeNextPath` (`src/lib/safe-next.ts`). Auth errors are shown through `authErrorMessage` (`src/lib/auth-errors.ts`), never as Supabase's raw text.
 
 ### DB (`src/db/`)
-- `src/db/index.ts` — Drizzle client only. `prepare: false` for Supabase pgBouncer (transaction mode).
+- `src/db/index.ts` — Drizzle client only. `prepare: false` for Supabase pgBouncer (transaction mode). Small pool (`max: 3`, idle connections closed after 20s): one connection made every request on an instance wait for the previous one.
 - `src/db/schema/index.ts` — barrel re-exporting tables, enums, and relations.
 - `src/db/schema/enums.ts` — `pgEnum` definitions.
 - `src/db/schema/<table>.ts` — one file per table. **No `relations()` calls in table files.**
@@ -269,8 +280,9 @@ db (src/db, Drizzle) / Supabase
 - `(protected)/layout.tsx` renders AppShellFrame (AppRail at md+) — it must not contain auth checks.
 - In API routes, authenticate with `createClient()` from `src/lib/supabase/server` + `auth.getUser()`. Pass the resolved `userId` to the service. The service scopes every query to that `userId` (or to a `runId` that the route has already resolved to be owned by `userId`).
 - RLS enforces authorization at the DB level as a second line — do not re-implement access checks in services, but do pass `userId` in so the service can scope its queries.
-- Guest mutations (join queue) go through API routes, which write as a role that bypasses RLS. RLS has no client INSERT policy on `queue_entries` and no write policies on `courts`, so run-mode, status and court-cap rules cannot be bypassed from a client.
-- Account deletion (`DELETE /api/users/me`, `deleteAccount` in `profile.service.ts`) erases the host's runs in dependency order (score_events, game_players, games, queue_entries, courts, runs) under the per-run advisory locks, then deletes the `auth.users` row, which cascades to `public.users`. Password reset is Supabase PKCE: `requestPasswordReset` / `updatePassword` in `(auth)/actions.ts`, callback `next=/reset-password`.
+- Every mutation goes through API routes, which write as a role that bypasses RLS. RLS has no INSERT, UPDATE or DELETE policy for clients on any table (only the storage buckets have some), so host approval, run-mode, status, court and score rules cannot be bypassed with the public key, not even by the host. Never add a client write policy.
+- `GET /api/runs/[code]` and its queue are readable by anyone with the code. They never contain account ids: the UI uses the `isHost` flag (`toRunView`), and `paid` is sent to the host only.
+- Account deletion (`DELETE /api/users/me`, `deleteAccount` in `profile.service.ts`) erases the host's runs in dependency order (score_events, game_players, games, queue_entries, courts, runs) under the per-run advisory locks, clears the contact email on their feedback (the message stays, unlinked), then deletes the `auth.users` row, which cascades to `public.users`. Password reset is Supabase PKCE: `requestPasswordReset` / `updatePassword` in `(auth)/actions.ts`, callback `next=/reset-password`.
 
 ---
 
@@ -284,11 +296,15 @@ These are non-negotiable — violations break the app silently.
 - **A game starts when it is assigned.** There is no pending-then-start step in the flow: assigning four players to a court creates the game as `active`. Pairs that just played stay partners when drawn into the next game (partner derived from the most recent game; `pickNextGroup` in `src/lib/queue-pairs.ts`).
 - **`runs.run_mode`** (`score_only` | `queue_only` | `score_and_queue`) decides behavior. `score_only` scores by side with no players and no queue: the host taps a side's panel to add a point, and a match starts with empty rosters (`score_events.queue_entry_id` is NULL for these events). `queue_only` has the queue and court rotation but no points — the host must pick the winning side when ending each match (so Stacking and Winner Stays both work). `score_and_queue` does both. Other run settings: `rotation_style` (`rotate_all` (UI label: Stacking) | `winner_stays`), `court_count`, `score_goal` (11 or 15, default 11), `win_by_two`.
 - **Courts.** Each run has `court_count` rows in `courts` (unique `(run_id, number)`). `games.court_id` is NOT NULL, and the partial unique index `uq_games_court_open` allows at most one `pending`/`active` game per court. The host can add courts (max 8) and remove idle courts (courts with history cannot be removed).
+- **A game's court belongs to the game's run**, enforced by the composite key `games_court_run_fkey` (`(court_id, run_id)` → `courts (id, run_id)`).
+- **Ending a run ends its open games** in the same transaction (`closeRun`): winner is the leader, NULL when level or in `queue_only`. Afterwards every write is refused with `RunCompletedError` (409), via `assertRunOpen` under a lock; only marking players paid still works.
+- **Lock order** for any transaction on a run: `pg_advisory_xact_lock(hashtext(run_id))`, then `games` rows (by id), then `pg_advisory_xact_lock(hashtext(run_id), 2)` for the queue. Taking them in another order can deadlock (`src/test/db/end-run.db.test.ts` proves it).
 - **One open run per host.** `uq_runs_one_open_per_host` (partial unique on `host_id` where status is `lobby`/`active`); a second create surfaces as `HostAlreadyHasActiveRunError`.
-- **Scoring is rally scoring.** Each tap is exactly one `score_events` row with `points = 1` for the tapped player's side; in `score_only` runs the tap is for a side (`{ team }`) and `queue_entry_id` is NULL. Undo sets `voided_at` — never delete. The game ends automatically at `score_goal` (and a lead of 2 when `win_by_two`). `games.winner` is `team_a` | `team_b` | NULL (no tie value). DB values stay `team_a`/`team_b`; the UI says Side A / Side B.
-- **Names are required** for every player (`queue_entries.display_name` is NOT NULL).
+- **Scoring is rally scoring.** Each tap is exactly one `score_events` row with `points = 1` for the tapped player's side; in `score_only` runs the tap is for a side (`{ team }`) and `queue_entry_id` is NULL. Undo sets `voided_at` — never delete. The client sends an `eventId` per tap, used as the row id, so a resent tap counts once. The game ends automatically at `score_goal` (and a lead of 2 when `win_by_two`). `games.winner` is `team_a` | `team_b` | NULL (no tie value). DB values stay `team_a`/`team_b`; the UI says Side A / Side B.
+- **Names are required** for every player (`queue_entries.display_name` is NOT NULL). Within a run, each non-removed entry reserves its name, ignoring case, spaces and periods. Check availability under the queue lock on joins, restores and profile renames.
 - **Host requests.** `host_requests.display_name` is required; `decided_at` is stamped by trigger `trg_stamp_host_request_decision` when status moves from `pending` to `approved`/`denied`. Do not set it from app code. Requests are auto-approved: insert as `pending`, then update to `approved` in the same transaction (under a per-user advisory lock, since `uq_host_requests_one_pending` stops covering a row once it is approved) so the trigger stamps `decided_at`. A revoke moves `approved` to `denied` and does not re-stamp it. Never insert an `approved` row from app code, and never create a new request for a user who has a `denied` one.
 - **Never hard-delete `queue_entries` with game history.** `game_players` and `score_events` have `ON DELETE RESTRICT` on `queue_entry_id`. Always set `status = 'removed'` instead.
+- **`feedback` is server-only.** RLS is on with no policies. It stores the kind, message, page, optional contact email and, when signed in, the user id. `page` goes through `toFeedbackPage` in the browser and again in the validator, because run codes are private. Never store query strings, IP addresses or user agents. The owner email is best effort, sent with `after()`.
 - **`users.id` mirrors `auth.users.id`.** The row is created by trigger, not by the app. Never insert into `users` manually.
 - **`session_code` is the public identifier for a run.** URLs use `[code]` not `[id]`.
 
@@ -342,8 +358,10 @@ if (!result.success) {
 ## Supabase Realtime
 
 - Realtime subscriptions belong in `src/hooks/` — never in Server Components or API routes.
-- Realtime is broadcast-only. Row triggers (`trg_broadcast_*`, function `broadcast_run_change`) on `games`, `courts`, `queue_entries`, and `runs` call `realtime.send` with event `changed` to the public topic `run:<run_id>` (`runs` uses its own id). The payload is only `{ table, id }` — never row data. Hooks react by refetching through the API.
-- All realtime goes through `src/lib/supabase/run-channel.ts` (`subscribeRunChanges`): one ref-counted channel per run, shared by `use-run-realtime`, `use-queue-realtime` and `use-game-realtime`, which may be co-mounted. Hooks must not call `supabase.channel` for run topics themselves. Do not use `postgres_changes`: the public read policies it needed were dropped on purpose, so the anon key cannot read tables directly. Never re-add public/anon SELECT policies.
+- Realtime is broadcast-only. Row triggers (`trg_broadcast_*`, function `broadcast_run_change`) on `games`, `courts` and `runs` call `realtime.send` with event `changed` to the public topic `run:<run_id>` (`runs` uses its own id). The payload is only `{ table, id }` — never row data — plus `score: true` when only the score of a game changed. Hooks react by refetching through the API.
+- `queue_entries` uses statement triggers (`trg_broadcast_queue_entries_insert|update|delete`, function `broadcast_queue_change`): one message per run per statement, with an `id` only when a single row changed. Write several queue rows in one statement, or each one is a message to every viewer.
+- All realtime goes through `src/lib/supabase/run-channel.ts` (`subscribeRunChanges`): one ref-counted channel per run, used by `use-run-realtime`, the only live-update hook. Hooks must not call `supabase.channel` for run topics themselves. While the channel is down it sends a `resync` change every 10 to 15 seconds (random) so pages keep polling, and after 5 seconds it reports lagging, which run pages show with `RunNotice` (`components/ui/run-notice.tsx`).
+- `use-run-realtime` refetches after 150 ms for the host and up to 1 s later (random) for everyone else, so a crowd does not refetch at once. A `score` change refetches only the courts and that game. Do not use `postgres_changes`: the public read policies it needed were dropped on purpose, so the anon key cannot read tables directly. Never re-add public/anon SELECT policies.
 - The Supabase dashboard setting Realtime > Settings > "Allow public access to channels" must stay ON or live updates fail.
 - A new table that should drive live updates needs a `broadcast_run_change` trigger in its own migration.
 - `games` changes cover live scores (the trigger keeps `score_a`/`score_b` in sync); `queue_entries` changes cover live queue updates.

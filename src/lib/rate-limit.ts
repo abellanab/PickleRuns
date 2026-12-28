@@ -2,11 +2,10 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
+import { clientIp } from "@/lib/client-ip";
 import { env } from "@/lib/env";
 
-// guestJoin is deliberately generous: court wifi / CGNAT puts many legit players behind one IP.
 export const RATE_LIMITS = {
-  guestJoin: { limit: 30, window: "1 m" },
   token: { limit: 20, window: "1 m" },
   hostRequest: { limit: 5, window: "1 h" },
   upload: { limit: 10, window: "1 h" },
@@ -16,7 +15,10 @@ export const RATE_LIMITS = {
   queueReorder: { limit: 120, window: "1 m" },
   runLookup: { limit: 600, window: "1 m" },
   passwordReset: { limit: 5, window: "1 h" },
+  confirmResend: { limit: 5, window: "1 h" },
   accountDelete: { limit: 3, window: "1 h" },
+  feedback: { limit: 10, window: "1 h" },
+  feedbackEmail: { limit: 20, window: "1 d" },
 } as const;
 
 export type RateLimitPolicy = keyof typeof RATE_LIMITS;
@@ -34,12 +36,6 @@ type HeadersCarrier = { headers: Pick<Headers, "get"> };
 let redis: Redis | undefined;
 let warnedDisabled = false;
 const limiters = new Map<RateLimitPolicy, Ratelimit>();
-
-function clientIp(req: HeadersCarrier): string {
-  const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  if (forwarded) return forwarded;
-  return req.headers.get("x-real-ip")?.trim() || "unknown";
-}
 
 function getLimiter(policy: RateLimitPolicy): Ratelimit | null {
   const cached = limiters.get(policy);
@@ -78,7 +74,7 @@ export async function rateLimit(
     const limiter = getLimiter(policy);
     if (!limiter) return null;
 
-    const identifier = `${opts.key ?? opts.userId ?? clientIp(req)}${opts.scope ? `:${opts.scope}` : ""}`;
+    const identifier = `${opts.key ?? opts.userId ?? clientIp(req.headers)}${opts.scope ? `:${opts.scope}` : ""}`;
     const result = await limiter.limit(identifier);
     if (result.success) return null;
 

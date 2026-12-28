@@ -33,10 +33,10 @@ function HostRequestForm({ onClose, defaultName }: Omit<HostRequestSheetProps, "
   return (
     <>
       <div className="fixed inset-0 z-[110] bg-black/70 backdrop-blur-sm animate-fade-in" onClick={onClose} />
-      <div className="fixed inset-0 z-[111] flex items-center justify-center px-5">
+      <div className="fixed inset-0 z-[111] pointer-events-none flex items-center justify-center px-5">
         <form
           onSubmit={handleSubmit}
-          className="w-full max-w-[320px] md:max-w-[400px] bg-bg-raised border border-border rounded-xl p-6 flex flex-col gap-5 animate-scale-in"
+          className="pointer-events-auto w-full max-w-[320px] md:max-w-[400px] max-h-[90dvh] overflow-y-auto bg-bg-raised border border-border rounded-xl p-6 flex flex-col gap-5 animate-scale-in"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="flex flex-col gap-1.5">
@@ -68,7 +68,7 @@ function HostRequestForm({ onClose, defaultName }: Omit<HostRequestSheetProps, "
               placeholder="Your name"
               aria-label="Your name"
               autoComplete="name"
-              className="w-full h-11 px-3 rounded-md border border-border bg-bg-surface font-body text-[15px] text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+              className="w-full h-11 px-3 rounded-md border border-border bg-bg-surface font-body text-[16px] md:text-[15px] text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
             />
             {requestHost.isError && (
               <span role="alert" className="font-body text-[13px] text-[#ff6060] animate-fade-in">

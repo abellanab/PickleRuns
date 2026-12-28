@@ -1,15 +1,17 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
-import { deleteAccount } from "@/services/profile.service";
+import { deleteAccount, getProfile, updateDisplayName } from "@/services/profile.service";
 import {
   MAX_ACTIVE_QUEUE_ENTRIES,
   MAX_TOTAL_QUEUE_ENTRIES,
   QueueFullError,
+  QueueNameTakenError,
   QueueOrderStaleError,
   joinQueue,
   joinQueueAsHost,
   AlreadyInQueueError,
+  getQueueForRun,
   reorderQueue,
   updateQueueEntryStatus,
 } from "@/services/queue.service";
@@ -17,6 +19,7 @@ import { adminSql, resetDatabase } from "./admin";
 import {
   addEntries,
   addPoints,
+  completeGame,
   createRunRow,
   createUser,
   pick,
@@ -81,6 +84,72 @@ describe("joinQueue", () => {
     await expect(joinQueueAsHost(run.id, host.id, "Host")).resolves.toMatchObject({ position: 2 });
   });
 
+  it("adds a second person on a signed-in phone as a guest", async () => {
+    const host = await createUser();
+    const player = await createUser("player");
+    const { run } = await createRunRow(host.id);
+
+    const first = await joinQueue(run.id, "Ana", player.id);
+    const second = await joinQueue(run.id, "Ben", player.id);
+
+    expect(first.entry.userId).toBe(player.id);
+    expect(second.entry.userId).toBeNull();
+    expect(await queueOrder(run.id)).toEqual(["Ana", "Ben"]);
+  });
+
+  it("admits just one concurrent claim for a name, including host self-join", async () => {
+    const host = await createUser();
+    const { run } = await createRunRow(host.id);
+    const claims = await Promise.allSettled([
+      joinQueue(run.id, "José M."),
+      joinQueue(run.id, "JOSE\u0301   m"),
+      joinQueueAsHost(run.id, host.id, "Ｊosé M"),
+    ]);
+    expect(claims.filter((claim) => claim.status === "fulfilled")).toHaveLength(1);
+    for (const claim of claims) {
+      if (claim.status === "rejected") expect(claim.reason).toBeInstanceOf(QueueNameTakenError);
+    }
+    expect(await queueOrder(run.id)).toHaveLength(1);
+  });
+
+  it("reserves names on court and marked out, but releases them after removal", async () => {
+    const host = await createUser();
+    const { run, courts } = await createRunRow(host.id);
+    const entries = await addEntries(run.id, ["Ana", "Ben", "Cara", "Dom", "O’Neil"]);
+    await startGame(run, courts[0], entries.slice(0, 2), entries.slice(2, 4));
+    await updateQueueEntryStatus(run.id, entries[4].id, "marked_out");
+    await expect(joinQueue(run.id, "ANA")).rejects.toBeInstanceOf(QueueNameTakenError);
+    await expect(joinQueue(run.id, "O'Neil")).rejects.toBeInstanceOf(QueueNameTakenError);
+    await updateQueueEntryStatus(run.id, entries[4].id, "removed");
+    await joinQueue(run.id, "O'Neil");
+    await expect(updateQueueEntryStatus(run.id, entries[4].id, "waiting")).rejects.toBeInstanceOf(QueueNameTakenError);
+    await expect(joinQueue(run.id, "Ana R.")).resolves.toMatchObject({ position: 7 });
+  });
+
+  it("allows the same name across runs and rolls back profile edits that collide in any open run", async () => {
+    const player = await createUser("Sam");
+    const first = await createRunRow((await createUser()).id);
+    const second = await createRunRow((await createUser()).id);
+    await joinQueue(first.run.id, "Sam", player.id);
+    await joinQueue(second.run.id, "Sam", player.id);
+    await joinQueue(second.run.id, "Alex");
+    await expect(updateDisplayName(player.id, "alex")).rejects.toBeInstanceOf(QueueNameTakenError);
+    expect((await getProfile(player.id)).displayName).toBe("Sam");
+    expect(await queueOrder(first.run.id)).toEqual(["Sam"]);
+    await updateDisplayName(player.id, "SAM");
+    expect(await queueOrder(second.run.id)).toEqual(["SAM", "Alex"]);
+  });
+
+  it("serializes a profile rename against a guest claiming that name", async () => {
+    const player = await createUser("Ben");
+    const { run } = await createRunRow((await createUser()).id);
+    await joinQueue(run.id, "Ben", player.id);
+    const claims = await Promise.allSettled([updateDisplayName(player.id, "Ana"), joinQueue(run.id, "ANA")]);
+    expect(claims.filter((claim) => claim.status === "fulfilled")).toHaveLength(1);
+    expect(claims.find((claim) => claim.status === "rejected")?.reason).toBeInstanceOf(QueueNameTakenError);
+    expect((await queueOrder(run.id)).filter((name) => name.toUpperCase() === "ANA")).toHaveLength(1);
+  });
+
   it("stops accepting players at the active limit", async () => {
     const host = await createUser();
     const { run } = await createRunRow(host.id);
@@ -92,12 +161,28 @@ describe("joinQueue", () => {
     expect((error as QueueFullError).message).toMatch(/run is full/);
   });
 
-  it("counts removed entries toward the total limit but not the active limit", async () => {
+  it("ignores removed players who never played", async () => {
     const host = await createUser();
     const { run } = await createRunRow(host.id);
-    await addEntries(run.id, Array.from({ length: MAX_TOTAL_QUEUE_ENTRIES - 11 }, (_, i) => `gone${i}`), {
+    await addEntries(run.id, Array.from({ length: MAX_TOTAL_QUEUE_ENTRIES + 5 }, (_, i) => `gone${i}`), {
       status: "removed",
     });
+
+    await expect(joinQueue(run.id, "real player")).resolves.toMatchObject({
+      position: MAX_TOTAL_QUEUE_ENTRIES + 6,
+    });
+  });
+
+  it("counts removed players who played toward the total limit but not the active limit", async () => {
+    const host = await createUser();
+    const { run, courts } = await createRunRow(host.id);
+    const gone = await addEntries(
+      run.id,
+      Array.from({ length: MAX_TOTAL_QUEUE_ENTRIES - 11 }, (_, i) => `gone${i}`),
+      { status: "removed" },
+    );
+    const game = await startGame(run, courts[0], gone, []);
+    await completeGame(game.id, "team_a");
     await addEntries(run.id, Array.from({ length: 10 }, (_, i) => `p${i}`));
 
     await expect(joinQueue(run.id, "last seat")).resolves.toMatchObject({ position: MAX_TOTAL_QUEUE_ENTRIES });
@@ -105,6 +190,23 @@ describe("joinQueue", () => {
     const error = await joinQueue(run.id, "over the total").catch((e: unknown) => e);
     expect(error).toBeInstanceOf(QueueFullError);
     expect((error as QueueFullError).message).toMatch(/player limit/);
+  });
+});
+
+describe("getQueueForRun", () => {
+  it("sends paid status only to the host and account ids to nobody", async () => {
+    const host = await createUser();
+    const player = await createUser("player");
+    const { run } = await createRunRow(host.id);
+    await joinQueue(run.id, "Ana", player.id);
+
+    const [asViewer] = (await getQueueForRun(run.id, false)).waiting;
+    const [asHost] = (await getQueueForRun(run.id, true)).waiting;
+
+    expect(asViewer).not.toHaveProperty("paid");
+    expect(asViewer).not.toHaveProperty("userId");
+    expect(asHost).toMatchObject({ displayName: "Ana", paid: false });
+    expect(asHost).not.toHaveProperty("userId");
   });
 });
 

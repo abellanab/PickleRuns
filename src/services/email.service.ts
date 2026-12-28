@@ -9,6 +9,7 @@ import { WelcomeEmail } from "@/emails/welcome-email";
 import { HostRequestAdminEmail } from "@/emails/host-request-admin-email";
 import { HostApprovedEmail } from "@/emails/host-approved-email";
 import { HostDeniedEmail } from "@/emails/host-denied-email";
+import { FeedbackEmail, FEEDBACK_KIND_LABELS, type FeedbackEmailProps } from "@/emails/feedback-email";
 
 interface SendWelcomeEmailInput {
   to: string;
@@ -102,6 +103,26 @@ export async function sendHostDeniedEmail({
 
   if (error) {
     throw new Error(`Host denied email failed: ${error.message}`);
+  }
+}
+
+const SUBJECT_PREVIEW_LENGTH = 60;
+
+export async function sendFeedbackEmail(input: FeedbackEmailProps): Promise<void> {
+  const preview = Array.from(input.message.replace(/\s+/g, " "))
+    .slice(0, SUBJECT_PREVIEW_LENGTH)
+    .join("");
+
+  const { error } = await getResend().emails.send({
+    from: env.RESEND_FROM_EMAIL,
+    to: env.HOST_REQUEST_ADMIN_EMAIL,
+    ...(input.contactEmail ? { replyTo: input.contactEmail } : {}),
+    subject: `Feedback (${FEEDBACK_KIND_LABELS[input.kind]}): ${preview}`,
+    react: FeedbackEmail(input),
+  });
+
+  if (error) {
+    throw new Error(`Feedback email failed: ${error.message}`);
   }
 }
 

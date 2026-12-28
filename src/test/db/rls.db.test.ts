@@ -16,7 +16,16 @@ beforeEach(resetDatabase);
 const GAME_TABLES = ["runs", "courts", "games", "game_players", "queue_entries", "score_events"] as const;
 const ALL_TABLES = [...GAME_TABLES, "users", "host_requests", "invites"] as const;
 
-type Scenario = { host: TestUser; otherHost: TestUser; player: TestUser; runId: string; otherRunId: string };
+type Scenario = {
+  host: TestUser;
+  otherHost: TestUser;
+  player: TestUser;
+  runId: string;
+  otherRunId: string;
+  courtId: string;
+  gameId: string;
+  entryId: string;
+};
 
 async function seed(): Promise<Scenario> {
   const host = await createUser("host");
@@ -36,7 +45,16 @@ async function seed(): Promise<Scenario> {
   await sql`INSERT INTO public.host_requests (user_id, display_name) VALUES (${player.id}, 'Player')`;
   await sql`INSERT INTO public.invites (email, token) VALUES ('invitee@example.test', 'secret-token')`;
 
-  return { host, otherHost, player, runId: run.id, otherRunId: other.run.id };
+  return {
+    host,
+    otherHost,
+    player,
+    runId: run.id,
+    otherRunId: other.run.id,
+    courtId: courts[0].id,
+    gameId: game.id,
+    entryId: entries[0].id,
+  };
 }
 
 async function visibleCount(tx: Pick<TransactionSql, "unsafe">, table: string): Promise<number> {
@@ -142,14 +160,52 @@ describe("authenticated clients", () => {
     expect(count).toBe(0);
   });
 
-  it("a host cannot update someone else's run", async () => {
-    const { host, otherRunId } = await seed();
+  it.each(["stranger", "host"] as const)("a signed-in %s cannot insert into any app table", async (who) => {
+    const { host, otherRunId, runId, courtId, gameId, entryId } = await seed();
+    const actor = who === "host" ? host : await createUser("stranger");
+    const inserts: [string, string][] = [
+      ["runs", `INSERT INTO public.runs (host_id, name, session_code, status) VALUES ('${actor.id}', 'rogue', 'ROG-UE1', 'completed')`],
+      ["courts", `INSERT INTO public.courts (run_id, number) VALUES ('${runId}', 9)`],
+      ["games", `INSERT INTO public.games (run_id, court_id, game_number, score_goal, status) VALUES ('${runId}', '${courtId}', 99, 1, 'completed')`],
+      ["game_players", `INSERT INTO public.game_players (game_id, queue_entry_id, team) VALUES ('${gameId}', '${entryId}', 'team_a')`],
+      ["score_events", `INSERT INTO public.score_events (game_id, team) VALUES ('${gameId}', 'team_a')`],
+      ["queue_entries", `INSERT INTO public.queue_entries (run_id, display_name, position) VALUES ('${runId}', 'sneaky', 99)`],
+      ["host_requests", `INSERT INTO public.host_requests (user_id, display_name) VALUES ('${actor.id}', 'me')`],
+    ];
+    expect(otherRunId).not.toBe(runId);
 
-    const updated = await asRole({ role: "authenticated", userId: host.id }, (tx) =>
-      tx`UPDATE public.runs SET name = 'hijacked' WHERE id = ${otherRunId} RETURNING id`,
-    );
+    for (const [table, statement] of inserts) {
+      const error = await pgErrorFrom(
+        asRole({ role: "authenticated", userId: actor.id }, (tx) => tx.unsafe(statement)),
+      );
+      expect([table, error.code]).toEqual([table, "42501"]);
+    }
+  });
 
-    expect(updated).toHaveLength(0);
+  it.each(["stranger", "host"] as const)("a signed-in %s cannot change or delete any row", async (who) => {
+    const { host } = await seed();
+    const actor = who === "host" ? host : await createUser("stranger");
+    const updates: Record<string, string> = {
+      runs: "name = 'hijacked'",
+      courts: "name = 'hijacked'",
+      games: "score_goal = 1",
+      game_players: "team = 'team_b'",
+      score_events: "voided_at = now()",
+      queue_entries: "position = 0",
+      host_requests: "status = 'approved'",
+      users: "display_name = 'hijacked'",
+    };
+
+    const touched = await asRole({ role: "authenticated", userId: actor.id }, async (tx) => {
+      const result: Record<string, number> = {};
+      for (const [table, change] of Object.entries(updates)) {
+        result[`update ${table}`] = (await tx.unsafe(`UPDATE public.${table} SET ${change}`)).count;
+        result[`delete ${table}`] = (await tx.unsafe(`DELETE FROM public.${table}`)).count;
+      }
+      return result;
+    });
+
+    expect(Object.values(touched).every((n) => n === 0)).toBe(true);
   });
 
   it("a signed-in non-host cannot insert a queue entry", async () => {
@@ -166,6 +222,15 @@ describe("authenticated clients", () => {
 });
 
 describe("policy catalog", () => {
+  it("has no write policy on any table", async () => {
+    const policies = await adminSql()<{ tablename: string; policyname: string }[]>`
+      SELECT tablename, policyname
+      FROM pg_policies
+      WHERE schemaname = 'public' AND cmd <> 'SELECT'`;
+
+    expect(policies).toEqual([]);
+  });
+
   it("has no SELECT policy for anon or PUBLIC on any table", async () => {
     const policies = await adminSql()<{ tablename: string; policyname: string }[]>`
       SELECT tablename, policyname

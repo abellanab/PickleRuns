@@ -15,7 +15,8 @@ import {
   type QueueEntry,
 } from "@/hooks/use-queue";
 import { useRun } from "@/hooks/use-run";
-import { useSessionUser } from "@/hooks/use-session";
+import { ApiError } from "@/lib/api/client";
+import { enableTouchDrag } from "@/lib/enable-touch-drag";
 import { cn } from "@/lib/utils";
 
 type CtxMenu = {
@@ -79,7 +80,7 @@ function AddPlayerModal({ name, error, adding, onNameChange, onClose, onSubmit }
     <>
       <div className="fixed inset-0 z-[98] bg-black/60 backdrop-blur-sm animate-fade-in" onClick={onClose} />
       <div className="fixed inset-0 z-[99] flex items-center justify-center px-5">
-        <div className="bg-bg-raised border border-border rounded-xl px-5 pt-5 pb-5 w-full max-w-[440px] animate-scale-in">
+        <div className="bg-bg-raised border border-border rounded-xl px-5 pt-5 pb-5 w-full max-w-[440px] max-h-[90dvh] overflow-y-auto animate-scale-in">
           <div className="flex items-center justify-between mb-5">
             <span className="font-display text-[16px] font-black tracking-[0.06em] uppercase text-text-primary">
               Add Player
@@ -87,6 +88,7 @@ function AddPlayerModal({ name, error, adding, onNameChange, onClose, onSubmit }
             <button
               type="button"
               onClick={onClose}
+              aria-label="Close"
               className="w-8 h-8 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-muted transition-colors hover:border-text-muted hover:text-text-primary"
             >
               <X className="w-4 h-4" />
@@ -106,6 +108,8 @@ function AddPlayerModal({ name, error, adding, onNameChange, onClose, onSubmit }
                   onClose();
                 }
               }}
+              aria-label="Player name or nickname"
+              aria-invalid={!!error}
               placeholder="Player name..."
               maxLength={50}
               className="flex-1 bg-transparent font-display text-[18px] font-bold uppercase text-text-primary placeholder:text-text-muted outline-none tracking-[0.02em]"
@@ -114,6 +118,7 @@ function AddPlayerModal({ name, error, adding, onNameChange, onClose, onSubmit }
               <button
                 type="button"
                 onClick={() => onNameChange("")}
+                aria-label="Clear name"
                 className="text-text-muted hover:text-text-secondary transition-colors flex-shrink-0"
               >
                 <X className="w-4 h-4" />
@@ -121,7 +126,7 @@ function AddPlayerModal({ name, error, adding, onNameChange, onClose, onSubmit }
             )}
           </div>
 
-          {error && <p className="font-body text-[13px] text-danger mb-3 animate-slide-in">{error}</p>}
+          {error && <p role="alert" className="font-body text-[13px] text-danger mb-3 animate-slide-in">{error}</p>}
 
           <button
             type="button"
@@ -204,12 +209,10 @@ export function QueueBoard({ code, variant, addFormOpen, onAddFormOpenChange }: 
 
   const runQuery = useRun(code);
   const queueQuery = useQueue(code);
-  const sessionQuery = useSessionUser();
 
   const run = runQuery.data ?? null;
   const queue = queueQuery.data ?? EMPTY_QUEUE;
-  const userId = sessionQuery.data ?? null;
-  const loading = runQuery.isPending || queueQuery.isPending || sessionQuery.isPending;
+  const loading = runQuery.isPending || queueQuery.isPending;
 
   const [addName, setAddName] = useState("");
   const [addError, setAddError] = useState("");
@@ -224,11 +227,11 @@ export function QueueBoard({ code, variant, addFormOpen, onAddFormOpenChange }: 
   const addPlayerMutation = useAddQueueEntryMutation(code, "host_add");
   const adding = addPlayerMutation.isPending;
 
-  const isHost = !!userId && !!run && userId === run.hostId;
+  const isHost = run?.isHost ?? false;
   const canManageRun = isHost && run?.status !== "completed";
 
   useEffect(() => {
-    if (canManageRun) void import("drag-drop-touch");
+    if (canManageRun) void enableTouchDrag();
   }, [canManageRun]);
 
   const onCourtCount = queue.onCourt.length;
@@ -280,8 +283,8 @@ export function QueueBoard({ code, variant, addFormOpen, onAddFormOpenChange }: 
     setAddError("");
     try {
       await addPlayerMutation.mutateAsync(name);
-    } catch {
-      setAddError("Failed to add player. Try again.");
+    } catch (err) {
+      setAddError(err instanceof ApiError ? err.message : "Failed to add player. Try again.");
       return;
     }
     closeAddForm();
@@ -330,6 +333,12 @@ export function QueueBoard({ code, variant, addFormOpen, onAddFormOpenChange }: 
     );
   }
 
+  const changeError = statusMutation.isError && (
+    <p role="alert" className="px-4 py-2 text-center text-sm text-warning">
+      Couldn’t update the queue. Check the order and try again.
+    </p>
+  );
+
   const overlays = (
     <>
       {addFormOpen && canManageRun && (
@@ -356,6 +365,7 @@ export function QueueBoard({ code, variant, addFormOpen, onAddFormOpenChange }: 
 
     return (
       <div className="flex flex-col gap-5 px-3 pb-6 pt-3">
+        {changeError}
         {loading && (
           <div className="flex flex-col gap-1.5" aria-hidden="true">
             {[0, 1, 2, 3].map((i) => (
@@ -458,6 +468,7 @@ export function QueueBoard({ code, variant, addFormOpen, onAddFormOpenChange }: 
 
   return (
     <>
+      {changeError}
       {/* ON COURT SECTION */}
       {!loading && onCourtCount > 0 && (
         <div
@@ -566,6 +577,7 @@ export function QueueBoard({ code, variant, addFormOpen, onAddFormOpenChange }: 
         <button
           type="button"
           onClick={() => onAddFormOpenChange(true)}
+          aria-label="Add player"
           className="md:hidden fixed bottom-[74px] right-[max(16px,calc(50vw-224px))] z-[90] w-14 h-14 rounded-full bg-accent text-bg flex items-center justify-center animate-scale-in shadow-[0_4px_24px_rgba(198, 255, 26,0.35)] transition-transform hover:scale-105 active:scale-95"
         >
           <Plus className="w-6 h-6" strokeWidth={2.5} />

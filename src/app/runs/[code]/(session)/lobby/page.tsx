@@ -9,6 +9,8 @@ import { NextUpStrip } from "@/components/ui/next-up-strip";
 import { PastGamesList } from "@/components/ui/past-games-list";
 import { PlayerStatusBanner } from "@/components/ui/player-status-banner";
 import { QueuePanel } from "@/components/ui/queue-panel";
+import { RunLoadError } from "@/components/ui/run-load-error";
+import { RunNotice } from "@/components/ui/run-notice";
 import { SessionTopbar } from "@/components/ui/session-topbar";
 import { ApiError } from "@/lib/api/client";
 import { COURT_COLORS, type CourtColor } from "@/lib/court-colors";
@@ -16,14 +18,13 @@ import { cn } from "@/lib/utils";
 import { useRunRealtime } from "@/hooks/use-run-realtime";
 import {
   useAddCourtMutation,
-  isDuplicateScoreError,
   useCourtScoreMutation,
   useCourtUndoMutation,
   useCourts,
   useRemoveCourtMutation,
   type CourtState,
 } from "@/hooks/use-courts";
-import { useEndGameMutation, useGames, useStartMatchMutation } from "@/hooks/use-game";
+import { scoreErrorMessage, useScorePending, useEndGameMutation, useGames, useStartMatchMutation } from "@/hooks/use-game";
 import { useHostJoinAsPlayer, useQueue } from "@/hooks/use-queue";
 import { useRun, useRunStats } from "@/hooks/use-run";
 import { useSessionUser } from "@/hooks/use-session";
@@ -131,7 +132,7 @@ export default function LobbyPage() {
   const loading = runQuery.isPending || gamesQuery.isPending || sessionQuery.isPending;
   const courtsLoading = courtsQuery.isPending;
 
-  const isHost = !!userId && !!run && userId === run.hostId;
+  const isHost = run?.isHost ?? false;
   const canManageRun = isHost && run?.status !== "completed";
   const completedGames = games.filter((g) => g.status === "completed");
   const courts = [...(courtsQuery.data?.courts ?? [])].sort((a, b) => a.number - b.number);
@@ -161,7 +162,16 @@ export default function LobbyPage() {
       : "md:grid-cols-[repeat(auto-fill,minmax(300px,1fr))] 2xl:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]",
   );
 
-  useRunRealtime(run?.id ?? null, code);
+  const lagging = useRunRealtime(run?.id ?? null, code);
+
+  if (runQuery.isError && !run) {
+    return (
+      <>
+        <SessionTopbar run={null} loading={false} />
+        <RunLoadError error={runQuery.error} retrying={runQuery.isFetching} onRetry={() => void runQuery.refetch()} />
+      </>
+    );
+  }
 
   return (
     <>
@@ -397,6 +407,7 @@ export default function LobbyPage() {
         <QueuePanel code={code} entryId={entryId} courts={courts} nextUp={nextUp} />
       )}
       </div>
+      <RunNotice lagging={lagging} scoring={canManageRun && run?.runMode !== "queue_only"} />
     </>
   );
 }
@@ -411,6 +422,7 @@ interface CourtSlotProps {
 
 function CourtSlot({ code, court, run, isHost, canRemove }: CourtSlotProps) {
   const game = court.game;
+  const scorePending = useScorePending(code, game?.id ?? "");
   const endMutation = useEndGameMutation(code, game?.id ?? "");
   const startMutation = useStartMatchMutation(code);
   const removeMutation = useRemoveCourtMutation(code);
@@ -450,11 +462,8 @@ function CourtSlot({ code, court, run, isHost, canRemove }: CourtSlotProps) {
     });
   }
 
-  const scoreFailure =
-    scoreMutation.isError && !isDuplicateScoreError(scoreMutation.error)
-      ? scoreMutation.error
-      : null;
-  const scoreError = scoreFailure?.message ?? (undoMutation.isError ? undoMutation.error.message : null);
+  const scoreError =
+    scoreErrorMessage(scoreMutation.error) ?? (undoMutation.isError ? undoMutation.error.message : null);
 
   const endError =
     endMutation.isError &&
@@ -472,6 +481,7 @@ function CourtSlot({ code, court, run, isHost, canRemove }: CourtSlotProps) {
       canRemove={canRemove}
       proposal={proposal}
       askWinner={askWinner}
+      scorePending={scorePending}
       endPending={endMutation.isPending}
       endError={endError}
       startPending={startMutation.isPending}

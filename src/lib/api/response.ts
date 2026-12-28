@@ -2,12 +2,12 @@ import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import * as Sentry from "@sentry/nextjs";
 import type { ApiResponse } from "@/types/api";
+import { InvalidJsonError } from "@/lib/api/request";
 import {
   InvalidEntryIdsError,
   PlayerUnavailableError,
   InvalidRosterError,
   WinnerRequiredError,
-  RunCompletedError,
   GameNotFoundError,
   GameCompletedError,
   PlayerNotInGameError,
@@ -24,6 +24,7 @@ import {
   RunNotFoundError,
   HostAlreadyHasActiveRunError,
   RunModeNotSupportedError,
+  RunCompletedError,
 } from "@/services/run.service";
 import {
   InviteNotFoundError,
@@ -38,7 +39,7 @@ import {
   HostRequestNotFoundError,
   HostRequestAlreadyDecidedError,
 } from "@/services/host-request.service";
-import { AlreadyInQueueError, QueueFullError, QueueOrderStaleError } from "@/services/queue.service";
+import { AlreadyInQueueError, QueueFullError, QueueNameTakenError, QueueOrderStaleError } from "@/services/queue.service";
 import { ProfileNotFoundError } from "@/services/profile.service";
 import { InvalidAvatarError } from "@/lib/supabase/avatar-storage";
 import { InvalidPaymentQrError } from "@/lib/supabase/payment-qr-storage";
@@ -61,6 +62,9 @@ export function apiError(
 export function handleApiError(err: unknown): NextResponse<ApiResponse<never>> {
   if (err instanceof ZodError) {
     return apiError("VALIDATION", "Invalid request payload", 400, err.flatten());
+  }
+  if (err instanceof InvalidJsonError) {
+    return apiError("VALIDATION", err.message, 400);
   }
   if (err instanceof InvalidEntryIdsError) {
     return apiError("INVALID_ENTRY_IDS", err.message, 400);
@@ -142,6 +146,9 @@ export function handleApiError(err: unknown): NextResponse<ApiResponse<never>> {
   }
   if (err instanceof AlreadyInQueueError) {
     return apiError("ALREADY_IN_QUEUE", err.message, 409);
+  }
+  if (err instanceof QueueNameTakenError) {
+    return apiError("NAME_TAKEN", err.message, 409);
   }
   if (err instanceof QueueOrderStaleError) {
     return apiError("QUEUE_ORDER_STALE", err.message, 409);

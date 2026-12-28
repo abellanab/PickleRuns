@@ -127,6 +127,12 @@ function readClient(): ClientEnv {
   return cachedClient;
 }
 
+// Only new-style secret keys can forward visitor addresses; legacy service_role keys are ignored.
+function readSecretKey(): string | undefined {
+  const key = clean(process.env.SUPABASE_SECRET_KEY);
+  return key?.startsWith("sb_secret_") ? key : undefined;
+}
+
 export const env = {
   get DATABASE_URL(): string {
     return readServer().DATABASE_URL;
@@ -142,6 +148,9 @@ export const env = {
   },
   get SUPABASE_SERVICE_ROLE_KEY(): string | undefined {
     return readServer().SUPABASE_SERVICE_ROLE_KEY;
+  },
+  get SUPABASE_SECRET_KEY(): string | undefined {
+    return readSecretKey();
   },
   get RESEND_API_KEY(): string {
     return readMail().RESEND_API_KEY;

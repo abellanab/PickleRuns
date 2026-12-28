@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Share2, X, Check, Copy, MoreVertical, Flag, ChevronLeft } from "lucide-react";
+import { Share2, X, Check, Copy, MoreVertical, Flag, ChevronLeft, MessageSquare } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { cn } from "@/lib/utils";
+import { useScorePending } from "@/hooks/use-game";
 import { useCloseRunMutation } from "@/hooks/use-run";
+import { useFeedbackStore } from "@/stores/feedback.store";
 
 interface SessionTopbarProps {
   run: { name: string; location: string | null; sessionCode: string; status: "lobby" | "active" | "completed" } | null;
@@ -22,12 +24,14 @@ interface SessionTopbarProps {
 
 export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAction, showEndRun, liveGameWarning, keepBackAtMd }: SessionTopbarProps) {
   const router = useRouter();
+  const openFeedback = useFeedbackStore((s) => s.openFeedback);
   const [showShare, setShowShare] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [copied, setCopied] = useState(false);
   const [origin, setOrigin] = useState("");
   const [showEndRunConfirm, setShowEndRunConfirm] = useState(false);
-  const [endingRun, setEndingRun] = useState(false);
+  const scorePending = useScorePending(run?.sessionCode ?? "");
+  const joinUrlRef = useRef<HTMLSpanElement>(null);
 
   const closeRunMutation = useCloseRunMutation(run?.sessionCode ?? "");
 
@@ -43,25 +47,33 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
 
   async function handleCopy() {
     if (!joinUrl) return;
-    await navigator.clipboard.writeText(joinUrl);
+    try {
+      await navigator.clipboard.writeText(joinUrl);
+    } catch {
+      const node = joinUrlRef.current;
+      if (node) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+      }
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
 
-  async function handleEndRun() {
-    setEndingRun(true);
-    try {
-      await closeRunMutation.mutateAsync();
-      router.push("/history");
-    } catch {
-      setEndingRun(false);
-    }
+  const endingRun = closeRunMutation.isPending || closeRunMutation.isSuccess;
+
+  function handleEndRun() {
+    closeRunMutation.mutate(undefined, { onSuccess: () => router.push("/history") });
   }
 
   return (
     <>
       <div className="topbar">
-        <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+        <div className="flex flex-col gap-0.5 min-w-[52px] md:min-w-0 flex-1">
           {loading ? (
             <>
               <div className="h-[11px] w-20 bg-bg-hover rounded-sm animate-pulse" />
@@ -83,23 +95,34 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
             </>
           )}
         </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex items-center gap-2 min-w-0 md:flex-shrink-0">
           {badge}
           {(menuAction || showEndRun) && !isCompleted && (
             <button
               type="button"
               onClick={() => setShowShare(true)}
+              aria-label="Share run"
               className="hidden md:flex h-9 items-center justify-center gap-2 px-3 rounded-sm border border-border bg-bg-surface text-text-secondary transition-[color,background-color,border-color,transform] hover:border-text-muted hover:text-text-primary active:scale-[0.97]"
             >
               <Share2 className="w-4 h-4" />
               <span className="font-display text-[12px] font-bold tracking-[0.08em] uppercase">Share</span>
             </button>
           )}
+          <button
+            type="button"
+            onClick={(e) => openFeedback(e.currentTarget)}
+            aria-label="Send feedback"
+            className="md:hidden relative w-9 h-9 flex flex-shrink-0 items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-[color,background-color,border-color,transform] before:absolute before:-inset-1 before:content-[''] hover:border-text-muted hover:text-text-primary active:scale-[0.97]"
+          >
+            <MessageSquare className="w-4 h-4" />
+          </button>
           {menuAction || showEndRun ? (
-            <div className="relative">
+            <div className="relative flex-shrink-0">
               <button
                 type="button"
                 onClick={() => setShowMenu((v) => !v)}
+                aria-label="More options"
+                aria-expanded={showMenu}
                 className="w-9 h-9 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-[color,background-color,border-color,transform] hover:border-text-muted hover:text-text-primary active:scale-[0.97]"
               >
                 <MoreVertical className="w-4 h-4" />
@@ -139,7 +162,7 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
                         <div className={cn("h-px bg-border mx-3", !isCompleted && !menuAction && "md:hidden")} />
                         <button
                           type="button"
-                          onClick={() => { setShowMenu(false); setShowEndRunConfirm(true); }}
+                          onClick={() => { setShowMenu(false); closeRunMutation.reset(); setShowEndRunConfirm(true); }}
                           className="w-full flex items-center gap-2.5 px-4 py-3 text-left text-[#ff6060] hover:bg-danger/[0.08] transition-colors"
                         >
                           <Flag className="w-4 h-4 flex-shrink-0" />
@@ -156,7 +179,8 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
               <button
                 type="button"
                 onClick={() => setShowShare(true)}
-                className="w-9 h-9 md:w-auto md:px-3 md:gap-2 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-[color,background-color,border-color,transform] hover:border-text-muted hover:text-text-primary active:scale-[0.97]"
+                aria-label="Share run"
+                className="w-9 h-9 md:w-auto md:px-3 md:gap-2 flex flex-shrink-0 items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-[color,background-color,border-color,transform] hover:border-text-muted hover:text-text-primary active:scale-[0.97]"
               >
                 <Share2 className="w-4 h-4" />
                 <span className="hidden md:inline font-display text-[12px] font-bold tracking-[0.08em] uppercase">Share</span>
@@ -166,7 +190,8 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
           {exitHref && (
             <Link
               href={exitHref}
-              className="md:hidden w-9 h-9 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-[color,background-color,border-color,transform] hover:border-text-muted hover:text-text-primary active:scale-[0.97]"
+              aria-label="Exit"
+              className="md:hidden w-9 h-9 flex flex-shrink-0 items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-[color,background-color,border-color,transform] hover:border-text-muted hover:text-text-primary active:scale-[0.97]"
             >
               <X className="w-4 h-4" />
             </Link>
@@ -174,8 +199,9 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
           {backHref && (
             <Link
               href={backHref}
+              aria-label="Back"
               className={cn(
-                "w-9 h-9 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-[color,background-color,border-color,transform] active:scale-[0.97] hover:border-text-muted hover:text-text-primary",
+                "w-9 h-9 flex flex-shrink-0 items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-[color,background-color,border-color,transform] active:scale-[0.97] hover:border-text-muted hover:text-text-primary",
                 !keepBackAtMd && "md:hidden"
               )}
             >
@@ -191,8 +217,8 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
             className="fixed inset-0 z-[110] bg-black/70 backdrop-blur-sm animate-fade-in"
             onClick={() => setShowShare(false)}
           />
-          <div className="fixed inset-0 z-[111] flex items-center justify-center px-5">
-            <div className="w-full max-w-[340px] bg-bg-raised border border-border rounded-xl p-6 flex flex-col items-center gap-5 animate-scale-in">
+          <div className="fixed inset-0 z-[111] pointer-events-none flex items-center justify-center px-5">
+            <div className="pointer-events-auto w-full max-w-[340px] max-h-[90dvh] overflow-y-auto bg-bg-raised border border-border rounded-xl p-6 flex flex-col items-center gap-5 animate-scale-in">
 
               <div className="w-full flex items-center justify-between">
                 <span className="font-display text-[14px] font-black tracking-[0.08em] uppercase text-text-primary">
@@ -201,6 +227,7 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
                 <button
                   type="button"
                   onClick={() => setShowShare(false)}
+                  aria-label="Close"
                   className="w-7 h-7 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-muted transition-[color,background-color,border-color,transform] hover:border-text-muted hover:text-text-primary active:scale-[0.97]"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -229,7 +256,7 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
                 Share this run
               </span>
               <div className="w-full flex items-center gap-2 bg-bg-surface border border-border rounded-md px-3 py-2.5">
-                <span className="font-body text-[12px] text-text-muted flex-1 truncate">
+                <span ref={joinUrlRef} className="font-body text-[12px] text-text-muted flex-1 truncate select-all">
                   {joinUrl}
                 </span>
                 <button
@@ -253,10 +280,10 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
         <>
           <div
             className="fixed inset-0 z-[110] bg-black/70 backdrop-blur-sm animate-fade-in"
-            onClick={() => setShowEndRunConfirm(false)}
+            onClick={() => !endingRun && setShowEndRunConfirm(false)}
           />
-          <div className="fixed inset-0 z-[111] flex items-center justify-center px-5">
-            <div className="w-full max-w-[320px] bg-bg-raised border border-border rounded-xl p-6 flex flex-col gap-5 animate-scale-in">
+          <div className="fixed inset-0 z-[111] pointer-events-none flex items-center justify-center px-5">
+            <div className="pointer-events-auto w-full max-w-[320px] max-h-[90dvh] overflow-y-auto bg-bg-raised border border-border rounded-xl p-6 flex flex-col gap-5 animate-scale-in">
               <div className="flex flex-col gap-1.5">
                 <span className="font-display text-[16px] font-black tracking-[0.06em] uppercase text-text-primary">
                   End this run?
@@ -270,10 +297,15 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
                   </span>
                 )}
               </div>
+              {closeRunMutation.isError && (
+                <p role="alert" className="text-sm text-warning">Couldn’t end this run. Check your connection and try again.</p>
+              )}
+              {scorePending && <p role="status" className="text-sm text-text-secondary">Saving scores…</p>}
               <div className="flex gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setShowEndRunConfirm(false)}
+                  disabled={endingRun}
+                  onClick={() => !endingRun && setShowEndRunConfirm(false)}
                   className="flex-1 h-11 rounded-md border border-border bg-bg-surface text-text-secondary font-display text-[13px] font-bold tracking-[0.08em] uppercase transition-colors hover:border-text-muted hover:text-text-primary"
                 >
                   Cancel
@@ -281,7 +313,7 @@ export function SessionTopbar({ run, loading, badge, backHref, exitHref, menuAct
                 <button
                   type="button"
                   onClick={handleEndRun}
-                  disabled={endingRun}
+                  disabled={endingRun || scorePending}
                   className="flex-1 h-11 rounded-md border border-danger bg-danger/[0.08] text-[#ff6060] font-display text-[13px] font-black tracking-[0.1em] uppercase transition-[transform,color,background-color,border-color,box-shadow,opacity] hover:bg-danger/[0.16] disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {endingRun ? "Ending…" : "End Run"}

@@ -1,3 +1,4 @@
+import { readJson } from "@/lib/api/request";
 import { decisionTokenQuerySchema, revokeHostRequestSchema } from "@/validators";
 import { verifyDecisionToken } from "@/lib/host-request-token";
 import { getDecisionPreview, revokeHostRequest } from "@/services/host-request.service";
@@ -27,26 +28,20 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const limited = await rateLimit(req, "token");
-  if (limited) return limited;
-
-  let body: unknown;
   try {
-    body = await req.json();
-  } catch {
-    return apiError("VALIDATION", "Invalid JSON body", 400);
-  }
+    const limited = await rateLimit(req, "token");
+    if (limited) return limited;
 
-  const parsed = revokeHostRequestSchema.safeParse(body);
-  if (!parsed.success) {
-    const message = parsed.error.issues[0]?.message ?? "Invalid request";
-    return apiError("VALIDATION", message, 400);
-  }
+    const body = await readJson(req);
+    const parsed = revokeHostRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      const message = parsed.error.issues[0]?.message ?? "Invalid request";
+      return apiError("VALIDATION", message, 400);
+    }
 
-  const requestId = verifyDecisionToken(parsed.data.token);
-  if (!requestId) return invalidToken();
+    const requestId = verifyDecisionToken(parsed.data.token);
+    if (!requestId) return invalidToken();
 
-  try {
     const result = await revokeHostRequest(requestId);
     return apiSuccess(result);
   } catch (e) {

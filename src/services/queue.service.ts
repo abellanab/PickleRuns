@@ -1,9 +1,11 @@
 import { db } from "@/db";
 import { queueEntries, games, gamePlayers, courts, users, runs } from "@/db/schema";
-import { eq, and, ne, sql, inArray, asc } from "drizzle-orm";
+import { eq, and, ne, or, sql, inArray, asc } from "drizzle-orm";
+import { assertRunOpen } from "@/services/run.service";
 import type { QueueEntry } from "@/types/db";
 
-// Bound queue_entries growth per run: active limits flooding, total limits join/remove churn.
+// Bound queue_entries growth per run: active limits flooding, total limits churn. Removed entries
+// that never played do not count, or a prank that fills and empties the queue would close the run.
 export const MAX_ACTIVE_QUEUE_ENTRIES = 64;
 export const MAX_TOTAL_QUEUE_ENTRIES = 300;
 
@@ -33,15 +35,67 @@ export class AlreadyInQueueError extends Error {
 }
 
 async function assertQueueHasRoom(tx: Pick<typeof db, "select">, runId: string) {
+  const played = tx
+    .select({ id: gamePlayers.queueEntryId })
+    .from(gamePlayers)
+    .innerJoin(games, eq(games.id, gamePlayers.gameId))
+    .where(eq(games.runId, runId));
   const [counts] = await tx
     .select({
       active: sql<number>`count(*) FILTER (WHERE ${queueEntries.status} <> 'removed')`.mapWith(Number),
-      total: sql<number>`count(*)`.mapWith(Number),
+      total: sql<number>`count(*) FILTER (WHERE ${or(
+        ne(queueEntries.status, "removed"),
+        inArray(queueEntries.id, played),
+      )})`.mapWith(Number),
     })
     .from(queueEntries)
     .where(eq(queueEntries.runId, runId));
   if (counts.total >= MAX_TOTAL_QUEUE_ENTRIES) throw new QueueFullError("total");
   if (counts.active >= MAX_ACTIVE_QUEUE_ENTRIES) throw new QueueFullError("active");
+}
+
+export class QueueNameTakenError extends Error {
+  constructor() {
+    super("Name taken. Add a last initial or choose another nickname.");
+    this.name = "QueueNameTakenError";
+  }
+}
+
+function nameKey(name: string) {
+  return name.normalize("NFKC").toUpperCase().replace(/[.\s\p{Cf}]/gu, "").replaceAll("’", "'");
+}
+
+// All callers hold the queue lock. Only active names (at most 64) reserve a place.
+export async function assertQueueNameAvailable(
+  tx: Pick<typeof db, "select">,
+  runId: string,
+  displayName: string,
+  exceptEntryId?: string,
+) {
+  const active = await tx
+    .select({ id: queueEntries.id, displayName: queueEntries.displayName })
+    .from(queueEntries)
+    .where(and(eq(queueEntries.runId, runId), ne(queueEntries.status, "removed")));
+
+  const key = nameKey(displayName);
+  if (active.some((entry) => entry.id !== exceptEntryId && nameKey(entry.displayName) === key)) {
+    throw new QueueNameTakenError();
+  }
+}
+
+async function findActiveEntry(tx: Pick<typeof db, "select">, runId: string, userId: string) {
+  const [existing] = await tx
+    .select({ id: queueEntries.id })
+    .from(queueEntries)
+    .where(
+      and(
+        eq(queueEntries.runId, runId),
+        eq(queueEntries.userId, userId),
+        ne(queueEntries.status, "removed"),
+      ),
+    )
+    .limit(1);
+  return existing ?? null;
 }
 
 // Requires `runs` to be joined on queue_entries.run_id.
@@ -58,7 +112,12 @@ export async function joinQueue(
     // and produce a duplicate.
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${runId}), 2)`);
 
+    await assertRunOpen(tx, runId);
     await assertQueueHasRoom(tx, runId);
+    await assertQueueNameAvailable(tx, runId, displayName);
+
+    // A second person joining on a signed-in phone is a guest: the account already has its place.
+    const linkedUserId = userId && !(await findActiveEntry(tx, runId, userId)) ? userId : null;
 
     const [{ maxPos }] = await tx
       .select({ maxPos: sql<number>`COALESCE(MAX(${queueEntries.position}), 0)` })
@@ -69,7 +128,7 @@ export async function joinQueue(
 
     const [entry] = await tx
       .insert(queueEntries)
-      .values({ runId, userId: userId ?? null, displayName, position: newPosition })
+      .values({ runId, userId: linkedUserId, displayName, position: newPosition })
       .returning();
 
     return { entry, position: newPosition };
@@ -79,21 +138,12 @@ export async function joinQueue(
 export async function joinQueueAsHost(runId: string, hostId: string, displayName: string) {
   return db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${runId}), 2)`);
+    await assertRunOpen(tx, runId);
 
-    const [existing] = await tx
-      .select({ id: queueEntries.id })
-      .from(queueEntries)
-      .where(
-        and(
-          eq(queueEntries.runId, runId),
-          eq(queueEntries.userId, hostId),
-          ne(queueEntries.status, "removed"),
-        ),
-      )
-      .limit(1);
-    if (existing) throw new AlreadyInQueueError();
+    if (await findActiveEntry(tx, runId, hostId)) throw new AlreadyInQueueError();
 
     await assertQueueHasRoom(tx, runId);
+    await assertQueueNameAvailable(tx, runId, displayName);
 
     const [{ maxPos }] = await tx
       .select({ maxPos: sql<number>`COALESCE(MAX(${queueEntries.position}), 0)` })
@@ -114,7 +164,9 @@ export async function joinQueueAsHost(runId: string, hostId: string, displayName
 // games_played is not a column — it is derived per request from the count of
 // completed games each entry was rostered in (see below). Callers/UI read it
 // off this shape, not off the row.
-export type QueueEntryWithGames = QueueEntry & {
+// Only the host gets `paid`: anyone with the code can read the queue.
+export type QueueEntryWithGames = Omit<QueueEntry, "userId" | "paid"> & {
+  paid?: boolean;
   gamesPlayed: number;
   courtNumber: number | null;
   courtColor: string | null;
@@ -125,8 +177,22 @@ export type QueueEntryWithGames = QueueEntry & {
   isHost: boolean;
 };
 
+// Listed field by field, so a new column stays private until someone adds it here.
+export function toPublicEntry(entry: QueueEntry): Omit<QueueEntry, "userId" | "paid"> {
+  return {
+    id: entry.id,
+    runId: entry.runId,
+    displayName: entry.displayName,
+    status: entry.status,
+    position: entry.position,
+    joinedAt: entry.joinedAt,
+    updatedAt: entry.updatedAt,
+  };
+}
+
 export async function getQueueForRun(
   runId: string,
+  viewerIsHost: boolean,
 ): Promise<{ onCourt: QueueEntryWithGames[]; waiting: QueueEntryWithGames[] }> {
   const [allEntries, rostered] = await Promise.all([
     db
@@ -202,7 +268,8 @@ export async function getQueueForRun(
   }
 
   const entries: QueueEntryWithGames[] = allEntries.map(({ entry, avatarUrl, isHost }) => ({
-    ...entry,
+    ...toPublicEntry(entry),
+    ...(viewerIsHost ? { paid: entry.paid } : {}),
     gamesPlayed: resultsMap.get(entry.id)?.played ?? 0,
     wins: resultsMap.get(entry.id)?.wins ?? 0,
     losses: resultsMap.get(entry.id)?.losses ?? 0,
@@ -224,14 +291,31 @@ export async function updateQueueEntryStatus(
   entryId: string,
   status: "waiting" | "marked_out" | "removed",
 ): Promise<QueueEntry | null> {
-  const [entry] = await db
-    .update(queueEntries)
-    .set({ status, updatedAt: new Date() })
-    .where(and(eq(queueEntries.id, entryId), eq(queueEntries.runId, runId)))
-    .returning();
-  return entry ?? null;
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${runId}), 2)`);
+    await assertRunOpen(tx, runId);
+
+    if (status !== "removed") {
+      const [removed] = await tx
+        .select({ displayName: queueEntries.displayName })
+        .from(queueEntries)
+        .where(and(eq(queueEntries.id, entryId), eq(queueEntries.runId, runId), eq(queueEntries.status, "removed")));
+      if (removed) {
+        await assertQueueHasRoom(tx, runId);
+        await assertQueueNameAvailable(tx, runId, removed.displayName);
+      }
+    }
+
+    const [entry] = await tx
+      .update(queueEntries)
+      .set({ status, updatedAt: new Date() })
+      .where(and(eq(queueEntries.id, entryId), eq(queueEntries.runId, runId)))
+      .returning();
+    return entry ?? null;
+  });
 }
 
+// Allowed after the run has ended: hosts often collect the court fee at the end.
 export async function updateQueueEntryPaid(
   runId: string,
   entryId: string,
@@ -251,6 +335,7 @@ export async function updateQueueEntryPaid(
 export async function reorderQueue(runId: string, orderedEntryIds: string[]): Promise<string[]> {
   return db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${runId}), 2)`);
+    await assertRunOpen(tx, runId);
 
     const [entries, rostered] = await Promise.all([
       tx
@@ -275,13 +360,19 @@ export async function reorderQueue(runId: string, orderedEntryIds: string[]): Pr
       throw new QueueOrderStaleError();
     }
 
-    const positions = waiting.map((e) => e.position);
-    const now = new Date();
-    for (const [index, id] of orderedEntryIds.entries()) {
+    const moves = orderedEntryIds
+      .map((id, index) => ({ id, position: waiting[index].position }))
+      .filter((move, index) => move.id !== waiting[index].id);
+    if (moves.length > 0) {
+      // One statement, so the live-update trigger sends one message instead of one per player.
+      const cases = moves.map((m) => sql`WHEN ${m.id}::uuid THEN ${m.position}::int`);
       await tx
         .update(queueEntries)
-        .set({ position: positions[index], updatedAt: now })
-        .where(and(eq(queueEntries.id, id), eq(queueEntries.runId, runId)));
+        .set({
+          position: sql`CASE ${queueEntries.id} ${sql.join(cases, sql` `)} END`,
+          updatedAt: new Date(),
+        })
+        .where(and(eq(queueEntries.runId, runId), inArray(queueEntries.id, moves.map((m) => m.id))));
     }
 
     return orderedEntryIds;

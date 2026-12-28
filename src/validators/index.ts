@@ -57,3 +57,8 @@ export {
   inviteTokenSchema,
   type InviteTokenInput,
 } from "./invite.validator";
+
+export {
+  createFeedbackSchema,
+  type CreateFeedbackInput,
+} from "./feedback.validator";

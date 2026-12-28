@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useDeleteAccountMutation } from "@/hooks/use-profile";
-import { signOut } from "@/app/(auth)/actions";
+import { signOutAndLeave } from "@/hooks/use-session";
 
 export type DeleteAccountDialogProps = {
   open: boolean;
@@ -44,20 +44,20 @@ function DeleteAccountForm({ onClose }: Pick<DeleteAccountDialogProps, "onClose"
       return;
     }
     setSigningOut(true);
-    await signOut();
+    await signOutAndLeave();
   }
 
   return (
     <>
       <div className="fixed inset-0 z-[110] bg-black/70 backdrop-blur-sm animate-fade-in" onClick={busy ? undefined : onClose} />
-      <div className="fixed inset-0 z-[111] flex items-center justify-center px-5">
+      <div className="fixed inset-0 z-[111] pointer-events-none flex items-center justify-center px-5">
         <form
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
           aria-describedby={descId}
           onSubmit={handleSubmit}
-          className="w-full max-w-[360px] md:max-w-[440px] max-h-[90dvh] overflow-y-auto bg-bg-raised border border-border rounded-xl p-6 flex flex-col gap-5 animate-scale-in"
+          className="pointer-events-auto w-full max-w-[360px] md:max-w-[440px] max-h-[90dvh] overflow-y-auto bg-bg-raised border border-border rounded-xl p-6 flex flex-col gap-5 animate-scale-in"
         >
           <div className="flex flex-col gap-3">
             <span
@@ -94,7 +94,7 @@ function DeleteAccountForm({ onClose }: Pick<DeleteAccountDialogProps, "onClose"
               autoCapitalize="characters"
               autoCorrect="off"
               spellCheck={false}
-              className="w-full h-12 px-3.5 rounded-md border border-border bg-bg-surface font-body text-[15px] text-text-primary outline-none focus:border-danger disabled:opacity-60"
+              className="w-full h-12 px-3.5 rounded-md border border-border bg-bg-surface font-body text-[16px] md:text-[15px] text-text-primary outline-none focus:border-danger disabled:opacity-60"
             />
             {deleteAccount.isError && (
               <span role="alert" className="font-body text-[13px] text-[#ff6060] animate-fade-in">

@@ -14,6 +14,22 @@ export function generateRunCode(): string {
   return `${code.slice(0, 3)}-${code.slice(3)}`;
 }
 
+// People type codes in lower case, with spaces or without the dash.
+export function normalizeRunCode(raw: string): string {
+  const compact = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return compact.length === 6 ? `${compact.slice(0, 3)}-${compact.slice(3)}` : compact;
+}
+
+// crypto.randomUUID is missing on plain-http pages, such as a phone opening a dev server by IP.
+export function randomId(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 export function deriveInitials(
   metadata: Record<string, unknown> | undefined,
   email: string | undefined,

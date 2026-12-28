@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEventHandler, ReactNode } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,11 @@ export type RailNavItem = {
 
 const RAIL_ITEM_CLASS =
   "relative flex min-h-[56px] flex-shrink-0 flex-col items-center justify-center gap-[3px] transition-[color,background-color,transform] duration-fast ease-out-soft active:scale-[0.97] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent xl:flex-row xl:justify-start xl:gap-3 xl:px-5";
+
+const RAIL_ITEM_IDLE_CLASS = "text-text-muted hover:bg-bg-hover hover:text-text-secondary";
+
+const RAIL_LABEL_CLASS =
+  "font-display text-[10px] font-bold uppercase tracking-[0.1em] xl:text-[13px]";
 
 export function RailFrame({ children }: { children: ReactNode }) {
   return (
@@ -47,15 +52,34 @@ export function RailLink({ href, label, active, icon, onClick }: RailNavItem) {
         RAIL_ITEM_CLASS,
         active
           ? "bg-accent-glow text-accent before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-sm before:bg-accent"
-          : "text-text-muted hover:bg-bg-hover hover:text-text-secondary"
+          : RAIL_ITEM_IDLE_CLASS
       )}
       style={{ WebkitTapHighlightColor: "transparent" }}
     >
       {icon}
-      <span className="font-display text-[10px] font-bold uppercase tracking-[0.1em] xl:text-[13px]">
-        {label}
-      </span>
+      <span className={RAIL_LABEL_CLASS}>{label}</span>
     </Link>
+  );
+}
+
+type RailButtonProps = {
+  label: string;
+  icon: ReactNode;
+  onClick: MouseEventHandler<HTMLButtonElement>;
+};
+
+export function RailButton({ label, icon, onClick }: RailButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={label}
+      className={cn(RAIL_ITEM_CLASS, RAIL_ITEM_IDLE_CLASS)}
+      style={{ WebkitTapHighlightColor: "transparent" }}
+    >
+      {icon}
+      <span className={RAIL_LABEL_CLASS}>{label}</span>
+    </button>
   );
 }
 

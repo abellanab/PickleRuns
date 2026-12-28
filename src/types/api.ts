@@ -22,7 +22,8 @@ export type ApiResponse<T> = ApiSuccess<T> | ApiFailure;
 // Wire types: same shape as the Drizzle row, except Date fields arrive as
 // JSON strings over the wire. Use these on the client side in place of
 // `Run`, `NewRun`, etc. when consuming apiGet<...>.
-export type RunWire = Omit<Run, "createdAt" | "updatedAt"> & {
+export type RunWire = Omit<Run, "createdAt" | "updatedAt" | "hostId"> & {
+  isHost: boolean;
   createdAt: string;
   updatedAt: string;
 };

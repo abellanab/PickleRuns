@@ -1,16 +1,17 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useParams } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 import { PaymentQrCard } from "@/components/ui/payment-qr-card";
+import { RunLoadError } from "@/components/ui/run-load-error";
+import { RunNotice } from "@/components/ui/run-notice";
 import { SessionTopbar } from "@/components/ui/session-topbar";
 import {
   usePaymentQr,
   useRemovePaymentQrMutation,
   useUploadPaymentQrMutation,
 } from "@/hooks/use-payment-qr";
-import { useQueueRealtime } from "@/hooks/use-queue-realtime";
+import { useRunRealtime } from "@/hooks/use-run-realtime";
 import {
   useQueue,
   useUpdateQueuePaidMutation,
@@ -18,35 +19,28 @@ import {
   type QueueEntry,
 } from "@/hooks/use-queue";
 import { useRun } from "@/hooks/use-run";
-import { useSessionUser } from "@/hooks/use-session";
 import { ApiError } from "@/lib/api/client";
 import { cropToQr } from "@/lib/image";
 
+const UNMARK_WINDOW_MS = 700;
 const EMPTY_QUEUE: QueueData = { onCourt: [], waiting: [] };
 
 export default function PaymentPage() {
   const { code } = useParams<{ code: string }>();
-  const queryClient = useQueryClient();
 
   const runQuery = useRun(code);
-  const queueQuery = useQueue(code);
-  const sessionQuery = useSessionUser();
+  const queueQuery = useQueue(code, !!runQuery.data?.isHost);
 
   const run = runQuery.data ?? null;
   const queue = queueQuery.data ?? EMPTY_QUEUE;
-  const userId = sessionQuery.data ?? null;
-  const loading = runQuery.isPending || queueQuery.isPending || sessionQuery.isPending;
+  const loading = runQuery.isPending || (!!run?.isHost && queueQuery.isPending);
 
-  const isHost = !!userId && !!run && userId === run.hostId;
+  const isHost = run?.isHost ?? false;
 
   const [mutating, setMutating] = useState<Set<string>>(new Set());
   const lastTapRef = useRef<Record<string, number>>({});
 
-  const invalidateQueue = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ["queue", code] });
-  }, [queryClient, code]);
-
-  useQueueRealtime(isHost ? (run?.id ?? null) : null, invalidateQueue);
+  const lagging = useRunRealtime(isHost ? (run?.id ?? null) : null, code);
 
   const paidMutation = useUpdateQueuePaidMutation(code);
   const paymentQrQuery = usePaymentQr(code);
@@ -79,7 +73,7 @@ export default function PaymentPage() {
       void setPaid(entry.id, true);
     } else {
       const last = lastTapRef.current[entry.id] ?? 0;
-      if (now - last < 400) {
+      if (now - last < UNMARK_WINDOW_MS) {
         lastTapRef.current[entry.id] = 0;
         void setPaid(entry.id, false);
       } else {
@@ -88,19 +82,40 @@ export default function PaymentPage() {
     }
   }
 
+  const failedQuery = runQuery.isError && !run ? runQuery
+    : isHost && queueQuery.isError && !queueQuery.data ? queueQuery : null;
+  if (failedQuery) {
+    return (
+      <>
+        <SessionTopbar run={null} loading={false} />
+        <RunLoadError error={failedQuery.error} retrying={failedQuery.isFetching} onRetry={() => void failedQuery.refetch()} />
+      </>
+    );
+  }
+
+  const qrError = paymentQrQuery.isError && !paymentQrQuery.data && (
+    <div role="alert" className="flex items-center justify-center gap-3 text-sm text-warning">
+      Couldn’t load the payment QR.
+      <button type="button" className="min-h-11 font-bold" disabled={paymentQrQuery.isFetching}
+        onClick={() => void paymentQrQuery.refetch()}>
+        {paymentQrQuery.isFetching ? "Retrying…" : "Retry"}
+      </button>
+    </div>
+  );
+
   if (!loading && !isHost) {
     return (
       <>
         <SessionTopbar run={run} loading={false} backHref={`/runs/${code}/lobby`} showEndRun={false} liveGameWarning={false} />
         <div className="flex-1 overflow-y-auto custom-scrollbar px-5 pt-5 pb-8 md:px-6 md:pt-8">
           <div className="contents md:block md:max-w-[420px] md:mx-auto md:[&>div>button]:max-w-[320px]">
-            {paymentQrUrl ? (
+            {qrError || (paymentQrUrl ? (
               <PaymentQrCard url={paymentQrUrl} caption="Scan to pay the host" />
             ) : (
               <p className="font-body text-[13px] text-text-muted text-center">
                 {paymentQrQuery.isPending ? "Loading..." : "The host hasn't added a payment QR yet."}
               </p>
-            )}
+            ))}
           </div>
         </div>
       </>
@@ -111,9 +126,17 @@ export default function PaymentPage() {
     <>
       <SessionTopbar run={run} loading={loading} backHref={`/runs/${code}/lobby`} showEndRun={isHost && run?.status !== "completed"} liveGameWarning={queue.onCourt.length > 0} />
 
+      <RunNotice lagging={lagging} />
+
       <div className="contents md:block md:flex-1 md:min-h-0 md:overflow-y-auto custom-scrollbar md:pb-8">
       <div className="contents md:block page-body md:max-w-[720px] lg:max-w-none 3xl:max-w-[1760px] md:pt-4 lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-x-6 lg:items-start">
-      {!loading && isHost && <HostPaymentQrCard code={code} url={paymentQrUrl} />}
+      {!loading && isHost && (qrError || <HostPaymentQrCard code={code} url={paymentQrUrl} />)}
+
+      {paidMutation.isError && (
+        <p role="alert" className="px-5 py-2 text-center text-sm text-warning lg:col-start-2">
+          Couldn’t save payment. Check the player’s status and try again.
+        </p>
+      )}
 
       {/* STATS STRIP */}
       {!loading && isHost && (
@@ -163,6 +186,8 @@ export default function PaymentPage() {
                 <button
                   key={entry.id}
                   type="button"
+                  aria-pressed={!!entry.paid}
+                  disabled={mutating.has(entry.id)}
                   onClick={() => handleTap(entry)}
                   title={entry.paid ? "Double-click to unmark" : undefined}
                   className={`w-full rounded-md px-3.5 py-3 md:min-h-[56px] flex items-center gap-3 transition-[transform,color,background-color,border-color,box-shadow,opacity] active:scale-[0.98] border touch-manipulation ${
@@ -265,7 +290,7 @@ function HostPaymentQrCard({ code, url }: { code: string; url: string | null }) 
   }
 
   return (
-    <div className="bg-bg-surface border border-border rounded-md mx-5 mt-3.5 p-4 flex flex-col items-center gap-3 animate-fade-up md:animate-none md:mx-0 md:mt-0 lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-4">
+    <div className="bg-bg-surface border border-border rounded-md mx-5 mt-3.5 p-4 flex flex-col items-center gap-3 animate-fade-up md:animate-none md:mx-0 md:mt-0 lg:col-start-1 lg:row-start-1 lg:row-span-2">
       <span className="font-display text-[12px] font-bold tracking-[0.14em] uppercase text-text-muted self-start">
         Payment QR
       </span>

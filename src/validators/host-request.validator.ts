@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { nameText } from "@/validators/text";
 
 export const createHostRequestSchema = z.object({
-  displayName: z.string().trim().min(1, "Name is required").max(50, "Name must be 50 characters or fewer"),
+  displayName: nameText(50),
 });
 
 export type CreateHostRequestInput = z.infer<typeof createHostRequestSchema>;

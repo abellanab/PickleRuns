@@ -1,5 +1,5 @@
 import type { CSSProperties, DragEvent, MouseEvent as ReactMouseEvent } from "react";
-import { GripVertical, MoreVertical, RotateCcw } from "lucide-react";
+import { MoreVertical, RotateCcw } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { HostTag } from "@/components/ui/host-tag";
 import { ResultStats } from "@/components/ui/result-stats";
@@ -102,6 +102,7 @@ export function QueueRow({
       {canManageRun && !isMutating && entry.status === "marked_out" && (
         <button
           type="button"
+          aria-label={`Reinstate ${entry.displayName}`}
           onClick={() => onReinstate(entry.id)}
           className="w-7 h-7 md:w-11 md:h-11 flex items-center justify-center rounded-sm border border-border bg-bg-hover text-text-muted transition-[color,background-color,border-color,transform] hover:border-accent hover:text-accent active:scale-[0.97]"
         >
@@ -111,19 +112,12 @@ export function QueueRow({
       {canManageRun && !isMutating && (
         <button
           type="button"
+          aria-label={`Options for ${entry.displayName}`}
           onClick={(e) => onOpenMenu(e, entry)}
           className="w-7 h-7 md:w-11 md:h-11 flex items-center justify-center rounded-sm border border-border bg-bg-hover text-text-muted transition-[color,background-color,border-color,transform] hover:border-text-muted hover:text-text-primary active:scale-[0.97]"
         >
           <MoreVertical className="w-3.5 h-3.5" />
         </button>
-      )}
-      {canDrag && (
-        <span
-          aria-hidden="true"
-          className="w-8 min-h-[44px] -my-2 -mr-1 md:-my-1 flex-shrink-0 flex items-center justify-center text-text-muted cursor-grab active:text-text-primary"
-        >
-          <GripVertical className="h-5 w-5" />
-        </span>
       )}
     </div>
   );

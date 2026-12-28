@@ -43,7 +43,7 @@ const JOINED_COLOR = "#f5a842";
 
 export default function HistoryPage() {
   const router = useRouter();
-  const { data: queryData, isPending } = useRuns();
+  const { data: queryData, isPending, isError, isFetching, refetch } = useRuns();
   const [filter, setFilter] = useState<Filter>("all");
 
   const pageState: PageState = isPending ? "pending" : "ready";
@@ -84,6 +84,7 @@ export default function HistoryPage() {
         <div className="flex items-center gap-3">
           <Link
             href="/dashboard"
+            aria-label="Back to dashboard"
             className="w-11 h-11 flex md:hidden items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-[transform,color,background-color,border-color,box-shadow,opacity] hover:border-accent-dim hover:text-accent hover:bg-accent-glow active:scale-[0.97]"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
@@ -108,6 +109,7 @@ export default function HistoryPage() {
               return (
                 <button
                   key={key}
+                  aria-pressed={isActive}
                   onClick={() => setFilter(key)}
                   className={[
                     "flex-1 flex items-center justify-center gap-1.5 py-[7px] rounded transition-[transform,color,background-color,border-color,box-shadow,opacity]",
@@ -147,7 +149,15 @@ export default function HistoryPage() {
             </div>
           )}
 
-          {pageState === "ready" && filtered.length === 0 && (
+          {isError && (
+            <div role="alert" className="flex items-center justify-center gap-3 text-sm text-warning">
+              Couldn’t load run history.
+              <button type="button" className="min-h-11 font-bold" disabled={isFetching} onClick={() => void refetch()}>
+                {isFetching ? "Retrying…" : "Retry"}
+              </button>
+            </div>
+          )}
+          {pageState === "ready" && !isError && filtered.length === 0 && (
             <div className="flex flex-col items-center justify-center py-16 gap-5 md:py-24">
               <div className="w-14 h-14 flex items-center justify-center rounded-full border border-border bg-bg-surface transition-transform active:scale-[0.97]">
                 <svg viewBox="0 0 32 32" fill="none" className="w-7 h-7 text-text-muted/50" stroke="currentColor" strokeLinecap="round">

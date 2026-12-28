@@ -99,8 +99,8 @@ export default function CreateRunPage() {
 
     createRun.mutate(
       {
-        name: name.trim(),
-        location: location.trim(),
+        name: name.trim().toUpperCase(),
+        location: location.trim().toUpperCase(),
         runMode,
         rotationStyle,
         courtCount,
@@ -115,6 +115,7 @@ export default function CreateRunPage() {
 
   const CloseButton = (
     <button
+      aria-label="Back"
       onClick={() => router.back()}
       className="w-11 h-11 rounded-sm border border-border bg-bg-surface text-text-secondary flex items-center justify-center cursor-pointer transition-[transform,color,background-color,border-color,box-shadow,opacity] active:border-accent-dim active:text-accent active:bg-accent-glow md:hover:border-accent-dim md:hover:text-accent md:hover:bg-accent-glow active:scale-[0.97]"
     >
@@ -150,7 +151,7 @@ export default function CreateRunPage() {
               placeholder="Friday Run"
               maxLength={32}
               value={name}
-              onChange={(e) => setName(e.target.value.toUpperCase())}
+              onChange={(e) => setName(e.target.value)}
               className={cn(
                 "h-12 w-full rounded-md border border-border bg-bg-surface",
                 "px-3.5 font-display text-[17px] font-bold tracking-[0.02em] uppercase text-text-primary placeholder:text-text-muted placeholder:font-semibold",
@@ -167,7 +168,7 @@ export default function CreateRunPage() {
               placeholder="Rucker Park"
               maxLength={32}
               value={location}
-              onChange={(e) => setLocation(e.target.value.toUpperCase())}
+              onChange={(e) => setLocation(e.target.value)}
               className={cn(
                 "h-12 w-full rounded-md border border-border bg-bg-surface",
                 "px-3.5 font-display text-[17px] font-bold tracking-[0.02em] uppercase text-text-primary placeholder:text-text-muted placeholder:font-semibold",
