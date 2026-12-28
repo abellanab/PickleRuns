@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, integer, timestamp, index, uniqueIndex } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, integer, timestamp, index, unique, uniqueIndex } from "drizzle-orm/pg-core";
 import { runs } from "./runs";
 
 export const courts = pgTable(
@@ -14,5 +14,6 @@ export const courts = pgTable(
   (t) => [
     uniqueIndex("uq_courts_run_id_number").on(t.runId, t.number),
     index("idx_courts_run_id").on(t.runId),
+    unique("uq_courts_id_run_id").on(t.id, t.runId),
   ],
 );

@@ -165,6 +165,8 @@ export function PlayerCard({
       {/* Move button (assignment variant) */}
       {variant === "assignment" && onMore && (
         <button
+          type="button"
+          aria-label={`Move ${name}`}
           onClick={(e) => {
             e.stopPropagation();
             onMore();
@@ -188,6 +190,8 @@ export function PlayerCard({
       {/* Remove button (queue variant) */}
       {variant === "queue" && onRemove && (
         <button
+          type="button"
+          aria-label={`Remove ${name}`}
           onClick={(e) => {
             e.stopPropagation();
             onRemove();
@@ -212,6 +216,8 @@ export function PlayerCard({
       {/* More button (queue context menu) */}
       {variant === "queue" && onMore && (
         <button
+          type="button"
+          aria-label={`Options for ${name}`}
           onClick={(e) => {
             e.stopPropagation();
             onMore();

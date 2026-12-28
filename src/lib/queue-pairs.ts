@@ -40,6 +40,10 @@ export function pickNextGroup(
     }
   }
 
+  // One seat left and only pairs waiting: split the next pair rather than leave the court short.
+  const next = taken < size ? units.find((u) => !chosen.includes(u)) : undefined;
+  if (next) chosen.push({ members: [next.members[0]] });
+
   const pairs = chosen.filter((u) => u.members.length === 2);
   const singles = chosen.filter((u) => u.members.length === 1).map((u) => u.members[0]);
 

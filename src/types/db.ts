@@ -7,6 +7,7 @@ import type {
   games,
   gamePlayers,
   scoreEvents,
+  feedback,
 } from "@/db/schema";
 
 export type User = typeof users.$inferSelect;
@@ -32,3 +33,6 @@ export type NewGamePlayer = typeof gamePlayers.$inferInsert;
 
 export type ScoreEvent = typeof scoreEvents.$inferSelect;
 export type NewScoreEvent = typeof scoreEvents.$inferInsert;
+
+export type Feedback = typeof feedback.$inferSelect;
+export type NewFeedback = typeof feedback.$inferInsert;

@@ -7,7 +7,6 @@ import type { CourtColor } from "@/lib/court-colors";
 
 export type RunSummary = {
   id: string;
-  hostId: string;
   name: string;
   location: string | null;
   status: "lobby" | "active" | "completed";
@@ -47,9 +46,13 @@ export function useRuns(enabled: boolean = true) {
 }
 
 export function useCreateRunMutation() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: CreateRunPayload) =>
       apiPost<{ sessionCode: string }>("/api/runs", input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["runs"] });
+    },
   });
 }
 
@@ -63,6 +66,12 @@ export function useCloseRunMutation(code: string) {
       // be told the run changed and the stats are now valid.
       queryClient.setQueryData<RunWire>(["run", code], updated);
       queryClient.invalidateQueries({ queryKey: ["run-stats", code] });
+      // Ending the run also ends its open games.
+      queryClient.invalidateQueries({ queryKey: ["runs"] });
+      queryClient.invalidateQueries({ queryKey: ["game", code] });
+      queryClient.invalidateQueries({ queryKey: ["courts", code] });
+      queryClient.invalidateQueries({ queryKey: ["games", code] });
+      queryClient.invalidateQueries({ queryKey: ["queue", code] });
     },
   });
 }

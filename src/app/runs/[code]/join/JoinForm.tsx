@@ -18,7 +18,7 @@ interface Props {
 const inputClass = cn(
   "w-full h-13 bg-bg-surface border border-border rounded-md",
   "px-3.5",
-  "font-body text-[15px] text-text-primary",
+  "font-body text-[16px] md:text-[15px] text-text-primary",
   "outline-none transition-[transform,color,background-color,border-color,box-shadow,opacity]",
   "placeholder:text-text-muted",
   "focus:border-border-accent focus:bg-bg-hover"
@@ -122,6 +122,12 @@ export default function JoinForm({ runCode, runName, runLocation, currentUser }:
     setEntry(null);
   }, [runCode]);
 
+  function handleJoinAsSomeoneElse() {
+    handleEntryGone();
+    // The account name belongs to the person who already joined.
+    setTypedName("");
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const trimmed = name.trim();
@@ -138,7 +144,7 @@ export default function JoinForm({ runCode, runName, runLocation, currentUser }:
       } catch {
         // Storage can be blocked; the player status banner simply won't show.
       }
-      setEntry({ id: data.id, displayName: trimmed });
+      setEntry({ id: data.id, displayName: data.displayName });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
     }
@@ -160,6 +166,7 @@ export default function JoinForm({ runCode, runName, runLocation, currentUser }:
         entryId={entry.id}
         displayName={entry.displayName}
         onEntryGone={handleEntryGone}
+        onJoinAsSomeoneElse={handleJoinAsSomeoneElse}
       />
     );
   }
@@ -169,6 +176,7 @@ export default function JoinForm({ runCode, runName, runLocation, currentUser }:
       <div className="pt-4 flex items-center md:col-start-2 md:row-start-1 md:px-10 md:pt-8 xl:px-16">
         <Link
           href="/"
+          aria-label="Back to home"
           className="w-9 h-9 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-[transform,color,background-color,border-color,box-shadow,opacity] hover:border-accent-dim hover:text-accent hover:bg-accent-glow active:scale-[0.97]"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
@@ -207,7 +215,7 @@ export default function JoinForm({ runCode, runName, runLocation, currentUser }:
         </h1>
         <div className="w-12 h-0.5 bg-accent rounded-sm mt-2.5" />
         <p className="font-display text-[14px] font-bold tracking-[0.1em] uppercase text-text-muted mt-2.5">
-          Enter your name to get in line
+          Enter your name or nickname to get in line
         </p>
       </div>
 
@@ -217,16 +225,22 @@ export default function JoinForm({ runCode, runName, runLocation, currentUser }:
             className="flex flex-col gap-1.5 animate-fade-up"
             style={{ animationDelay: "0.1s" }}
           >
-            <label className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted pl-[2px]">
+            <label htmlFor="join-name" className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted pl-[2px]">
               Name
             </label>
             <input
+              id="join-name"
+              aria-invalid={!!error}
+              aria-describedby={error ? "join-name-error" : undefined}
               value={name}
               onChange={(e) => {
                 setTypedName(e.target.value);
                 setError("");
               }}
               autoFocus
+              autoCapitalize="words"
+              autoComplete="nickname"
+              enterKeyHint="go"
               maxLength={50}
               className={inputClass}
               placeholder="e.g. Kobe"
@@ -234,7 +248,7 @@ export default function JoinForm({ runCode, runName, runLocation, currentUser }:
           </div>
 
           {error && (
-            <p className="font-body text-[13px] text-danger animate-slide-in">
+            <p id="join-name-error" role="alert" className="font-body text-[13px] text-danger animate-slide-in">
               {error}
             </p>
           )}

@@ -12,7 +12,7 @@ import { updatePassword } from "@/app/(auth)/actions";
 const INPUT_CLASS = cn(
   "w-full h-13 bg-bg-surface border border-border rounded-md",
   "px-3.5",
-  "font-body text-[15px] text-text-primary",
+  "font-body text-[16px] md:text-[15px] text-text-primary",
   "outline-none transition-[transform,color,background-color,border-color,box-shadow,opacity]",
   "placeholder:text-text-muted",
   "focus:border-border-accent focus:bg-bg-hover"

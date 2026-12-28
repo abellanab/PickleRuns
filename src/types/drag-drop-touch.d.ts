@@ -1,5 +1,15 @@
-// drag-drop-touch ships no type declarations. It is a side-effecting polyfill —
-// importing it instantiates a singleton that translates touch events into HTML5
-// drag events. We only ever import it for that side effect, so an empty module
-// declaration is all the type system needs.
-declare module "drag-drop-touch";
+// @dragdroptouch/drag-drop-touch ships no type declarations; this covers only the part we call.
+declare module "@dragdroptouch/drag-drop-touch" {
+  export interface DragDropTouchOptions {
+    isPressHoldMode?: boolean;
+    pressHoldDelayMS?: number;
+    pressHoldMargin?: number;
+    contextMenuDelayMS?: number;
+  }
+
+  export function enableDragDropTouch(
+    dragRoot?: Document | HTMLElement,
+    dropRoot?: Document | HTMLElement,
+    options?: DragDropTouchOptions,
+  ): void;
+}

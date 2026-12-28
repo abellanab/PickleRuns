@@ -1,8 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ApiError, apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/client";
-import type { GameData, ScoreInput } from "@/hooks/use-game";
+import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api/client";
+import { retryScore, scoreScope, useScoreTap, type GameData, type ScoreTap } from "@/hooks/use-game";
 import type { CourtColor } from "@/lib/court-colors";
 
 export type CourtPlayer = {
@@ -128,16 +128,14 @@ function settleCourtScore(
   }
 }
 
-export function isDuplicateScoreError(err: unknown) {
-  return err instanceof ApiError && err.code === "DUPLICATE_SCORE";
-}
-
 export function useCourtScoreMutation(code: string, gameId: string) {
   const queryClient = useQueryClient();
-  return useMutation({
+  const mutation = useMutation({
     mutationKey: ["court-score", code, gameId],
-    mutationFn: (input: ScoreInput) =>
-      apiPost<CourtScoreResult>(`/api/runs/${code}/games/${gameId}/score`, input),
+    scope: scoreScope(gameId),
+    retry: retryScore,
+    mutationFn: (tap: ScoreTap) =>
+      apiPost<CourtScoreResult>(`/api/runs/${code}/games/${gameId}/score`, tap),
     onMutate: async (input) => {
       await queryClient.cancelQueries({ queryKey: ["courts", code] });
       const overview = queryClient.getQueryData<CourtsOverview>(["courts", code]);
@@ -169,13 +167,19 @@ export function useCourtScoreMutation(code: string, gameId: string) {
           scoreB: Math.max(0, g.scoreB - (context.side === "b" ? 1 : 0)),
         })),
       );
+      if (queryClient.isMutating({ mutationKey: ["court-score", code, gameId] }) <= 1) {
+        queryClient.invalidateQueries({ queryKey: ["courts", code] });
+      }
     },
   });
+  return { ...mutation, mutate: useScoreTap(mutation.mutate) };
 }
 
 export function useCourtUndoMutation(code: string, gameId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: ["court-score", code, gameId],
+    scope: scoreScope(gameId),
     mutationFn: () => apiPatch<CourtScoreResult>(`/api/runs/${code}/games/${gameId}/score`),
     onSuccess: ({ game }) => {
       queryClient.setQueryData<CourtsOverview>(["courts", code], (prev) =>

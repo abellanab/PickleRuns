@@ -1,6 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
 import { Providers } from "@/lib/query/query-client";
+import { FeedbackDialog } from "@/components/ui/feedback-dialog";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const barlowCondensed = Barlow_Condensed({
@@ -17,14 +19,28 @@ const barlow = Barlow({
   variable: "--font-barlow",
 });
 
-const defaultUrl = process.env.VERCEL_URL
-  ? `https://${process.env.VERCEL_URL}`
-  : "http://localhost:3000";
+const TITLE = "PickleRuns: run your pickleball open play";
+const DESCRIPTION =
+  "Share a code, let players join the queue from their phones, fill the courts and keep score live. Free, no download.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(defaultUrl),
-  title: "PickleRuns — Run your game",
-  description: "Pickleball court queue and scorekeeping",
+  metadataBase: new URL(SITE_URL),
+  title: TITLE,
+  description: DESCRIPTION,
+  applicationName: "PickleRuns",
+  openGraph: {
+    type: "website",
+    siteName: "PickleRuns",
+    title: TITLE,
+    description: DESCRIPTION,
+    url: "/",
+  },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+};
+
+export const viewport: Viewport = {
+  interactiveWidget: "resizes-content",
+  themeColor: "#16181a",
 };
 
 export default function RootLayout({
@@ -35,7 +51,10 @@ export default function RootLayout({
   return (
     <html lang="en" className={`scroll-smooth ${barlowCondensed.variable} ${barlow.variable}`}>
       <body>
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <FeedbackDialog />
+        </Providers>
       </body>
     </html>
   );

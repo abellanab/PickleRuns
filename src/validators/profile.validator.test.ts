@@ -12,7 +12,7 @@ describe("updateProfileSchema", () => {
   });
 
   it("caps the name at 50 characters", () => {
-    expect(updateProfileSchema.safeParse({ displayName: "a".repeat(50) }).success).toBe(true);
+    expect(updateProfileSchema.safeParse({ displayName: "Maria Teresa Isabella Alexandra Gabriela Valentina" }).success).toBe(true);
     expect(updateProfileSchema.safeParse({ displayName: "a".repeat(51) }).success).toBe(false);
   });
 });

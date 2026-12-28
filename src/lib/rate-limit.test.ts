@@ -77,7 +77,7 @@ describe("RATE_LIMITS", () => {
   it("limits the abusable account endpoints more tightly than live scoring", async () => {
     const { RATE_LIMITS } = await loadRateLimit();
     expect(RATE_LIMITS.accountDelete.limit).toBeLessThan(RATE_LIMITS.score.limit);
-    expect(RATE_LIMITS.passwordReset.limit).toBeLessThan(RATE_LIMITS.guestJoin.limit);
+    expect(RATE_LIMITS.passwordReset.limit).toBeLessThan(RATE_LIMITS.token.limit);
   });
 });
 
@@ -85,7 +85,7 @@ describe("rateLimit when Upstash is not configured", () => {
   it("fails open without touching Redis and warns only once", async () => {
     const { rateLimit } = await loadRateLimit();
 
-    expect(await rateLimit(request(), "guestJoin")).toBeNull();
+    expect(await rateLimit(request(), "score")).toBeNull();
     expect(await rateLimit(request(), "token")).toBeNull();
 
     expect(mocks.limit).not.toHaveBeenCalled();
@@ -150,7 +150,7 @@ describe("rateLimit when Upstash is configured", () => {
 
   it("allows the request (returns null) while under the limit", async () => {
     const { rateLimit } = await loadRateLimit();
-    expect(await rateLimit(request(), "guestJoin")).toBeNull();
+    expect(await rateLimit(request(), "token")).toBeNull();
   });
 
   describe("identifier", () => {
@@ -159,7 +159,7 @@ describe("rateLimit when Upstash is configured", () => {
       opts?: { userId?: string; scope?: string; key?: string },
     ) {
       const { rateLimit } = await loadRateLimit();
-      await rateLimit(request(headers), "guestJoin", opts);
+      await rateLimit(request(headers), "token", opts);
       return mocks.limit.mock.calls[0][0];
     }
 
@@ -201,7 +201,7 @@ describe("rateLimit when Upstash is configured", () => {
       mocks.limit.mockResolvedValue({ success: false, limit: 30, remaining: 0, reset: 1_030_500 });
       const { rateLimit } = await loadRateLimit();
 
-      const res = await rateLimit(request(), "guestJoin");
+      const res = await rateLimit(request(), "token");
 
       expect(res?.status).toBe(429);
       expect(res?.headers.get("Retry-After")).toBe("31");

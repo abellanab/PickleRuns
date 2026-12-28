@@ -1,12 +1,13 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { ChevronsUpDown, History, Home, User } from "lucide-react";
+import { ChevronsUpDown, History, Home, MessageSquare, User } from "lucide-react";
 import { AccountMenu } from "@/components/ui/account-menu";
 import { Avatar } from "@/components/ui/avatar";
-import { RailFrame, RailLogo, RailNav, type RailNavItem } from "@/components/ui/rail-nav";
+import { RailButton, RailFrame, RailLogo, RailNav, type RailNavItem } from "@/components/ui/rail-nav";
 import { useIsMdUp } from "@/hooks/use-is-md-up";
 import { useProfile } from "@/hooks/use-profile";
+import { useFeedbackStore } from "@/stores/feedback.store";
 
 const ICON_CLASS = "h-[22px] w-[22px]";
 
@@ -16,6 +17,7 @@ const ACCOUNT_TRIGGER_CLASS =
 function AppRailContent() {
   const pathname = usePathname();
   const { data: profile } = useProfile();
+  const openFeedback = useFeedbackStore((s) => s.openFeedback);
 
   const items: RailNavItem[] = [
     {
@@ -45,6 +47,11 @@ function AppRailContent() {
       <RailLogo href="/dashboard" />
       <RailNav label="Main" items={items} />
       <div className="mt-auto flex flex-col">
+        <RailButton
+          label="Feedback"
+          icon={<MessageSquare className={ICON_CLASS} />}
+          onClick={(e) => openFeedback(e.currentTarget)}
+        />
         <AccountMenu
           avatarName={accountName}
           avatarUrl={profile?.avatarUrl ?? null}

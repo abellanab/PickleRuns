@@ -7,11 +7,10 @@ import {
   InvalidEntryIdsError,
   InvalidRosterError,
   PlayerUnavailableError,
-  RunCompletedError,
   createGame,
   endGame,
 } from "@/services/game.service";
-import { HostAlreadyHasActiveRunError, closeRun, createRun } from "@/services/run.service";
+import { HostAlreadyHasActiveRunError, RunCompletedError, closeRun, createRun, getRunByCode } from "@/services/run.service";
 import type { CreateRunInput } from "@/validators";
 import { pgErrorFrom, resetDatabase } from "./admin";
 import { addEntries, addPoints, createRunRow, createUser, pick, startGame } from "./factory";
@@ -67,6 +66,26 @@ describe("createRun", () => {
 
     expect(await db.select().from(runs)).toEqual([]);
     expect(await db.select().from(courts)).toEqual([]);
+  });
+
+  it("picks a new code when the given one is taken", async () => {
+    const [hostA, hostB] = [await createUser("a"), await createUser("b")];
+    const first = await createRun(runInput(hostA.id));
+
+    const second = await createRun(runInput(hostB.id, { sessionCode: first.sessionCode }));
+
+    expect(second.sessionCode).toMatch(/^[A-Z0-9]{3}-[A-Z0-9]{3}$/);
+    expect(second.sessionCode).not.toBe(first.sessionCode);
+    expect(await db.select().from(courts).where(eq(courts.runId, second.id))).toHaveLength(1);
+  });
+
+  it("finds a run however its code was typed", async () => {
+    const host = await createUser();
+    const run = await createRun(runInput(host.id, { sessionCode: "QWE-456" }));
+
+    for (const typed of ["QWE-456", "qwe-456", "qwe456", " qwe 456 "]) {
+      expect((await getRunByCode(typed))?.id).toBe(run.id);
+    }
   });
 
   it("allows only one open run per host", async () => {
@@ -250,6 +269,15 @@ describe("constraints", () => {
     const error = await pgErrorFrom(startGame(run, courtRows[0], pick(entries, "c"), pick(entries, "d")));
 
     expect(error).toMatchObject({ code: "23505", constraint_name: "uq_games_court_open" });
+  });
+
+  it("rejects a game on a court that belongs to another run", async () => {
+    const mine = await createRunRow((await createUser("mine")).id);
+    const theirs = await createRunRow((await createUser("theirs")).id);
+
+    const error = await pgErrorFrom(startGame(mine.run, theirs.courts[0], [], []));
+
+    expect(error).toMatchObject({ code: "23503", constraint_name: "games_court_run_fkey" });
   });
 
   it("rejects a duplicate court number within a run", async () => {

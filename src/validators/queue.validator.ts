@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { nameText } from "@/validators/text";
 
 export const joinRunSchema = z.object({
-  displayName: z.string().min(1).max(50).transform((s) => s.trim()),
+  displayName: nameText(50),
   mode: z.enum(["self_join", "host_add", "host_self"]).default("self_join"),
 });
 

@@ -1,7 +1,9 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { apiGet, apiPost, apiPatch } from "@/lib/api/client";
+import { useRef } from "react";
+import { useIsMutating, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { ApiError, apiGet, apiPost, apiPatch } from "@/lib/api/client";
+import { randomId } from "@/lib/utils";
 
 export type GameData = {
   id: string;
@@ -56,6 +58,51 @@ export function useGameDetails(code: string, gameId: string | null) {
   });
 }
 
+// The id lets the server recognise a resent tap, so a point whose reply was lost is not added twice.
+export type ScoreTap = ScoreInput & { eventId: string };
+
+const GHOST_TAP_MS = 100;
+const SCORE_RETRIES = 4;
+
+// Points and undos of one game are sent one at a time, in the order they were tapped.
+export function scoreScope(gameId: string) {
+  return { id: `score:${gameId}` };
+}
+
+export function useScorePending(code: string, gameId?: string) {
+  return useIsMutating({
+    predicate: ({ options: { mutationKey: key } }) =>
+      (key?.[0] === "game-score" || key?.[0] === "court-score") &&
+      key[1] === code && (gameId === undefined || key[2] === gameId),
+  }) > 0;
+}
+
+export function retryScore(failureCount: number, err: Error): boolean {
+  return failureCount < SCORE_RETRIES && (!(err instanceof ApiError) || err.code === "NETWORK");
+}
+
+export function useScoreTap(mutate: (tap: ScoreTap) => void) {
+  const last = useRef({ key: "", at: 0 });
+  return (input: ScoreInput) => {
+    const key = "team" in input ? input.team : input.queueEntryId;
+    const now = Date.now();
+    // Some touch screens report one touch twice.
+    if (last.current.key === key && now - last.current.at < GHOST_TAP_MS) return;
+    last.current = { key, at: now };
+    mutate({ ...input, eventId: randomId() });
+  };
+}
+
+export function scoreErrorMessage(err: Error | null): string | null {
+  if (!err) return null;
+  if (!(err instanceof ApiError) || err.code === "NETWORK") {
+    return "Couldn't send that point. Check your connection, then check the score.";
+  }
+  // One tap too many after the winning point is not worth an error.
+  if (err.code === "DUPLICATE_SCORE" || err.code === "GAME_COMPLETED") return null;
+  return err.message;
+}
+
 type ScoreResult = { event: EventData; game: GameData };
 
 function isLastScoreInFlight(queryClient: QueryClient, code: string, gameId: string) {
@@ -81,10 +128,12 @@ function applyServerGame(
 
 export function useScoreMutation(code: string, gameId: string) {
   const queryClient = useQueryClient();
-  return useMutation({
+  const mutation = useMutation({
     mutationKey: ["game-score", code, gameId],
-    mutationFn: (input: ScoreInput) =>
-      apiPost<ScoreResult>(`/api/runs/${code}/games/${gameId}/score`, input),
+    scope: scoreScope(gameId),
+    retry: retryScore,
+    mutationFn: (tap: ScoreTap) =>
+      apiPost<ScoreResult>(`/api/runs/${code}/games/${gameId}/score`, tap),
     // Cancel any in-flight game refetch so its stale response can't land after
     // the optimistic value and snap the score back.
     onMutate: async (input) => {
@@ -98,7 +147,7 @@ export function useScoreMutation(code: string, gameId: string) {
         const team = "team" in input ? input.team : scorer?.team;
         if (!team) return prev;
         const optimisticEvent: EventData = {
-          id: `optimistic-${Date.now()}`,
+          id: input.eventId,
           queueEntryId: scorer?.queueEntryId ?? null,
           displayName: scorer?.displayName ?? null,
           team,
@@ -131,12 +180,14 @@ export function useScoreMutation(code: string, gameId: string) {
       }
     },
   });
+  return { ...mutation, mutate: useScoreTap(mutation.mutate) };
 }
 
 export function useUndoScoreMutation(code: string, gameId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ["game-score", code, gameId],
+    scope: scoreScope(gameId),
     mutationFn: () => apiPatch<ScoreResult>(`/api/runs/${code}/games/${gameId}/score`),
     onMutate: async () => {
       await queryClient.cancelQueries({ queryKey: ["game", code, gameId] });
@@ -176,6 +227,7 @@ export function useUndoScoreMutation(code: string, gameId: string) {
 export function useEndGameMutation(code: string, gameId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    scope: scoreScope(gameId),
     mutationFn: async (input?: { winner?: "team_a" | "team_b" }) => {
       const updated = await apiPatch<GameData>(
         `/api/runs/${code}/games/${gameId}`,

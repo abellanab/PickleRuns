@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { courts, games, queueEntries, runs } from "@/db/schema";
+import { undoLastScore } from "@/services/game.service";
+import { reorderQueue } from "@/services/queue.service";
 import { adminSql, clearRealtimeCalls, notices, realtimeCalls, resetDatabase } from "./admin";
 import {
   addEntries,
@@ -10,6 +12,7 @@ import {
   createRunRow,
   createUser,
   pick,
+  queueOrder,
   startGame,
 } from "./factory";
 
@@ -22,11 +25,11 @@ async function newRun(overrides: Parameters<typeof createRunRow>[1] = {}) {
   return { host, ...created };
 }
 
-function changed(table: string, id: string, runId: string) {
+function changed(table: string, id: string | null, runId: string, extra: Record<string, unknown> = {}) {
   return {
     topic: `run:${runId}`,
     event: "changed",
-    payload: { table, id },
+    payload: { table, ...(id === null ? {} : { id }), ...extra },
     private: false,
   };
 }
@@ -88,12 +91,62 @@ describe("queue_entries", () => {
     expect(await realtimeCalls()).toEqual([expected, expected, expected]);
   });
 
-  it("sends one message per row of a multi-row insert", async () => {
+  it("sends one message, without an id, for each statement that touches several rows", async () => {
     const { run } = await newRun();
+    const expected = changed("queue_entries", null, run.id);
 
     await addEntries(run.id, ["p1", "p2", "p3"]);
+    expect(await realtimeCalls()).toEqual([expected]);
 
-    expect(await realtimeCalls()).toHaveLength(3);
+    await db.update(queueEntries).set({ paid: true }).where(eq(queueEntries.runId, run.id));
+    await db.delete(queueEntries).where(eq(queueEntries.runId, run.id));
+    expect(await realtimeCalls()).toEqual([expected, expected, expected]);
+  });
+
+  it("names the row when an update over several rows changes only one", async () => {
+    const { run } = await newRun();
+    const [first] = await addEntries(run.id, ["p1", "p2", "p3"]);
+    await db.update(queueEntries).set({ paid: true }).where(ne(queueEntries.id, first.id));
+    await clearRealtimeCalls();
+
+    await db.update(queueEntries).set({ paid: true }).where(eq(queueEntries.runId, run.id));
+
+    expect(await realtimeCalls()).toEqual([changed("queue_entries", first.id, run.id)]);
+  });
+
+  it("sends one message per run when a statement spans runs", async () => {
+    const first = await newRun();
+    const second = await newRun();
+    await addEntries(first.run.id, ["p1", "p2"]);
+    const [only] = await addEntries(second.run.id, ["q1"]);
+    await clearRealtimeCalls();
+
+    await db.update(queueEntries).set({ paid: true });
+
+    const calls = await realtimeCalls();
+    expect(calls).toHaveLength(2);
+    expect(calls).toContainEqual(changed("queue_entries", null, first.run.id));
+    expect(calls).toContainEqual(changed("queue_entries", only.id, second.run.id));
+  });
+
+  it("sends nothing for a statement that matches no row", async () => {
+    const { run } = await newRun();
+
+    await db.update(queueEntries).set({ paid: true }).where(eq(queueEntries.runId, run.id));
+    await db.delete(queueEntries).where(eq(queueEntries.runId, run.id));
+
+    expect(await realtimeCalls()).toEqual([]);
+  });
+
+  it("sends one message for a drag that moves the whole queue", async () => {
+    const { run } = await newRun();
+    const entries = await addEntries(run.id, Array.from({ length: 20 }, (_, i) => `p${i}`));
+    await clearRealtimeCalls();
+
+    await reorderQueue(run.id, entries.map((e) => e.id).reverse());
+
+    expect(await realtimeCalls()).toEqual([changed("queue_entries", null, run.id)]);
+    expect(await queueOrder(run.id)).toEqual(entries.map((e) => e.displayName).reverse());
   });
 
   it("sends nothing for a no-op update", async () => {
@@ -136,23 +189,39 @@ describe("games", () => {
 
     await addPoints(game.id, "team_a", 1);
 
-    expect(await realtimeCalls()).toEqual([changed("games", game.id, run.id)]);
+    expect(await realtimeCalls()).toEqual([changed("games", game.id, run.id, { score: true })]);
   });
 
-  it("announces a finished game once, plus one message per re-slotted queue entry", async () => {
+  it("flags an undo as score only, but not a change that also touches another column", async () => {
+    const { run, courts: courtRows } = await newRun({ runMode: "score_only" });
+    const game = await startGame(run, courtRows[0], [], []);
+    await addPoints(game.id, "team_a", 1);
+    await clearRealtimeCalls();
+
+    await undoLastScore(game.id, run.id);
+    await db.update(games).set({ scoreA: 5, status: "completed" }).where(eq(games.id, game.id));
+
+    expect(await realtimeCalls()).toEqual([
+      changed("games", game.id, run.id, { score: true }),
+      changed("games", game.id, run.id),
+    ]);
+  });
+
+  it("announces a finished game once, plus one message for the whole rotated queue of 52", async () => {
     const { run, courts: courtRows } = await newRun();
-    const entries = await addEntries(run.id, ["a1", "a2", "b1", "b2"]);
+    const entries = await addEntries(run.id, [
+      "a1", "a2", "b1", "b2",
+      ...Array.from({ length: 48 }, (_, i) => `w${i}`),
+    ]);
     const game = await startGame(run, courtRows[0], pick(entries, "a1", "a2"), pick(entries, "b1", "b2"));
     await clearRealtimeCalls();
 
     await completeGame(game.id, "team_a");
 
     const calls = await realtimeCalls();
-    const byTable = (table: string) =>
-      calls.filter((c) => (c.payload as { table: string }).table === table);
-    expect(byTable("games")).toEqual([changed("games", game.id, run.id)]);
-    expect(byTable("queue_entries")).toHaveLength(4);
-    expect(calls.every((c) => c.topic === `run:${run.id}`)).toBe(true);
+    expect(calls).toHaveLength(2);
+    expect(calls).toContainEqual(changed("games", game.id, run.id));
+    expect(calls).toContainEqual(changed("queue_entries", null, run.id));
   });
 
   it("keeps each run on its own topic", async () => {
@@ -185,6 +254,6 @@ describe("when Realtime is unavailable", () => {
       .where(and(eq(queueEntries.id, inserted.id), eq(queueEntries.runId, run.id)));
     expect(stored).toEqual([{ name: "survivor" }]);
     expect(await realtimeCalls()).toEqual([]);
-    expect(notices.some((n) => n.includes("broadcast_run_change failed"))).toBe(true);
+    expect(notices.some((n) => n.includes("broadcast_queue_change failed"))).toBe(true);
   });
 });

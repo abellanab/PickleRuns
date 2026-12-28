@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Zap, RotateCw, Users, History, ArrowDown } from "lucide-react";
+import { Zap, RotateCw, Users, History, ArrowDown, MessageSquare } from "lucide-react";
 import { cn, deriveInitials } from "@/lib/utils";
+import { useFeedbackStore } from "@/stores/feedback.store";
 import JoinByCodeForm from "@/components/ui/JoinByCodeForm";
 import { HeroBoard } from "@/components/ui/hero-board";
 import { HostSection, HowItWorksSection, ModesSection, Reveal, SectionLabel } from "@/components/home-sections";
@@ -52,6 +53,7 @@ function LogoMark({ className }: { className?: string }) {
 
 export default function HomeClient({ initialUser }: HomeClientProps) {
   const signedIn = initialUser !== null;
+  const openFeedback = useFeedbackStore((s) => s.openFeedback);
   const initials = signedIn ? deriveInitials(initialUser.metadata, initialUser.email) : "";
 
   return (
@@ -233,6 +235,14 @@ export default function HomeClient({ initialUser }: HomeClientProps) {
               <span className="font-body text-[13px] leading-[1.5] text-text-secondary">
                 Pickup pickleball, organized. Built for the court.
               </span>
+              <button
+                type="button"
+                onClick={(e) => openFeedback(e.currentTarget)}
+                className="mt-2 flex h-11 w-fit items-center gap-2 rounded-md border border-border bg-bg-surface px-4 font-display text-[13px] font-bold uppercase tracking-[0.06em] text-text-primary outline-none transition-[color,border-color,transform] hover:border-text-muted focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.97]"
+              >
+                <MessageSquare className="h-4 w-4 text-accent" />
+                Send feedback
+              </button>
             </div>
 
             <div className="flex gap-16">

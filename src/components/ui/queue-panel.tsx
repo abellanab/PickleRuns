@@ -9,7 +9,6 @@ import type { CourtPlayer, CourtState } from "@/hooks/use-courts";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useQueue } from "@/hooks/use-queue";
 import { useRun } from "@/hooks/use-run";
-import { useSessionUser } from "@/hooks/use-session";
 import { cn } from "@/lib/utils";
 import { useHydrateQueuePanel, useQueuePanelStore } from "@/stores/queue-panel.store";
 
@@ -89,12 +88,10 @@ export function QueuePanel({ code, entryId, courts, nextUp }: QueuePanelProps) {
 
   const queueQuery = useQueue(code);
   const runQuery = useRun(code);
-  const sessionQuery = useSessionUser();
 
   const queue = queueQuery.data;
   const run = runQuery.data ?? null;
-  const userId = sessionQuery.data ?? null;
-  const isHost = !!userId && !!run && userId === run.hostId;
+  const isHost = run?.isHost ?? false;
   const count = queue ? queue.onCourt.length + queue.waiting.length : null;
 
   const fullInPlace = lgUp && expanded;

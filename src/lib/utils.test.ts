@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cn, deriveInitials, generateRunCode } from "@/lib/utils";
+import { cn, deriveInitials, generateRunCode, normalizeRunCode, randomId } from "@/lib/utils";
 
 describe("cn", () => {
   it("joins class names and drops falsy values", () => {
@@ -13,6 +13,40 @@ describe("cn", () => {
   it("lets the later Tailwind class win a conflict", () => {
     expect(cn("p-2", "p-4")).toBe("p-4");
     expect(cn("text-sm text-red-500", "text-blue-500")).toBe("text-sm text-blue-500");
+  });
+});
+
+describe("normalizeRunCode", () => {
+  it.each(["ABC-234", "abc-234", "ABC234", " abc 234 ", "a b c 2 3 4", "ABC\u2013234", "abc-234\0"])(
+    "reads %j as ABC-234",
+    (raw) => {
+      expect(normalizeRunCode(raw)).toBe("ABC-234");
+    },
+  );
+
+  it("leaves a code of the wrong length without a dash, so it matches no run", () => {
+    expect(normalizeRunCode("abc-23")).toBe("ABC23");
+    expect(normalizeRunCode("")).toBe("");
+  });
+
+  it("does not change a generated code", () => {
+    const code = generateRunCode();
+    expect(normalizeRunCode(code)).toBe(code);
+  });
+});
+
+describe("randomId", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("returns a v4 uuid even where crypto.randomUUID is missing", () => {
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+    expect(randomId()).toMatch(uuid);
+    const getRandomValues = crypto.getRandomValues.bind(crypto);
+    vi.stubGlobal("crypto", { getRandomValues });
+    expect(randomId()).toMatch(uuid);
+    expect(randomId()).not.toBe(randomId());
   });
 });
 

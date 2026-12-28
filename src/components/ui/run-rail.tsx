@@ -2,15 +2,16 @@
 
 import { useState } from "react";
 import { useParams, usePathname } from "next/navigation";
-import { Check, ChevronsUpDown, Copy, Home, List, Wallet, X } from "lucide-react";
+import { Check, ChevronsUpDown, Copy, Home, List, MessageSquare, Wallet, X } from "lucide-react";
 import { AccountMenu } from "@/components/ui/account-menu";
 import { Avatar } from "@/components/ui/avatar";
-import { RailFrame, RailLink, RailLogo, RailNav, type RailNavItem } from "@/components/ui/rail-nav";
+import { RailButton, RailFrame, RailLink, RailLogo, RailNav, type RailNavItem } from "@/components/ui/rail-nav";
 import { useIsMdUp } from "@/hooks/use-is-md-up";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useProfile } from "@/hooks/use-profile";
 import { useRun } from "@/hooks/use-run";
 import { useSessionUser } from "@/hooks/use-session";
+import { useFeedbackStore } from "@/stores/feedback.store";
 import { useHydrateQueuePanel, useQueuePanelStore } from "@/stores/queue-panel.store";
 
 const ICON_CLASS = "h-[22px] w-[22px]";
@@ -22,11 +23,13 @@ function RunRailContent() {
   const { code } = useParams<{ code: string }>();
   const pathname = usePathname();
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   useHydrateQueuePanel();
   const queuePanelExpanded = useQueuePanelStore((s) => s.expanded);
   const setQueuePanelExpanded = useQueuePanelStore((s) => s.setExpanded);
   const queueDrawerOpen = useQueuePanelStore((s) => s.drawerOpen);
   const setQueueDrawerOpen = useQueuePanelStore((s) => s.setDrawerOpen);
+  const openFeedback = useFeedbackStore((s) => s.openFeedback);
   const lgUp = useMediaQuery("(min-width: 1024px)");
 
   const { data: run } = useRun(code);
@@ -77,7 +80,9 @@ function RunRailContent() {
     if (!run) return;
     try {
       await navigator.clipboard.writeText(run.sessionCode);
+      setCopyFailed(false);
     } catch {
+      setCopyFailed(true);
       return;
     }
     setCopied(true);
@@ -109,37 +114,45 @@ function RunRailContent() {
             aria-label="Copy session code"
             className="flex min-h-[36px] w-fit items-center gap-2 rounded-sm border border-border bg-bg-surface px-2.5 font-display text-[12px] font-bold tracking-[0.14em] text-text-secondary outline-none transition-[color,border-color,transform] duration-fast ease-out-soft active:scale-95 hover:border-text-muted hover:text-text-primary focus-visible:ring-2 focus-visible:ring-accent"
           >
-            {run.sessionCode}
+            <span className="select-all">{run.sessionCode}</span>
             {copied ? <Check className="h-3.5 w-3.5 text-accent" /> : <Copy className="h-3.5 w-3.5" />}
           </button>
+          {copyFailed && <p role="alert" className="text-xs text-warning">Select the code to copy it manually.</p>}
         </div>
       )}
 
       <RailNav label="Run" items={items} />
 
-      {signedIn && (
-        <div className="mt-auto flex flex-col">
-          <RailLink href="/dashboard" label="Exit run" active={false} icon={<X className={ICON_CLASS} />} />
-          <AccountMenu
-            avatarName={accountName}
-            avatarUrl={profile?.avatarUrl ?? null}
-            displayName={profile?.displayName}
-            email={profile?.email ?? ""}
-            side="right"
-            align="end"
-            triggerClassName={ACCOUNT_TRIGGER_CLASS}
-            triggerContent={
-              <>
-                <Avatar name={accountName} src={profile?.avatarUrl ?? null} size="md" />
-                <span className="hidden min-w-0 flex-1 truncate text-left font-display text-[13px] font-bold uppercase tracking-[0.04em] text-text-secondary xl:block">
-                  {accountName}
-                </span>
-                <ChevronsUpDown className="hidden h-4 w-4 flex-shrink-0 text-text-muted xl:block" />
-              </>
-            }
-          />
-        </div>
-      )}
+      <div className="mt-auto flex flex-col">
+        <RailButton
+          label="Feedback"
+          icon={<MessageSquare className={ICON_CLASS} />}
+          onClick={(e) => openFeedback(e.currentTarget)}
+        />
+        {signedIn && (
+          <>
+            <RailLink href="/dashboard" label="Exit run" active={false} icon={<X className={ICON_CLASS} />} />
+            <AccountMenu
+              avatarName={accountName}
+              avatarUrl={profile?.avatarUrl ?? null}
+              displayName={profile?.displayName}
+              email={profile?.email ?? ""}
+              side="right"
+              align="end"
+              triggerClassName={ACCOUNT_TRIGGER_CLASS}
+              triggerContent={
+                <>
+                  <Avatar name={accountName} src={profile?.avatarUrl ?? null} size="md" />
+                  <span className="hidden min-w-0 flex-1 truncate text-left font-display text-[13px] font-bold uppercase tracking-[0.04em] text-text-secondary xl:block">
+                    {accountName}
+                  </span>
+                  <ChevronsUpDown className="hidden h-4 w-4 flex-shrink-0 text-text-muted xl:block" />
+                </>
+              }
+            />
+          </>
+        )}
+      </div>
     </>
   );
 }

@@ -9,7 +9,8 @@ export type QueueEntry = {
   displayName: string;
   avatarUrl: string | null;
   status: "waiting" | "marked_out" | "removed";
-  paid: boolean;
+  // Only sent to the host.
+  paid?: boolean;
   gamesPlayed: number;
   courtNumber: number | null;
   courtColor: string | null;
@@ -24,8 +25,9 @@ export type QueueData = {
   waiting: QueueEntry[];
 };
 
-export function useQueue(code: string) {
+export function useQueue(code: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["queue", code],
     queryFn: () => apiGet<QueueData>(`/api/runs/${code}/queue`),
   });
@@ -42,8 +44,9 @@ export function useUpdateQueueStatusMutation(code: string) {
     // Realtime is the fast path; this is the seatbelt for flaky court wifi or
     // a dead websocket — refetch the queue so the host's screen reflects the
     // server truth even when the realtime push never arrived.
-    onSuccess: () => {
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["queue", code] });
+      queryClient.invalidateQueries({ queryKey: ["courts", code] });
     },
   });
 }
@@ -89,9 +92,11 @@ export function useAddQueueEntryMutation(
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (displayName: string) =>
-      apiPost<{ id: string; position: number }>(`/api/runs/${code}/queue`, { displayName, mode }),
+      apiPost<{ id: string; position: number; displayName: string }>(`/api/runs/${code}/queue`, { displayName, mode }),
     onSuccess: () => {
+      if (mode === "self_join") queryClient.invalidateQueries({ queryKey: ["runs"] });
       queryClient.invalidateQueries({ queryKey: ["queue", code] });
+      queryClient.invalidateQueries({ queryKey: ["courts", code] });
     },
   });
 }
@@ -133,7 +138,9 @@ export function useHostJoinAsPlayer(code: string, isHost: boolean) {
     visible: isHost && !!queue && !alreadyIn,
     displayName,
     pending: mutation.isPending,
-    error: mutation.isError && !alreadyInQueueError ? mutation.error.message : null,
+    error: mutation.error instanceof ApiError && ["NAME_TAKEN", "VALIDATION"].includes(mutation.error.code)
+      ? `${mutation.error.message} Change your name in Account to join.`
+      : mutation.isError && !alreadyInQueueError ? mutation.error.message : null,
     join: () => {
       if (displayName) mutation.mutate(displayName);
     },
@@ -166,6 +173,7 @@ export function useReorderQueueMutation(code: string) {
     onSettled: () => {
       if (queryClient.isMutating({ mutationKey }) <= 1) {
         queryClient.invalidateQueries({ queryKey: ["queue", code] });
+        queryClient.invalidateQueries({ queryKey: ["courts", code] });
       }
     },
   });

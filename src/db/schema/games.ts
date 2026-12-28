@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, uuid, integer, timestamp, index, uniqueIndex } from "drizzle-orm/pg-core";
+import { pgTable, uuid, integer, timestamp, foreignKey, index, uniqueIndex } from "drizzle-orm/pg-core";
 import { runs } from "./runs";
 import { courts } from "./courts";
 import { gameStatus, gameWinner } from "./enums";
@@ -30,5 +30,10 @@ export const games = pgTable(
     uniqueIndex("uq_games_court_open")
       .on(t.courtId)
       .where(sql`status IN ('pending','active')`),
+    foreignKey({
+      name: "games_court_run_fkey",
+      columns: [t.courtId, t.runId],
+      foreignColumns: [courts.id, courts.runId],
+    }),
   ],
 );

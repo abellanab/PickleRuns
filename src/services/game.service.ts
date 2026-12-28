@@ -1,7 +1,7 @@
 import { db } from "@/db";
 import { runs, courts, games, gamePlayers, queueEntries, scoreEvents, users } from "@/db/schema";
 import { eq, desc, inArray, and, sql, isNull } from "drizzle-orm";
-import { RunNotFoundError, isUniqueViolationOn } from "@/services/run.service";
+import { assertRunOpen, isUniqueViolationOn } from "@/services/run.service";
 import { isHostEntry } from "@/services/queue.service";
 import { CourtNotFoundError, CourtOccupiedError, getEligiblePlayers } from "@/services/court.service";
 import type { Game, ScoreEvent } from "@/types/db";
@@ -37,7 +37,7 @@ export class WinnerRequiredError extends Error {
 }
 
 const COURT_OPEN_GAME_CONSTRAINT = "uq_games_court_open";
-const GAMES_COURT_FK_CONSTRAINT = "games_court_id_fkey";
+const GAMES_COURT_FK_CONSTRAINTS = ["games_court_id_fkey", "games_court_run_fkey"];
 
 function isForeignKeyViolation(err: unknown): boolean {
   let current: unknown = err;
@@ -45,23 +45,16 @@ function isForeignKeyViolation(err: unknown): boolean {
     const e = current as { code?: unknown; constraint_name?: unknown; message?: unknown; cause?: unknown };
     if (
       e.code === "23503" &&
-      (e.constraint_name === GAMES_COURT_FK_CONSTRAINT ||
-        (typeof e.message === "string" && e.message.includes(GAMES_COURT_FK_CONSTRAINT)))
+      GAMES_COURT_FK_CONSTRAINTS.some(
+        (name) =>
+          e.constraint_name === name || (typeof e.message === "string" && e.message.includes(name)),
+      )
     ) {
       return true;
     }
     current = e.cause;
   }
   return false;
-}
-
-// Thrown when a game-creation attempt targets a run that has already been
-// closed. Maps to 409 — a completed run is terminal; no new games.
-export class RunCompletedError extends Error {
-  constructor() {
-    super("Run is already completed");
-    this.name = "RunCompletedError";
-  }
 }
 
 // Thrown when a gameId does not exist or does not belong to the target run.
@@ -124,26 +117,24 @@ export async function createGame(
   sideAIds: string[],
   sideBIds: string[],
 ): Promise<Game> {
-  const [run] = await db.select().from(runs).where(eq(runs.id, runId)).limit(1);
-  if (!run) throw new RunNotFoundError();
-  if (run.status === "completed") throw new RunCompletedError();
-
-  const isScoreOnly = run.runMode === "score_only";
   const allEntryIds = [...sideAIds, ...sideBIds];
-  const sizesValid = isScoreOnly
-    ? allEntryIds.length === 0
-    : sideAIds.length >= 1 &&
-      sideAIds.length <= 2 &&
-      sideBIds.length >= 1 &&
-      sideBIds.length <= 2 &&
-      Math.abs(sideAIds.length - sideBIds.length) <= 1;
-  if (!sizesValid || new Set(allEntryIds).size !== allEntryIds.length) throw new InvalidRosterError();
 
   try {
     return await db.transaction(async (tx) => {
       // Per-run advisory lock so concurrent creations read a consistent MAX and
       // eligibility snapshot instead of colliding on game_number.
       await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${runId}))`);
+      const run = await assertRunOpen(tx, runId);
+
+      const isScoreOnly = run.runMode === "score_only";
+      const sizesValid = isScoreOnly
+        ? allEntryIds.length === 0
+        : sideAIds.length >= 1 &&
+          sideAIds.length <= 2 &&
+          sideBIds.length >= 1 &&
+          sideBIds.length <= 2 &&
+          Math.abs(sideAIds.length - sideBIds.length) <= 1;
+      if (!sizesValid || new Set(allEntryIds).size !== allEntryIds.length) throw new InvalidRosterError();
 
       const [court] = await tx
         .select({ id: courts.id })
@@ -305,6 +296,7 @@ export async function recordScore(
   gameId: string,
   runId: string,
   target: ScoreTarget,
+  eventId?: string,
 ): Promise<{ event: ScoreEvent; game: Game }> {
   return db.transaction(async (tx) => {
     // Row lock so a concurrent endGame (which also locks this row) cannot close
@@ -317,10 +309,17 @@ export async function recordScore(
       .limit(1)
       .for("update");
     if (!game || game.runId !== runId) throw new GameNotFoundError();
-    if (game.status === "completed") throw new GameCompletedError();
 
-    const [run] = await tx.select().from(runs).where(eq(runs.id, runId)).limit(1);
-    if (!run) throw new RunNotFoundError();
+    // A retried tap whose first response was lost: report the point it already scored, even when
+    // that point finished the game.
+    if (eventId) {
+      const [existing] = await tx.select().from(scoreEvents).where(eq(scoreEvents.id, eventId)).limit(1);
+      if (existing && existing.gameId !== gameId) throw new DuplicateScoreError();
+      if (existing) return { event: existing, game };
+    }
+
+    const run = await assertRunOpen(tx, runId);
+    if (game.status === "completed") throw new GameCompletedError();
 
     let team: "team_a" | "team_b";
     let queueEntryId: string | null = null;
@@ -340,22 +339,26 @@ export async function recordScore(
     // Dedup guard — reject an identical score event landing within the window.
     // Safe because the FOR UPDATE lock above serializes scores for this game, so
     // a rapid second submit waits for the first to commit and then sees it here.
-    const [recent] = await tx
-      .select({ id: scoreEvents.id })
-      .from(scoreEvents)
-      .where(
-        and(
-          eq(scoreEvents.gameId, gameId),
-          queueEntryId === null
-            ? isNull(scoreEvents.queueEntryId)
-            : eq(scoreEvents.queueEntryId, queueEntryId),
-          eq(scoreEvents.team, team),
-          isNull(scoreEvents.voidedAt),
-          sql`${scoreEvents.createdAt} >= NOW() - (${SCORE_DEDUP_MS} || ' milliseconds')::interval`,
-        ),
-      )
-      .limit(1);
-    if (recent) throw new DuplicateScoreError();
+    // Skipped for taps with an id: queued taps arrive close together after a slow or
+    // lost connection, and dropping one by its arrival time would lose a real point.
+    if (!eventId) {
+      const [recent] = await tx
+        .select({ id: scoreEvents.id })
+        .from(scoreEvents)
+        .where(
+          and(
+            eq(scoreEvents.gameId, gameId),
+            queueEntryId === null
+              ? isNull(scoreEvents.queueEntryId)
+              : eq(scoreEvents.queueEntryId, queueEntryId),
+            eq(scoreEvents.team, team),
+            isNull(scoreEvents.voidedAt),
+            sql`${scoreEvents.createdAt} >= NOW() - (${SCORE_DEDUP_MS} || ' milliseconds')::interval`,
+          ),
+        )
+        .limit(1);
+      if (recent) throw new DuplicateScoreError();
+    }
 
     if (game.status === "pending") {
       await tx
@@ -366,7 +369,7 @@ export async function recordScore(
 
     const [event] = await tx
       .insert(scoreEvents)
-      .values({ gameId, queueEntryId, team, points: 1 })
+      .values({ id: eventId, gameId, queueEntryId, team, points: 1 })
       .returning();
 
     // Re-read to get trigger-updated scores
@@ -408,6 +411,7 @@ export async function undoLastScore(
       .limit(1)
       .for("update");
     if (!game || game.runId !== runId) throw new GameNotFoundError();
+    await assertRunOpen(tx, runId);
     if (game.status === "completed") throw new GameCompletedError();
 
     const [event] = await tx
@@ -439,6 +443,11 @@ export async function endGame(
   explicitWinner?: "team_a" | "team_b",
 ): Promise<Game> {
   return db.transaction(async (tx) => {
+    // Per-run advisory lock — same key as createGame — so court and
+    // eligibility reads in a concurrent createGame are serialized against
+    // this completion. Taken before the game row: see closeRun for the order.
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${runId}))`);
+
     // Row lock on the game so a concurrent recordScore (whose trigger takes
     // the same row lock) blocks until we commit, and its updates are visible
     // in our subsequent read.
@@ -449,15 +458,8 @@ export async function endGame(
       .limit(1)
       .for("update");
     if (!game || game.runId !== runId) throw new GameNotFoundError();
+    const run = await assertRunOpen(tx, runId);
     if (game.status === "completed") return game;
-
-    // Per-run advisory lock — same key as createGame — so court and
-    // eligibility reads in a concurrent createGame are serialized against
-    // this completion.
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${game.runId}))`);
-
-    const [run] = await tx.select().from(runs).where(eq(runs.id, runId)).limit(1);
-    if (!run) throw new RunNotFoundError();
 
     let winner: "team_a" | "team_b" | null = null;
     if (explicitWinner) winner = explicitWinner;

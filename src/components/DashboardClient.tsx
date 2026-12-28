@@ -109,8 +109,9 @@ export default function DashboardClient({ initialUser }: DashboardClientProps) {
   const email = initialUser.email;
   const visibleRuns: DashboardRun[] = mapRuns(runs);
 
-  const activeRun =
-    visibleRuns.find((r) => r.status === "active" || r.status === "lobby") ?? null;
+  const openRuns = visibleRuns.filter((r) => r.status === "active" || r.status === "lobby");
+  const hostedRun = openRuns.find((r) => r.isHost);
+  const activeRun = hostedRun ?? openRuns[0] ?? null;
 
   const completedCount = visibleRuns.filter((r) => r.status === "completed").length;
 
@@ -119,10 +120,11 @@ export default function DashboardClient({ initialUser }: DashboardClientProps) {
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     .slice(0, RECENT_RUNS_LIMIT);
 
-  const closeRun = useCloseRunMutation(activeRun?.sessionCode ?? "");
+  const closeRun = useCloseRunMutation(hostedRun?.sessionCode ?? "");
 
   function handleStartRun() {
-    if (activeRun) {
+    if (hostedRun) {
+      closeRun.reset();
       setShowConflictModal(true);
     } else {
       router.push("/create-run");
@@ -137,7 +139,7 @@ export default function DashboardClient({ initialUser }: DashboardClientProps) {
   }
 
   async function handleCloseAndStart() {
-    if (!activeRun) return;
+    if (!hostedRun) return;
     try {
       await closeRun.mutateAsync();
       setShowConflictModal(false);
@@ -469,25 +471,27 @@ export default function DashboardClient({ initialUser }: DashboardClientProps) {
       </div>
       </div>
 
-      {showConflictModal && activeRun && (
+      {showConflictModal && hostedRun && (
         <>
           <div
             className="fixed inset-0 z-[110] bg-black/70 backdrop-blur-sm animate-fade-in"
-            onClick={() => setShowConflictModal(false)}
+            onClick={() => !closeRun.isPending && setShowConflictModal(false)}
           />
-          <div className="fixed inset-0 z-[111] flex items-center justify-center px-5">
-            <div className="w-full max-w-[320px] md:max-w-[400px] bg-bg-raised border border-border rounded-xl p-6 flex flex-col gap-5 animate-scale-in">
+          <div className="fixed inset-0 z-[111] pointer-events-none flex items-center justify-center px-5">
+            <div role="dialog" aria-modal="true" aria-label="Run in progress" className="pointer-events-auto w-full max-w-[320px] md:max-w-[400px] bg-bg-raised border border-border rounded-xl p-6 flex flex-col gap-5 animate-scale-in">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex flex-col gap-1.5">
                   <span className="font-display text-[16px] font-black tracking-[0.06em] uppercase text-text-primary">
                     Run in Progress
                   </span>
                   <span className="font-body text-[13px] text-text-secondary leading-[1.5]">
-                    You already have an active run. Continue it, or close it to start a new one.
+                    You’re hosting {hostedRun.name}. Closing it ends all live games and can’t be undone.
                   </span>
                 </div>
                 <button
                   type="button"
+                  aria-label="Close"
+                  disabled={closeRun.isPending}
                   onClick={() => setShowConflictModal(false)}
                   className="flex-shrink-0 w-7 h-7 flex items-center justify-center rounded-sm text-text-muted hover:text-text-primary transition-colors"
                 >
@@ -500,11 +504,15 @@ export default function DashboardClient({ initialUser }: DashboardClientProps) {
               <div className="flex flex-col gap-2.5">
                 <button
                   type="button"
-                  onClick={() => router.push(`/runs/${activeRun.sessionCode}/lobby`)}
+                  disabled={closeRun.isPending}
+                  onClick={() => router.push(`/runs/${hostedRun.sessionCode}/lobby`)}
                   className="w-full h-11 flex items-center justify-center rounded-md bg-accent text-bg font-display text-[13px] font-black tracking-[0.08em] uppercase transition-[opacity,transform] hover:opacity-90 active:scale-[0.97]"
                 >
                   Continue Run
                 </button>
+                {closeRun.isError && (
+                  <p role="alert" className="text-sm text-warning">Couldn’t close this run. Check your connection and try again.</p>
+                )}
                 <button
                   type="button"
                   onClick={handleCloseAndStart}

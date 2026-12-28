@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { hasNoNul, titleText, NUL_MESSAGE } from "@/validators/text";
 
 const courtColorSchema = z.enum(["#35f1e6", "#f135ef", "#9e35f1"]).nullable();
 
 export const createRunSchema = z.object({
-  name: z.string().min(1).max(100),
-  location: z.string().max(100).optional(),
+  name: titleText(100),
+  location: z.string().trim().max(100).refine(hasNoNul, NUL_MESSAGE).optional(),
   runMode: z.enum(["score_only", "queue_only", "score_and_queue"]),
   rotationStyle: z.enum(["winner_stays", "rotate_all"]).default("rotate_all"),
   courtCount: z.number().int().min(1).max(8).default(1),

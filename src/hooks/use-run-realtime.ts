@@ -1,55 +1,79 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { subscribeRunChanges } from "@/lib/supabase/run-channel";
+import type { RunWire } from "@/types/api";
 
-const DEBOUNCE_MS = 150;
+const COALESCE_MS = 150;
 
-export function useRunRealtime(runId: string | null, code: string) {
+// Spreads the refetches of a crowd watching the same run.
+const VIEWER_SPREAD_MS = 1000;
+
+// Refetches the run's queries when something changes. Returns true while live updates are down.
+export function useRunRealtime(runId: string | null, code: string): boolean {
   const queryClient = useQueryClient();
+  const [lagging, setLagging] = useState(false);
 
   useEffect(() => {
     if (!runId) return;
     let timer: ReturnType<typeof setTimeout> | null = null;
     const gameIds = new Set<string>();
+    let moreThanScore = false;
     let runChanged = false;
+    let resync = false;
 
-    // The rotation trigger rewrites many queue rows at once; coalesce the burst
-    // into a single refetch round.
-    function schedule() {
-      if (timer) clearTimeout(timer);
+    function schedule(delay: number) {
       timer = setTimeout(() => {
         timer = null;
         const scoring = queryClient.isMutating({
           predicate: (m) => m.options.mutationKey?.[0] === "court-score" || m.options.mutationKey?.[0] === "game-score",
         });
         if (scoring > 0) {
-          schedule();
+          schedule(COALESCE_MS);
           return;
         }
         queryClient.invalidateQueries({ queryKey: ["courts", code] });
-        queryClient.invalidateQueries({ queryKey: ["queue", code] });
-        queryClient.invalidateQueries({ queryKey: ["games", code] });
+        if (moreThanScore) {
+          queryClient.invalidateQueries({ queryKey: ["queue", code] });
+          queryClient.invalidateQueries({ queryKey: ["games", code] });
+          queryClient.invalidateQueries({ queryKey: ["fill-proposal", code] });
+        }
         if (runChanged) queryClient.invalidateQueries({ queryKey: ["run", code] });
-        queryClient.invalidateQueries({ queryKey: ["fill-proposal", code] });
-        for (const id of gameIds) {
-          queryClient.invalidateQueries({ queryKey: ["game", code, id] });
+        if (resync) {
+          queryClient.invalidateQueries({ queryKey: ["game", code] });
+        } else {
+          for (const id of gameIds) {
+            queryClient.invalidateQueries({ queryKey: ["game", code, id] });
+          }
         }
         gameIds.clear();
+        moreThanScore = false;
         runChanged = false;
-      }, DEBOUNCE_MS);
+        resync = false;
+      }, delay);
     }
 
-    const unsubscribe = subscribeRunChanges(runId, (change) => {
-      if (change.table === "runs" || change.table === "resync") runChanged = true;
-      if (change.table === "games" && typeof change.id === "string") gameIds.add(change.id);
-      schedule();
-    });
+    const unsubscribe = subscribeRunChanges(
+      runId,
+      (change) => {
+        if (change.table === "resync") resync = true;
+        if (change.table === "runs" || change.table === "resync") runChanged = true;
+        if (change.table === "games" && typeof change.id === "string") gameIds.add(change.id);
+        if (change.score !== true) moreThanScore = true;
+        if (timer) return;
+        const isHost = queryClient.getQueryData<RunWire>(["run", code])?.isHost ?? false;
+        schedule(COALESCE_MS + (isHost ? 0 : Math.random() * VIEWER_SPREAD_MS));
+      },
+      setLagging,
+    );
 
     return () => {
       if (timer) clearTimeout(timer);
       unsubscribe();
+      setLagging(false);
     };
   }, [runId, code, queryClient]);
+
+  return lagging;
 }

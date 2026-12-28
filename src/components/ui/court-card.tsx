@@ -24,6 +24,7 @@ interface CourtCardProps {
   canRemove: boolean;
   proposal: FillProposal | null;
   askWinner: boolean;
+  scorePending: boolean;
   endPending: boolean;
   endError: string | null;
   startPending: boolean;
@@ -61,6 +62,7 @@ export function CourtCard({
   canRemove,
   proposal,
   askWinner,
+  scorePending,
   endPending,
   endError,
   startPending,
@@ -177,7 +179,7 @@ export function CourtCard({
                   <Button
                     variant="secondary"
                     onClick={onUndo}
-                    disabled={undoPending}
+                    disabled={undoPending || endPending || (game.scoreA === 0 && game.scoreB === 0)}
                     aria-label={`Undo last point on Court ${court.number}`}
                     className="w-full min-h-[44px]"
                   >
@@ -187,7 +189,7 @@ export function CourtCard({
                 <Button
                   variant="secondary"
                   onClick={onEndTap}
-                  disabled={endPending}
+                  disabled={endPending || scorePending}
                   className="w-full min-h-[44px]"
                 >
                   {endPending ? "Ending…" : "End match"}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Mail } from "lucide-react";
+import { ResendConfirmation } from "@/components/ui/resend-confirmation";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,7 @@ export default async function ConfirmEmailPage({
       <div className="pt-4 flex items-center">
         <Link
           href="/login"
+          aria-label="Back to sign in"
           className="w-9 h-9 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-[transform,color,background-color,border-color,box-shadow,opacity] hover:border-accent-dim hover:text-accent hover:bg-accent-glow active:scale-[0.97]"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
@@ -65,6 +67,8 @@ export default async function ConfirmEmailPage({
           >
             Didn&apos;t get it? Check your spam folder.
           </p>
+
+          {email && <ResendConfirmation email={email} />}
         </div>
       </div>
 

@@ -1,7 +1,7 @@
 import { db } from "@/db";
 import { runs, courts, games, gamePlayers, queueEntries, users } from "@/db/schema";
 import { and, asc, count, desc, eq, inArray, max, notExists, sql } from "drizzle-orm";
-import { RunNotFoundError } from "@/services/run.service";
+import { RunNotFoundError, assertRunOpen } from "@/services/run.service";
 import { pickNextGroup } from "@/lib/queue-pairs";
 import { isHostEntry } from "@/services/queue.service";
 
@@ -293,6 +293,7 @@ export async function getCourtsOverview(runId: string): Promise<CourtsOverview> 
 export async function createCourt(runId: string, color: string | null = null): Promise<CourtState> {
   return db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${runId}))`);
+    await assertRunOpen(tx, runId);
 
     const [stats] = await tx
       .select({ total: count(), maxNumber: max(courts.number) })
@@ -322,6 +323,7 @@ export async function createCourt(runId: string, color: string | null = null): P
 export async function deleteCourt(runId: string, courtId: string): Promise<{ id: string }> {
   return db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${runId}))`);
+    await assertRunOpen(tx, runId);
 
     const [court] = await tx
       .select({ id: courts.id })
@@ -462,6 +464,8 @@ async function allocateFillProposalsFor(
       sideA = courtPool.filter((p) => ownWinners.has(p.entryId)).slice(0, 2);
       const sideAIds = new Set(sideA.map((p) => p.entryId));
       courtPool = courtPool.filter((p) => !sideAIds.has(p.entryId));
+      // Holding winners back for another court must not leave this one short while players wait.
+      if (sideA.length + courtPool.length < 4) courtPool = pool.filter((p) => !sideAIds.has(p.entryId));
     }
 
     const group = pickNextGroup(courtPool, partnerOf, 4 - sideA.length);

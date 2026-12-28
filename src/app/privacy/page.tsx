@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" lastUpdated="November 27, 2026" otherHref="/terms" otherLabel="Terms of Service">
+    <LegalPage title="Privacy Policy" lastUpdated="December 27, 2026" otherHref="/terms" otherLabel="Terms of Service">
       <LegalSection heading="Who we are">
         <p>
           PickleRuns is a pickup pickleball court queue and scoring web app, run by an individual developer in the
@@ -33,6 +33,11 @@ export default function PrivacyPage() {
           </li>
           <li>
             Run data: session code, run name or location, queue entries, games, scores, court assignments, and history.
+          </li>
+          <li>
+            Feedback: if you send us feedback, we store your message, the page you sent it from (without the session
+            code), and your email if you give one. If you are signed in, we also link it to your account and its email.
+            If you delete your account, we keep the message but remove that link and the email.
           </li>
         </ul>
       </LegalSection>
@@ -58,6 +63,14 @@ export default function PrivacyPage() {
           <li>Vercel: web hosting (Singapore functions).</li>
           <li>Resend: transactional email.</li>
           <li>Google: sign-in.</li>
+          <li>
+            Upstash: abuse protection. It briefly holds your IP address, or your account ID if you are signed in, to
+            count requests.
+          </li>
+          <li>
+            Sentry: error reports when something breaks. We remove names, emails, session codes, and cookies before
+            they are sent.
+          </li>
         </ul>
         <p>We do not sell your data, show ads, or use analytics or tracking cookies.</p>
       </LegalSection>
@@ -70,7 +83,8 @@ export default function PrivacyPage() {
         <p>
           We keep your data while your account exists. You can delete your account at any time from Account settings.
           Deleting it permanently erases your profile, profile photo, payment QR, and every run you hosted, including
-          its games, scores, and player names. If you cannot sign in, email{" "}
+          its games, scores, and player names. Names you used in runs hosted by someone else stay in those runs, no longer
+          linked to you. If you cannot sign in, email{" "}
           <a href={`mailto:${CONTACT_EMAIL}`} className="text-accent underline underline-offset-4">
             {CONTACT_EMAIL}
           </a>{" "}

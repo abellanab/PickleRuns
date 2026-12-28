@@ -6,23 +6,26 @@ import Link from "next/link";
 import { RotateCcw } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { HostTag } from "@/components/ui/host-tag";
+import { RunLoadError } from "@/components/ui/run-load-error";
+import { RunNotice } from "@/components/ui/run-notice";
 import { ScoreBoard } from "@/components/ui/score-board";
 import { ScoreNumber } from "@/components/ui/score-number";
 import { SessionTopbar } from "@/components/ui/session-topbar";
-import { useGameRealtime } from "@/hooks/use-game-realtime";
+import { useRunRealtime } from "@/hooks/use-run-realtime";
 import {
+  scoreErrorMessage,
   useEndGameMutation,
   useGameDetails,
   useGames,
   useScoreMutation,
+  useScorePending,
   useUndoScoreMutation,
   type PlayerData,
 } from "@/hooks/use-game";
-import { isDuplicateScoreError, useCourts } from "@/hooks/use-courts";
+import { useCourts } from "@/hooks/use-courts";
 import { courtColorStyle } from "@/lib/court-colors";
 import { cn } from "@/lib/utils";
 import { useRun } from "@/hooks/use-run";
-import { useSessionUser } from "@/hooks/use-session";
 
 type Side = "team_a" | "team_b";
 
@@ -37,10 +40,8 @@ export default function GamePage() {
 
   const runQuery = useRun(code);
   const gamesQuery = useGames(code);
-  const sessionQuery = useSessionUser();
 
   const run = runQuery.data ?? null;
-  const userId = sessionQuery.data ?? null;
 
   const games = gamesQuery.data;
   const currentGameId = useMemo(() => {
@@ -63,9 +64,9 @@ export default function GamePage() {
   const undoMutation = useUndoScoreMutation(code, currentGameId ?? "");
   const endGameMutation = useEndGameMutation(code, currentGameId ?? "");
 
-  const submitting = scoreMutation.isPending || undoMutation.isPending;
+  const submitting = useScorePending(code, currentGameId ?? "");
 
-  useGameRealtime(run?.id ?? null, code, currentGameId);
+  const lagging = useRunRealtime(run?.id ?? null, code);
 
   const isQueueOnly = run?.runMode === "queue_only";
   const scoreOnly = run?.runMode === "score_only";
@@ -92,10 +93,9 @@ export default function GamePage() {
   const loading =
     runQuery.isPending ||
     gamesQuery.isPending ||
-    sessionQuery.isPending ||
     (!!currentGameId && detailsQuery.isPending);
 
-  const isHost = !!userId && !!run && userId === run.hostId;
+  const isHost = run?.isHost ?? false;
   const toLobby = isHost || fromLobby;
   const homeHref = toLobby ? `/runs/${code}/lobby` : `/runs/${code}/join`;
   const homeLabel = toLobby ? "Back to lobby" : "Back to my status";
@@ -108,7 +108,7 @@ export default function GamePage() {
   const lastEvent = details?.recentEvents[0] ?? null;
 
   function score(queueEntryId: string) {
-    if (!canScore || submitting) return;
+    if (!canScore) return;
     scoreMutation.mutate({ queueEntryId });
   }
 
@@ -126,6 +126,18 @@ export default function GamePage() {
     endGameMutation.mutate(winner ? { winner } : undefined, {
       onSuccess: () => setShowEndSheet(false),
     });
+  }
+
+  const failedQuery = runQuery.isError && !run ? runQuery
+    : gamesQuery.isError && !games ? gamesQuery
+    : detailsQuery.isError && !details ? detailsQuery : null;
+  if (failedQuery) {
+    return (
+      <div className="flex flex-col h-full overflow-hidden">
+        <SessionTopbar run={null} loading={false} />
+        <RunLoadError error={failedQuery.error} retrying={failedQuery.isFetching} onRetry={() => void failedQuery.refetch()} />
+      </div>
+    );
   }
 
   if (loading || isQueueOnly) {
@@ -166,11 +178,8 @@ export default function GamePage() {
   const winByTwo = run?.winByTwo ?? false;
   const scoreGoal = game.scoreGoal;
   const endError = endGameMutation.isError ? endGameMutation.error.message : null;
-  const scoreError = scoreMutation.isError && !isDuplicateScoreError(scoreMutation.error)
-    ? scoreMutation.error.message
-    : undoMutation.isError
-      ? undoMutation.error.message
-      : null;
+  const scoreError =
+    scoreErrorMessage(scoreMutation.error) ?? (undoMutation.isError ? undoMutation.error.message : null);
 
   return (
     <div
@@ -314,7 +323,7 @@ export default function GamePage() {
               label="Side A"
               players={sideA}
               canScore={canScore}
-              disabled={submitting}
+              disabled={undoMutation.isPending}
               won={isCompleted && game.winner === "team_a"}
               onScore={score}
             />
@@ -322,7 +331,7 @@ export default function GamePage() {
               label="Side B"
               players={sideB}
               canScore={canScore}
-              disabled={submitting}
+              disabled={undoMutation.isPending}
               won={isCompleted && game.winner === "team_b"}
               onScore={score}
             />
@@ -337,6 +346,8 @@ export default function GamePage() {
         </>
         )}
       </div>
+
+      <RunNotice lagging={lagging} scoring={canScore} className="lg:col-span-2 lg:row-start-5" />
 
       {canScore && (
         <div
@@ -363,6 +374,7 @@ export default function GamePage() {
           </button>
           <button
             type="button"
+            disabled={submitting || endGameMutation.isPending}
             onClick={() => setShowEndSheet(true)}
             className={cn(
               "w-full min-h-[48px] rounded-md border border-danger bg-danger/[0.08] text-[#ff6060] font-display text-[13px] font-black tracking-[0.1em] uppercase transition-[background-color,transform] duration-fast active:scale-[0.97] active:bg-danger/[0.16] md:w-[220px] md:flex-shrink-0",
@@ -380,8 +392,8 @@ export default function GamePage() {
             className="fixed inset-0 z-[110] bg-black/70 backdrop-blur-sm animate-fade-in"
             onClick={() => setShowEndSheet(false)}
           />
-          <div className="fixed inset-0 z-[111] flex items-center justify-center px-5">
-            <div className="w-full max-w-[320px] bg-bg-raised border border-border rounded-xl p-6 flex flex-col gap-5 animate-scale-in">
+          <div className="fixed inset-0 z-[111] pointer-events-none flex items-center justify-center px-5">
+            <div className="pointer-events-auto w-full max-w-[320px] max-h-[90dvh] overflow-y-auto bg-bg-raised border border-border rounded-xl p-6 flex flex-col gap-5 animate-scale-in">
               <div className="flex flex-col gap-1.5">
                 <span className="font-display text-[16px] font-black tracking-[0.06em] uppercase text-text-primary">
                   {isLevel ? "Who won?" : "End this match?"}
@@ -413,7 +425,7 @@ export default function GamePage() {
               ) : (
                 <button
                   type="button"
-                  onClick={() => endMatch(leader)}
+                  onClick={() => endMatch()}
                   disabled={endGameMutation.isPending}
                   className="min-h-[48px] rounded-md border border-danger bg-danger/[0.08] text-[#ff6060] font-display text-[13px] font-black tracking-[0.1em] uppercase transition-[background-color,transform] duration-fast active:scale-[0.97] active:bg-danger/[0.16] disabled:opacity-40"
                 >

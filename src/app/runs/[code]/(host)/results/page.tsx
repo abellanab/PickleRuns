@@ -3,12 +3,12 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { ChevronDown, ChevronUp, Home } from "lucide-react";
+import { RunLoadError } from "@/components/ui/run-load-error";
 import { SessionTopbar } from "@/components/ui/session-topbar";
 import { GameBreakdown, winnerText } from "@/components/ui/game-breakdown";
 import { useRun } from "@/hooks/use-run";
 import { useGameDetails } from "@/hooks/use-game";
 import { useQueue } from "@/hooks/use-queue";
-import { useSessionUser } from "@/hooks/use-session";
 
 export default function ResultsPage() {
   return (
@@ -31,18 +31,15 @@ function ResultsContent() {
   const gameId = searchParams.get("gameId");
 
   const runQuery = useRun(code);
-  const sessionQuery = useSessionUser();
   const detailsQuery = useGameDetails(code, gameId);
   const queueQuery = useQueue(code);
 
   const run = runQuery.data ?? null;
-  const userId = sessionQuery.data ?? null;
   const details = detailsQuery.data ?? null;
   const queue = queueQuery.data ?? null;
 
   const loading =
     runQuery.isPending ||
-    sessionQuery.isPending ||
     (!!gameId && detailsQuery.isPending) ||
     queueQuery.isPending;
 
@@ -112,7 +109,7 @@ function ResultsContent() {
   const upNextMid = Math.ceil(upNext.length / 2);
   const upNextColumns = [upNext.slice(0, upNextMid), upNext.slice(upNextMid)];
 
-  const isHost = !!userId && !!run && userId === run.hostId;
+  const isHost = run?.isHost ?? false;
 
   const detailsError = detailsQuery.isError;
 
@@ -133,6 +130,15 @@ function ResultsContent() {
 
   const redirecting =
     !gameId || detailsError || (!!game && game.status !== "completed");
+
+  if (runQuery.isError && !run) {
+    return (
+      <div className="app-shell app-shell--fluid h-dvh overflow-hidden 3xl:max-w-[1760px] 3xl:mx-auto">
+        <SessionTopbar run={null} loading={false} />
+        <RunLoadError error={runQuery.error} retrying={runQuery.isFetching} onRetry={() => void runQuery.refetch()} />
+      </div>
+    );
+  }
 
   if (loading || redirecting) {
     return (

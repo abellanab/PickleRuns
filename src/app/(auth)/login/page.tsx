@@ -4,19 +4,33 @@ import { Suspense, useState } from "react";
 import { useActionState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
 import { Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { GoogleSignInButton } from "@/components/ui/GoogleSignInButton";
 import { AuthBrandPanel } from "@/components/ui/auth-brand-panel";
-import { signIn } from "@/app/(auth)/actions";
+import { ResendConfirmation } from "@/components/ui/resend-confirmation";
+import { signIn, type AuthFormState } from "@/app/(auth)/actions";
+
+const LINK_ERRORS: Record<string, string> = {
+  callback_error: "Sign-in didn't complete. Please try again.",
+  oauth_start_failed: "Google sign-in didn't start. Please try again.",
+  confirm_error:
+    "That confirmation link expired or was already used. Try signing in. If your email still needs confirming, you can get a new link here.",
+};
 
 function LoginForm() {
   const searchParams = useSearchParams();
   const next = searchParams.get("next") || "/dashboard";
-  const oauthError = ["callback_error", "oauth_start_failed"].includes(searchParams.get("error") ?? "");
+  const linkError = LINK_ERRORS[searchParams.get("error") ?? ""];
+  const queryClient = useQueryClient();
   const [state, formAction, isPending] = useActionState(
-    async (_prev: { error: string } | null, formData: FormData) => signIn(_prev, formData),
+    async (prev: AuthFormState, formData: FormData) => {
+      // Signing in is a soft navigation, so what a guest or a previous person loaded would survive it.
+      queryClient.clear();
+      return signIn(prev, formData);
+    },
     null,
   );
   const [showPassword, setShowPassword] = useState(false);
@@ -27,6 +41,7 @@ function LoginForm() {
       <div className="pt-4 flex items-center md:col-start-2 md:row-start-1 md:px-10 md:pt-8 xl:px-16">
         <Link
           href="/"
+          aria-label="Back to home"
           className="w-9 h-9 flex items-center justify-center rounded-sm border border-border bg-bg-surface text-text-secondary transition-[transform,color,background-color,border-color,box-shadow,opacity] hover:border-accent-dim hover:text-accent hover:bg-accent-glow active:scale-[0.97]"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
@@ -57,9 +72,9 @@ function LoginForm() {
 
           <GoogleSignInButton label="Sign in with Google" next={next} />
 
-          {oauthError && (
-            <p className="font-body text-[13px] text-danger animate-slide-in">
-              Google sign-in didn&apos;t complete. Please try again.
+          {linkError && !state && (
+            <p role="alert" className="font-body text-[13px] text-danger leading-[1.5] animate-slide-in">
+              {linkError}
             </p>
           )}
 
@@ -78,18 +93,20 @@ function LoginForm() {
             <input type="hidden" name="next" value={next} />
 
             <div className="flex flex-col gap-1.5 animate-fade-up" style={{ animationDelay: "0.14s" }}>
-              <label className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted pl-[2px]">
+              <label htmlFor="login-email" className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted pl-[2px]">
                 Email
               </label>
               <input
+                id="login-email"
                 name="email"
                 type="email"
                 autoComplete="email"
                 required
+                defaultValue={state?.email}
                 className={cn(
                   "w-full h-13 bg-bg-surface border border-border rounded-md",
                   "px-3.5",
-                  "font-body text-[15px] text-text-primary",
+                  "font-body text-[16px] md:text-[15px] text-text-primary",
                   "outline-none transition-[transform,color,background-color,border-color,box-shadow,opacity]",
                   "placeholder:text-text-muted",
                   "focus:border-border-accent focus:bg-bg-hover"
@@ -100,7 +117,7 @@ function LoginForm() {
 
             <div className="flex flex-col gap-1.5 animate-fade-up" style={{ animationDelay: "0.18s" }}>
               <div className="flex items-center justify-between">
-                <label className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted pl-[2px]">
+                <label htmlFor="login-password" className="font-display text-[11px] font-bold tracking-[0.14em] uppercase text-text-muted pl-[2px]">
                   Password
                 </label>
                 <Link
@@ -112,6 +129,7 @@ function LoginForm() {
               </div>
               <div className="relative">
                 <input
+                  id="login-password"
                   name="password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
@@ -119,7 +137,7 @@ function LoginForm() {
                   className={cn(
                     "w-full h-13 bg-bg-surface border border-border rounded-md",
                     "px-3.5 pr-11",
-                    "font-body text-[15px] text-text-primary",
+                    "font-body text-[16px] md:text-[15px] text-text-primary",
                     "outline-none transition-[transform,color,background-color,border-color,box-shadow,opacity]",
                     "placeholder:text-text-muted",
                     "focus:border-border-accent focus:bg-bg-hover"
@@ -128,8 +146,8 @@ function LoginForm() {
                 />
                 <button
                   type="button"
-                  tabIndex={-1}
                   onClick={() => setShowPassword(v => !v)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-secondary transition-colors"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -138,7 +156,7 @@ function LoginForm() {
             </div>
 
             {state?.error && (
-              <p className="font-body text-[13px] text-danger animate-slide-in">
+              <p role="alert" className="font-body text-[13px] text-danger leading-[1.5] animate-slide-in">
                 {state.error}
               </p>
             )}
@@ -154,6 +172,21 @@ function LoginForm() {
               {isPending ? "Signing in…" : "Sign In"}
             </Button>
           </form>
+
+          {state?.unconfirmed && <ResendConfirmation key={state.email} email={state.email} />}
+
+          <div
+            className="flex items-center justify-center gap-1.5 animate-fade-up"
+            style={{ animationDelay: "0.26s" }}
+          >
+            <span className="font-body text-[13px] text-text-muted">New here?</span>
+            <Link
+              href="/signup"
+              className="-my-[11px] min-h-11 flex items-center font-body text-[13px] font-semibold text-text-secondary underline underline-offset-2 decoration-border transition-colors hover:text-text-primary"
+            >
+              Create an account
+            </Link>
+          </div>
         </div>
       </div>
     </div>
