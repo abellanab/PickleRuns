@@ -34,6 +34,13 @@ describe.each(fields)("%s", (_label, max, parse) => {
     expect(parse(name).success).toBe(false);
   });
 
+  it.each([
+    "askjdhawdawd", "AskJdhAwdAwd", "Áskjdh-awdawd", "Ask JDH awdawd", "Ben askjdhawdawd",
+    "akjsdhai", "ajksdajksd", "asjkdhasd", "akdjflakdjf", "arqwxzpto", "dawDawDaw Ben", "asdasdasda", "hjkahjkahjka",
+  ])("rejects keyboard mash even with vowels or separators in %j", (name) => {
+    expect(parse(name).success).toBe(false);
+  });
+
   it.each(["Shit", "F.u.c.k", "FÚCK", "n i g g e r", "Puta Ng Ina", "Gago", "T a n g a", "bItCh", "faggot"])(
     "rejects profanity and slurs %j", (name) => {
       expect(parse(name).success).toBe(false);
@@ -41,6 +48,8 @@ describe.each(fields)("%s", (_label, max, parse) => {
   );
 
   it.each(["Sam", "José", "Jose\u0301", "李", "محمد", "A.J.", "Ana M.", "Ng", "Jo-Anne", "O’Neil",
+    "Ben", "Hier", "AJ", "Migs", "Ralph", "Kristoffer", "McKenzie", "Nguyen", "Rhys",
+    "Armstrong", "Rothschild", "Schwartz", "Mark D. Cruz", "John Smith", "Ma. Kristine",
     "Cassidy", "Yamashita", "Scunthorpe", "Lynn", "Jojo", "Bam-Bam", "María de la Cruz", "D'Angelo", "สมชาย",
   ])("accepts %s", (name) => {
     expect(parse(name).success).toBe(true);

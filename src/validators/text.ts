@@ -43,14 +43,26 @@ function hasBlockedLanguage(value: string) {
   return false;
 }
 
+function hasKeyboardMash(word: string) {
+  // A vowel at either end shouldn't hide a mash. Count common clusters as a
+  // single sound so names like Armstrong and Rothschild remain valid.
+  const simplified = word.replace(/sch|str|tch|ch|ck|gh|ng|ph|sh|th|tz/g, "c");
+  const clusters = simplified.match(/[bcdfghjklmnpqrstvwxz]{4,}/g) ?? [];
+  return clusters.length >= 2 || clusters.some((cluster) => cluster.length >= 5);
+}
+
 function looksLikeFiller(value: string) {
   const parts = folded(value).split(/[-.'’ ]+/).filter(Boolean);
   const letters = parts.join("");
-  // Check each part as well as the full name. Allow short nicknames like Jojo and Bam-Bam.
+  // Joining initials and surnames can create long clusters (Mark D. Cruz).
+  // Across separators, require an unlikely key pair in the same cluster.
+  const joinedClusters = parts.length > 1 ? letters.match(/[bcdfghjklmnpqrstvwxz]{5,}/g) : null;
   return /(\p{L})\1{3,}/u.test(letters)
-    || /^([a-z]{2,3})\1{2,}$/.test(letters)
+    || parts.some(hasKeyboardMash)
+    || joinedClusters?.some((cluster) => /jk|kj|jf|fj|jd|dj|zx|xz|qw|wq/.test(cluster))
     || [letters, ...parts].some((part) =>
       /^(\p{L})\1{2,}$/u.test(part)
+      || /([a-z]{2,4})\1{2,}/.test(part)
       || /^(?:qwe|asd|zxc|abc|xyz|asdasd|zxczxc|testtest)$/.test(part)
       || /^(?:qwer|asdf|zxcv|qazws|qweas|abcd|poiuy|lkjh|hjkl|mnbv)/.test(part)
       || /^[bcdfghjklmnpqrstvwxz]{5,}$/.test(part)
