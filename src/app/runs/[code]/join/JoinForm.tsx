@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { RunLoadError } from "@/components/ui/run-load-error";
 import { Button } from "@/components/ui/button";
 import { PlayerLiveView } from "@/components/ui/player-live-view";
 import { useAddQueueEntryMutation } from "@/hooks/use-queue";
@@ -25,18 +26,13 @@ const inputClass = cn(
 );
 
 export function JoinPageClient({ runCode, currentUser }: Props) {
-  const { data: run, isPending, isError } = useRun(runCode);
+  const { data: run, isPending, isError, error, isFetching, refetch } = useRun(runCode);
 
-  if (isError) {
+  if (isError && !run) {
     return (
       <div className="app-shell px-5 md:justify-center">
         <div className="pt-10 flex flex-col items-center justify-center text-center gap-3 md:rounded-2xl md:border md:border-border md:bg-bg-raised md:p-10">
-          <span className="font-display text-[16px] font-black tracking-[0.06em] uppercase text-text-primary">
-            Run not found
-          </span>
-          <span className="font-body text-[13px] text-text-muted">
-            Check the code and try again.
-          </span>
+          <RunLoadError error={error} retrying={isFetching} onRetry={() => void refetch()} />
           <Link
             href="/"
             className="mt-4 font-display text-[13px] font-bold tracking-[0.08em] uppercase text-accent underline underline-offset-2"
@@ -122,12 +118,6 @@ export default function JoinForm({ runCode, runName, runLocation, currentUser }:
     setEntry(null);
   }, [runCode]);
 
-  function handleJoinAsSomeoneElse() {
-    handleEntryGone();
-    // The account name belongs to the person who already joined.
-    setTypedName("");
-  }
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const trimmed = name.trim();
@@ -146,7 +136,9 @@ export default function JoinForm({ runCode, runName, runLocation, currentUser }:
       }
       setEntry({ id: data.id, displayName: data.displayName });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      setError(err instanceof ApiError && err.code !== "NETWORK"
+        ? err.message
+        : "Couldn’t join. Check your connection and try again.");
     }
   }
 
@@ -166,7 +158,6 @@ export default function JoinForm({ runCode, runName, runLocation, currentUser }:
         entryId={entry.id}
         displayName={entry.displayName}
         onEntryGone={handleEntryGone}
-        onJoinAsSomeoneElse={handleJoinAsSomeoneElse}
       />
     );
   }

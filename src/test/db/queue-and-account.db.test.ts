@@ -84,7 +84,33 @@ describe("joinQueue", () => {
     await expect(joinQueueAsHost(run.id, host.id, "Host")).resolves.toMatchObject({ position: 2 });
   });
 
-  it("adds a second person on a signed-in phone as a guest", async () => {
+  it("resumes the browser's place until removal, including when out or on court", async () => {
+    const host = await createUser();
+    const { run, courts } = await createRunRow(host.id);
+    const { entry } = await joinQueue(run.id, "Ben");
+    const resume = () => joinQueue(run.id, "Sam", null, entry.id);
+    expect((await resume()).entry.id).toBe(entry.id);
+    await updateQueueEntryStatus(run.id, entry.id, "marked_out");
+    expect((await resume()).entry.id).toBe(entry.id);
+    await updateQueueEntryStatus(run.id, entry.id, "waiting");
+    const { entry: opponent } = await joinQueue(run.id, "Ella");
+    await startGame(run, courts[0], [entry], [opponent]);
+    expect((await resume()).entry.id).toBe(entry.id);
+  });
+
+  it("allows other browsers, other runs, and a new place after removal", async () => {
+    const { run } = await createRunRow((await createUser()).id);
+    const other = await createRunRow((await createUser()).id);
+    const [a, b] = await Promise.all([joinQueue(run.id, "Ana"), joinQueue(run.id, "Ben")]);
+    expect(a.entry.id).not.toBe(b.entry.id);
+    const first = a.entry.id;
+    expect((await joinQueue(other.run.id, "Ana", null, first)).entry.runId).toBe(other.run.id);
+    await updateQueueEntryStatus(run.id, first, "removed");
+    expect((await joinQueue(run.id, "Ana", null, first)).entry.id).not.toBe(first);
+    expect(await queueOrder(run.id)).toEqual(["Ben", "Ana"]);
+  });
+
+  it("adds a second person using the same account in another browser as a guest", async () => {
     const host = await createUser();
     const player = await createUser("player");
     const { run } = await createRunRow(host.id);

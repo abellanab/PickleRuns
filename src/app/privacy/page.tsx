@@ -76,7 +76,9 @@ export default function PrivacyPage() {
       </LegalSection>
 
       <LegalSection heading="Cookies">
-        <p>We use only essential cookies needed to keep you signed in and secure your session.</p>
+        <p>We use essential cookies to keep you signed in and secure your session. A one-day cookie limits repeated
+          run lookups and join attempts in this browser. When you join a queue, a separate cookie remembers your place in that run for seven days. This browser also stores your queue entry
+          locally so you can return to the live view.</p>
       </LegalSection>
 
       <LegalSection heading="Retention and deletion">

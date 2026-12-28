@@ -26,7 +26,6 @@ interface PlayerLiveViewProps {
   entryId: string;
   displayName: string | null;
   onEntryGone: () => void;
-  onJoinAsSomeoneElse: () => void;
 }
 
 const labelClass =
@@ -38,7 +37,6 @@ export function PlayerLiveView({
   entryId,
   displayName,
   onEntryGone,
-  onJoinAsSomeoneElse,
 }: PlayerLiveViewProps) {
   const router = useRouter();
   const runQuery = useRun(runCode);
@@ -154,14 +152,9 @@ export function PlayerLiveView({
             {myEntry?.isHost && <HostTag />}
           </div>
           {run.status !== "completed" && (
-            <button
-              type="button"
-              onClick={onJoinAsSomeoneElse}
-              className="mx-auto min-h-[44px] max-w-full px-3 flex items-center justify-center font-body text-[13px] text-text-muted underline underline-offset-2 decoration-border active:text-text-primary"
-            >
-              <span className="min-w-0 truncate">Not {name}?</span>
-              <span className="flex-shrink-0">&nbsp;Join as someone else</span>
-            </button>
+            <p className="mx-auto px-3 py-2 text-center font-body text-[13px] text-text-muted">
+              One player per browser. Ask the host to add another player.
+            </p>
           )}
         </div>
       )}

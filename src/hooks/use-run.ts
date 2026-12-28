@@ -33,7 +33,11 @@ export type CreateRunPayload = {
 export function useRun(code: string) {
   return useQuery({
     queryKey: ["run", code],
-    queryFn: () => apiGet<RunWire>(`/api/runs/${code}`),
+    queryFn: ({ client, queryKey }) => {
+      const known = client.getQueryData<RunWire>(queryKey);
+      const path = `/api/runs/${code}`;
+      return apiGet<RunWire>(known?.id ? `${path}?runId=${encodeURIComponent(known.id)}` : path);
+    },
   });
 }
 
